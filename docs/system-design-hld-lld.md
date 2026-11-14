@@ -838,3 +838,11 @@ npm run build         # Must exit 0 (Vite 8 production build succeeds)
 ```
 
 Autonomous agents must immediately push clean, atomic commits to remote origin following task completion to preserve workflow continuity.
+
+---
+
+## 7. Garmin Connect Personal API Automated Sync ($0 Architecture)
+
+- **Pipeline**: `.github/workflows/garmin-sync.yml` (4-hour cron + manual dispatch) or `npm run sync:garmin` executes `scripts/garmin-sync.ts` -> `src/services/garminSync.ts`.
+- **Why External Runner -> Dedicated Firestore Doc**: `personal.connectapi.garmin.com` restricts browser CORS and uses `ApiKey -> Bearer JWT` exchange. Writing normalized payloads to `users/{uid}/fitnessData/garmin` (permitted by existing `firestore.rules`) avoids clobbering `users/{uid}/fitnessData/state`.
+- **Client Auto-Merge**: `src/App.tsx` subscribes via `subscribeToGarminSync` (`src/services/firebase.ts`), persists biometrics to IndexedDB (`src/services/appleHealth/healthStorage.ts`), and merges cardio, strength, weight, and sleep idempotently via `mergeHealthBatchIntoState` (`src/context/FitnessContext.tsx`).

@@ -11,8 +11,10 @@ import {
   orderBy,
   limit,
   getDocFromServer,
+  onSnapshot,
 } from 'firebase/firestore';
 import { firebaseConfig } from './config';
+import type { GarminNormalizedSyncPayload } from './garminSync';
 
 // Initialize Firebase App
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
@@ -125,6 +127,43 @@ export async function loadUserFitnessState(userId: string): Promise<any | null> 
     console.error('Failed to load user fitness state from Firestore:', err);
     return null;
   }
+}
+
+export interface GarminCloudSyncDoc {
+  updatedAt: string;
+  payload: GarminNormalizedSyncPayload;
+}
+
+/**
+ * Subscribe to the user's dedicated Garmin sync document (`users/{userId}/fitnessData/garmin`)
+ * so automated background updates merge into Eunoia in real time without clobbering `state`.
+ */
+export function subscribeToGarminSync(
+  userId: string,
+  onSync: (docData: GarminCloudSyncDoc) => void
+): () => void {
+  if (!userId) return () => {};
+  const garminRef = doc(db, 'users', userId, 'fitnessData', 'garmin');
+  return onSnapshot(
+    garminRef,
+    (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data();
+      if (!data || typeof data.payloadJson !== 'string') return;
+      try {
+        const payload = JSON.parse(data.payloadJson) as GarminNormalizedSyncPayload;
+        onSync({
+          updatedAt: String(data.updatedAt || payload.syncedAt || ''),
+          payload,
+        });
+      } catch (err) {
+        console.warn('Failed parsing Garmin sync payload from Firestore:', err);
+      }
+    },
+    (err) => {
+      console.warn('Garmin Firestore subscription error:', err);
+    }
+  );
 }
 
 export interface FeedbackIssue {

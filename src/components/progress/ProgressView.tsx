@@ -89,17 +89,22 @@ export function ProgressView({ onOpenWeeklyReview, onOpenWeighInModal, onOpenHea
 
   useEffect(() => {
     let mounted = true;
-    getDailyMetricsHistory(365)
-      .then((data) => {
-        if (mounted) {
-          setDailyMetrics(data);
-        }
-      })
-      .catch(() => {});
+    const refresh = () => {
+      getDailyMetricsHistory(365)
+        .then((data) => {
+          if (mounted) {
+            setDailyMetrics(data);
+          }
+        })
+        .catch(() => {});
+    };
+    refresh();
+    window.addEventListener('eunoia:health-metrics-updated', refresh);
     return () => {
       mounted = false;
+      window.removeEventListener('eunoia:health-metrics-updated', refresh);
     };
-  }, [completedWorkouts.length, sleepRecords.length, weights.length]);
+  }, [completedWorkouts.length, cardioSessions.length, sleepRecords.length, weights.length]);
 
   // Filtered Biometric Series
   const rhrMetrics = useMemo(() => {

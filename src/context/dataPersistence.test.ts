@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { mergeLibraries } from './FitnessContext';
+import { mergeLibraries, mergeHealthBatchIntoState, FitnessState } from './FitnessContext';
 import { FoodItem, ExerciseDefinition } from '../types';
 
 describe('Data Persistence & Library Merging', () => {
@@ -168,5 +168,68 @@ describe('Data Persistence & Library Merging', () => {
 
     assert.deepStrictEqual(fromUndefined, defaults);
     assert.deepStrictEqual(fromEmpty, defaults);
+  });
+
+  it('merges health batches idempotently, preserves waistCm, and avoids no-op state churn', () => {
+    const baseState = {
+      weights: [{ date: '2026-11-13', weightKg: 80.1, waistCm: 84 }],
+      cardioSessions: [
+        {
+          id: 'garmin-cardio-1',
+          type: 'running',
+          activity: 'running',
+          name: 'Older Run',
+          date: '2026-11-12T08:00:00Z',
+          durationMinutes: 30,
+          caloriesBurned: 350,
+        },
+      ],
+      completedWorkouts: [],
+      sleepRecords: [],
+    } as unknown as FitnessState;
+
+    const first = mergeHealthBatchIntoState(baseState, {
+      cardio: [
+        {
+          id: 'garmin-cardio-2',
+          type: 'cycling',
+          activity: 'cycling',
+          name: 'Newer Ride',
+          date: '2026-11-14T09:00:00Z',
+          durationMinutes: 45,
+          caloriesBurned: 500,
+        },
+      ],
+      weights: [{ date: '2026-11-13', weightKg: 80.1, bodyFatPct: 15.2 }],
+      sleep: [
+        {
+          id: 'garmin-sleep-2026-11-14',
+          date: '2026-11-14',
+          bedTime: '23:00',
+          wakeTime: '06:45',
+          durationMinutes: 465,
+          qualityRating: 4,
+          restfulness: 'good',
+        },
+      ],
+    });
+
+    assert.strictEqual(first.addedCardio, 1);
+    assert.strictEqual(first.addedWeights, 1);
+    assert.strictEqual(first.addedSleep, 1);
+    assert.strictEqual(first.nextState.cardioSessions[0].id, 'garmin-cardio-2');
+    assert.strictEqual(first.nextState.weights[0].waistCm, 84);
+    assert.strictEqual(first.nextState.weights[0].bodyFatPct, 15.2);
+
+    // Repeating exact same batch must be a zero-change no-op
+    const repeat = mergeHealthBatchIntoState(first.nextState, {
+      cardio: first.nextState.cardioSessions,
+      weights: [{ date: '2026-11-13', weightKg: 80.1, bodyFatPct: 15.2 }],
+      sleep: first.nextState.sleepRecords,
+    });
+    assert.strictEqual(repeat.addedCardio, 0);
+    assert.strictEqual(repeat.addedWeights, 0);
+    assert.strictEqual(repeat.addedSleep, 0);
+    assert.strictEqual(repeat.nextState, first.nextState);
   });
 });

@@ -1,0 +1,60 @@
+name: Garmin Personal API Sync to Eunoia
+
+on:
+  schedule:
+    # Run every 4 hours UTC ($0 on public repository)
+    - cron: '0 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'Lookback window in days (1-365)'
+        required: false
+        default: '14'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: garmin-sync
+  cancel-in-progress: true
+
+jobs:
+  sync_garmin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Check required secrets on scheduled runs
+        id: check_secrets
+        env:
+          GARMIN_PERSONAL_API_KEY: ${{ secrets.GARMIN_PERSONAL_API_KEY }}
+          EUNOIA_FIREBASE_EMAIL: ${{ secrets.EUNOIA_FIREBASE_EMAIL }}
+          EUNOIA_FIREBASE_PASSWORD: ${{ secrets.EUNOIA_FIREBASE_PASSWORD }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+        run: |
+          if [ -z "$GARMIN_PERSONAL_API_KEY" ] || [ -z "$EUNOIA_FIREBASE_EMAIL" ] || [ -z "$EUNOIA_FIREBASE_PASSWORD" ] || [ -z "$FIREBASE_API_KEY" ]; then
+            if [ "${{ github.event_name }}" = "schedule" ]; then
+              echo "::notice::Garmin sync secrets (GARMIN_PERSONAL_API_KEY, EUNOIA_FIREBASE_EMAIL, EUNOIA_FIREBASE_PASSWORD, FIREBASE_API_KEY) not configured yet; skipping scheduled run."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - if: steps.check_secrets.outputs.skip != 'true'
+        run: npm ci
+
+      - if: steps.check_secrets.outputs.skip != 'true'
+        name: Sync Garmin Personal API to Firestore
+        env:
+          GARMIN_PERSONAL_API_KEY: ${{ secrets.GARMIN_PERSONAL_API_KEY }}
+          GARMIN_SYNC_DAYS: ${{ github.event.inputs.days || '14' }}
+          EUNOIA_FIREBASE_EMAIL: ${{ secrets.EUNOIA_FIREBASE_EMAIL }}
+          EUNOIA_FIREBASE_PASSWORD: ${{ secrets.EUNOIA_FIREBASE_PASSWORD }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+        run: npx tsx scripts/garmin-sync.ts --days "$GARMIN_SYNC_DAYS"

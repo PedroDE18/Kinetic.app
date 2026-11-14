@@ -71,18 +71,31 @@ export async function saveDailyMetricsBatch(metrics: DailyAggregatedMetrics[]): 
   const db = await getHealthDb();
   if (!db || metrics.length === 0) return;
 
-  return new Promise((resolve, reject) => {
+  await new Promise<void>((resolve, reject) => {
     const tx = db.transaction('dailyMetrics', 'readwrite');
     const store = tx.objectStore('dailyMetrics');
 
     for (const m of metrics) {
-      // Merge with existing record if already present
-      store.put(m);
+      const req = store.get(m.date);
+      req.onsuccess = () => {
+        const existing = (req.result as DailyAggregatedMetrics | undefined) || {};
+        const merged: DailyAggregatedMetrics = { ...existing, date: m.date };
+        for (const [k, v] of Object.entries(m)) {
+          if (v !== undefined && v !== null) {
+            (merged as any)[k] = v;
+          }
+        }
+        store.put(merged);
+      };
     }
 
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('eunoia:health-metrics-updated'));
+  }
 }
 
 /**

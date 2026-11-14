@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import {
   UserProfile,
   WeightRecord,
@@ -292,8 +292,121 @@ function loadInitialFitnessState(): FitnessState {
   return freshState;
 }
 
+export interface HealthBatchInput {
+  cardio?: CardioSession[];
+  workouts?: CompletedWorkout[];
+  weights?: WeightRecord[];
+  sleep?: SleepRecord[];
+}
+
+export function mergeHealthBatchIntoState(
+  prev: FitnessState,
+  batch: HealthBatchInput
+): {
+  nextState: FitnessState;
+  addedCardio: number;
+  addedWorkouts: number;
+  addedWeights: number;
+  addedSleep: number;
+} {
+  const existingCardioIds = new Set(prev.cardioSessions.map((c) => c.id));
+  const newCardio: CardioSession[] = [];
+  for (const c of batch.cardio || []) {
+    if (!existingCardioIds.has(c.id)) {
+      existingCardioIds.add(c.id);
+      newCardio.push(c);
+    }
+  }
+
+  const existingWorkoutIds = new Set(prev.completedWorkouts.map((w) => w.id));
+  const newWorkouts: CompletedWorkout[] = [];
+  for (const w of batch.workouts || []) {
+    if (!existingWorkoutIds.has(w.id)) {
+      existingWorkoutIds.add(w.id);
+      newWorkouts.push(w);
+    }
+  }
+
+  const weightMap = new Map(prev.weights.map((w) => [w.date, w]));
+  let addedWeights = 0;
+  for (const w of batch.weights || []) {
+    const existing = weightMap.get(w.date);
+    if (!existing) {
+      weightMap.set(w.date, w);
+      addedWeights++;
+    } else if (
+      existing.weightKg !== w.weightKg ||
+      (w.bodyFatPct !== undefined && existing.bodyFatPct !== w.bodyFatPct)
+    ) {
+      weightMap.set(w.date, {
+        ...existing,
+        ...w,
+        waistCm: w.waistCm ?? existing.waistCm,
+      });
+      addedWeights++;
+    }
+  }
+
+  const existingSleepDates = new Set((prev.sleepRecords || []).map((s) => s.date));
+  const existingSleepIds = new Set((prev.sleepRecords || []).map((s) => s.id));
+  const newSleep: SleepRecord[] = [];
+  for (const s of batch.sleep || []) {
+    if (!existingSleepDates.has(s.date) && !existingSleepIds.has(s.id)) {
+      existingSleepDates.add(s.date);
+      existingSleepIds.add(s.id);
+      newSleep.push(s);
+    }
+  }
+
+  if (
+    newCardio.length === 0 &&
+    newWorkouts.length === 0 &&
+    addedWeights === 0 &&
+    newSleep.length === 0
+  ) {
+    return {
+      nextState: prev,
+      addedCardio: 0,
+      addedWorkouts: 0,
+      addedWeights: 0,
+      addedSleep: 0,
+    };
+  }
+
+  const sortedWeights = Array.from(weightMap.values()).sort(
+    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+  );
+
+  // Safeguard against localStorage quota exhaustion (keep top recent 500 records in state, while IndexedDB has all)
+  const mergedWorkouts = [...newWorkouts, ...prev.completedWorkouts]
+    .sort((a, b) => b.startTime.localeCompare(a.startTime))
+    .slice(0, 500);
+  const mergedCardio = [...newCardio, ...prev.cardioSessions]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 500);
+  const mergedSleep = [...newSleep, ...(prev.sleepRecords || [])]
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 500);
+
+  return {
+    nextState: {
+      ...prev,
+      cardioSessions: mergedCardio,
+      completedWorkouts: mergedWorkouts,
+      weights: sortedWeights,
+      sleepRecords: mergedSleep,
+    },
+    addedCardio: newCardio.length,
+    addedWorkouts: newWorkouts.length,
+    addedWeights,
+    addedSleep: newSleep.length,
+  };
+}
+
 export function FitnessProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<FitnessState>(loadInitialFitnessState);
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   // Keep waterMlToday in sync when the calendar day rolls over while the app is open
   useEffect(() => {
@@ -566,64 +679,20 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  const importHealthBatch = (batch: {
-    cardio?: CardioSession[];
-    workouts?: CompletedWorkout[];
-    weights?: WeightRecord[];
-    sleep?: SleepRecord[];
-  }) => {
-    let addedCardio = 0;
-    let addedWorkouts = 0;
-    let addedWeights = 0;
-    let addedSleep = 0;
-
+  const importHealthBatch = useCallback((batch: HealthBatchInput) => {
+    const preview = mergeHealthBatchIntoState(stateRef.current, batch);
     setState((prev) => {
-      // De-duplicate cardio by ID and timestamp/name
-      const existingCardioIds = new Set(prev.cardioSessions.map((c) => c.id));
-      const newCardio = (batch.cardio || []).filter((c) => !existingCardioIds.has(c.id));
-      addedCardio = newCardio.length;
-
-      // De-duplicate workouts
-      const existingWorkoutIds = new Set(prev.completedWorkouts.map((w) => w.id));
-      const newWorkouts = (batch.workouts || []).filter((w) => !existingWorkoutIds.has(w.id));
-      addedWorkouts = newWorkouts.length;
-
-      // Merge weights by date (overwrite or keep latest)
-      const weightMap = new Map(prev.weights.map((w) => [w.date, w]));
-      (batch.weights || []).forEach((w) => {
-        weightMap.set(w.date, w);
-        addedWeights++;
-      });
-      const sortedWeights = Array.from(weightMap.values()).sort(
-        (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-      );
-
-      // De-duplicate sleep by date or ID
-      const existingSleepDates = new Set((prev.sleepRecords || []).map((s) => s.date));
-      const existingSleepIds = new Set((prev.sleepRecords || []).map((s) => s.id));
-      const newSleep = (batch.sleep || []).filter(
-        (s) => !existingSleepDates.has(s.date) && !existingSleepIds.has(s.id)
-      );
-      addedSleep = newSleep.length;
-
-      // Safeguard against localStorage quota exhaustion (keep top recent 500 records in state, while IndexedDB has all)
-      const mergedWorkouts = [...newWorkouts, ...prev.completedWorkouts].slice(0, 500);
-      const mergedCardio = [...newCardio, ...prev.cardioSessions].slice(0, 500);
-      const mergedSleep = [...newSleep, ...(prev.sleepRecords || [])]
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-        .slice(0, 500);
-
-      return {
-        ...prev,
-        cardioSessions: mergedCardio,
-        completedWorkouts: mergedWorkouts,
-        weights: sortedWeights,
-        sleepRecords: mergedSleep,
-      };
+      const merged = mergeHealthBatchIntoState(prev, batch);
+      stateRef.current = merged.nextState;
+      return merged.nextState;
     });
-
-    return { addedCardio, addedWorkouts, addedWeights, addedSleep };
-  };
+    return {
+      addedCardio: preview.addedCardio,
+      addedWorkouts: preview.addedWorkouts,
+      addedWeights: preview.addedWeights,
+      addedSleep: preview.addedSleep,
+    };
+  }, []);
 
   const resolveReview = (
     reviewId: string,
@@ -732,10 +801,11 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  const replaceFitnessState = (newState: FitnessState) => {
+  const replaceFitnessState = useCallback((newState: FitnessState) => {
     if (!newState || !newState.profile) return;
+    stateRef.current = newState;
     setState(newState);
-  };
+  }, []);
 
   const exportAllJson = () => {
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(state, null, 2));

@@ -6,6 +6,7 @@ export interface HealthImportResult {
   workouts: CompletedWorkout[];
   weights: WeightRecord[];
   sleep?: SleepRecord[];
+  dailyMetrics?: import('./appleHealth/types').DailyAggregatedMetrics[];
   sourceName: string;
   summary: string;
 }
@@ -404,14 +405,15 @@ export async function parseHealthFile(file: File): Promise<HealthImportResult> {
       if (Array.isArray(data)) {
         return parseJsonPayload(data);
       }
-      if (data.cardio || data.workouts || data.weights) {
+      if (data.cardio || data.workouts || data.weights || data.sleep || data.dailyMetrics) {
         return {
           cardio: data.cardio || [],
           workouts: data.workouts || [],
           weights: data.weights || [],
           sleep: data.sleep || [],
-          sourceName: data.source || 'JSON Import',
-          summary: `Loaded ${data.cardio?.length || 0} cardio, ${data.workouts?.length || 0} workouts.`,
+          dailyMetrics: data.dailyMetrics || [],
+          sourceName: data.sourceName || data.source || 'JSON Import',
+          summary: data.summary || `Loaded ${data.cardio?.length || 0} cardio, ${data.workouts?.length || 0} workouts, ${data.weights?.length || 0} weights, ${data.sleep?.length || 0} sleep.`,
         };
       }
     } catch {

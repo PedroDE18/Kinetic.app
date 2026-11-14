@@ -21,7 +21,19 @@ import { ReflectionModal } from './components/mind/ReflectionModal';
 import { MoodCheckInModal } from './components/mind/MoodCheckInModal';
 import { FrictionFeedbackModal } from './components/feedback/FrictionFeedbackModal';
 import { checkUrlForHealthSync } from './services/healthSync';
-import { saveUserFitnessState, loadUserFitnessState } from './services/firebase';
+import {
+  saveUserFitnessState,
+  loadUserFitnessState,
+  subscribeToGarminSync,
+  GarminCloudSyncDoc,
+} from './services/firebase';
+import {
+  saveDailyMetricsBatch,
+  saveCardioBatch,
+  saveWorkoutsBatch,
+  saveWeightsBatch,
+  saveSleepBatch,
+} from './services/appleHealth/healthStorage';
 import { buildInitialWeeklyReview } from './utils/mockData';
 import { Play, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { MealType } from './types';
@@ -52,6 +64,7 @@ function AppContent() {
   const pendingReview = state.reviews.find((r) => r.status === 'pending');
   const isLight = state.profile.theme === 'light';
   const hasHydratedFromCloud = useRef(false);
+  const latestGarminSyncRef = useRef<GarminCloudSyncDoc | null>(null);
 
   // Synchronize theme to document root and body to prevent viewport/overscroll color mismatches
   useEffect(() => {
@@ -98,6 +111,10 @@ function AppContent() {
             (localWeightsCount === 0 && localFoodsCount === 0)
           ) {
             replaceFitnessState(cloudState);
+            // Re-apply latest Garmin cloud snapshot so hydration never drops recent automated syncs
+            if (latestGarminSyncRef.current) {
+              importHealthBatch(latestGarminSyncRef.current.payload);
+            }
             setHealthSyncToast('Restored your life data from Firebase Cloud!');
             setTimeout(() => setHealthSyncToast(null), 4000);
           }
@@ -133,6 +150,56 @@ function AppContent() {
 
     return () => clearTimeout(timer);
   }, [state, currentUser?.uid]);
+
+  // Real-time subscription to automated Garmin Personal API sync snapshot in Firestore
+  useEffect(() => {
+    if (!currentUser?.uid) {
+      latestGarminSyncRef.current = null;
+      return;
+    }
+
+    const metaKey = `eunoia_garmin_sync_meta_${currentUser.uid}`;
+    const unsubscribe = subscribeToGarminSync(currentUser.uid, async (syncDoc) => {
+      latestGarminSyncRef.current = syncDoc;
+      const { payload, updatedAt } = syncDoc;
+
+      try {
+        await Promise.all([
+          payload.dailyMetrics?.length ? saveDailyMetricsBatch(payload.dailyMetrics) : Promise.resolve(),
+          payload.cardio?.length ? saveCardioBatch(payload.cardio) : Promise.resolve(),
+          payload.workouts?.length ? saveWorkoutsBatch(payload.workouts) : Promise.resolve(),
+          payload.weights?.length ? saveWeightsBatch(payload.weights) : Promise.resolve(),
+          payload.sleep?.length ? saveSleepBatch(payload.sleep) : Promise.resolve(),
+        ]);
+      } catch (err) {
+        console.warn('Failed persisting Garmin sync batch to IndexedDB:', err);
+      }
+
+      const { addedCardio, addedWorkouts, addedWeights, addedSleep } = importHealthBatch(payload);
+      try {
+        localStorage.setItem(
+          metaKey,
+          JSON.stringify({
+            updatedAt,
+            summary: payload.summary,
+            dailyMetricsCount: payload.dailyMetrics?.length || 0,
+          })
+        );
+      } catch {
+        // ignore quota/storage errors
+      }
+
+      const totalAdded = addedCardio + addedWorkouts + addedWeights + addedSleep;
+      if (totalAdded > 0) {
+        setHealthSyncToast(
+          `Garmin Auto-Sync: +${addedCardio} cardio, +${addedWorkouts} strength, +${addedWeights} weights, +${addedSleep} sleep`
+        );
+        setTimeout(() => setHealthSyncToast(null), 5000);
+      }
+    });
+
+    return () => unsubscribe();
+  }, [currentUser?.uid, importHealthBatch]);
 
   // Check URL query for iOS Health Shortcut ?health_sync=...
   useEffect(() => {

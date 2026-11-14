@@ -20,6 +20,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
+import { useAuth } from '../../context/AuthContext';
 import { parseHealthFile, getSampleWearableActivities, HealthImportResult, parseJsonPayload } from '../../services/healthSync';
 import { parseAppleHealthFile } from '../../services/appleHealth/appleHealthManager';
 import { buildImportPreviewStats, filterNormalizedData } from '../../services/appleHealth/appleHealthAggregator';
@@ -45,6 +46,7 @@ interface HealthSyncModalProps {
 
 export function HealthSyncModal({ isOpen, onClose }: HealthSyncModalProps) {
   const { state, importHealthBatch } = useFitness();
+  const { currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState<'upload' | 'shortcut' | 'simulate'>('upload');
   const [isLoading, setIsLoading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
@@ -150,7 +152,13 @@ export function HealthSyncModal({ isOpen, onClose }: HealthSyncModalProps) {
     // Generic wearable formats (Garmin TCX/GPX, CSV, small JSON)
     try {
       const result = await parseHealthFile(file);
-      if (result.cardio.length === 0 && result.workouts.length === 0 && result.weights.length === 0) {
+      if (
+        result.cardio.length === 0 &&
+        result.workouts.length === 0 &&
+        result.weights.length === 0 &&
+        (!result.sleep || result.sleep.length === 0) &&
+        (!result.dailyMetrics || result.dailyMetrics.length === 0)
+      ) {
         setErrorMsg(`No activities or records found in ${file.name}.`);
       } else {
         setLegacyPreview(result);
@@ -207,10 +215,23 @@ export function HealthSyncModal({ isOpen, onClose }: HealthSyncModalProps) {
     }
   };
 
-  const handleApplyLegacyImport = () => {
+  const handleApplyLegacyImport = async () => {
     if (!legacyPreview) return;
-    const { addedCardio, addedWorkouts, addedWeights } = importHealthBatch(legacyPreview);
-    setSuccessMessage(`Successfully ingested ${addedCardio} cardio activities, ${addedWorkouts} workouts, and ${addedWeights} weight records from ${legacyPreview.sourceName}!`);
+    try {
+      await Promise.all([
+        legacyPreview.dailyMetrics?.length ? saveDailyMetricsBatch(legacyPreview.dailyMetrics) : Promise.resolve(),
+        legacyPreview.cardio.length ? saveCardioBatch(legacyPreview.cardio) : Promise.resolve(),
+        legacyPreview.workouts.length ? saveWorkoutsBatch(legacyPreview.workouts) : Promise.resolve(),
+        legacyPreview.weights.length ? saveWeightsBatch(legacyPreview.weights) : Promise.resolve(),
+        legacyPreview.sleep?.length ? saveSleepBatch(legacyPreview.sleep) : Promise.resolve(),
+      ]);
+    } catch {
+      // IndexedDB best-effort persistence
+    }
+    const { addedCardio, addedWorkouts, addedWeights, addedSleep } = importHealthBatch(legacyPreview);
+    setSuccessMessage(
+      `Successfully ingested ${addedCardio} cardio, ${addedWorkouts} workouts, ${addedWeights} weights, and ${addedSleep} sleep logs from ${legacyPreview.sourceName}!`
+    );
     setLegacyPreview(null);
   };
 
@@ -456,10 +477,44 @@ export function HealthSyncModal({ isOpen, onClose }: HealthSyncModalProps) {
                     <Activity className="w-3.5 h-3.5" /> Garmin Connect
                   </div>
                   <p className="mt-1 text-[11px] leading-tight text-[var(--color-text-muted)]">
-                    Export workouts as TCX, GPX, or CSV activity files
+                    Export workouts as TCX, GPX, or Garmin sync JSON
                   </p>
                 </div>
               </div>
+
+              {/* Garmin Connect Personal API Cloud Auto-Sync Status */}
+              {(() => {
+                let garminMeta: { updatedAt?: string; summary?: string } | null = null;
+                if (currentUser?.uid) {
+                  try {
+                    const raw = localStorage.getItem(`eunoia_garmin_sync_meta_${currentUser.uid}`);
+                    if (raw) garminMeta = JSON.parse(raw);
+                  } catch {
+                    garminMeta = null;
+                  }
+                }
+                return (
+                  <div className="p-3.5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] space-y-1 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-[var(--color-text)] flex items-center gap-1.5">
+                        <RefreshCw className="w-3.5 h-3.5 text-[var(--color-accent)]" />
+                        Garmin API Cloud Auto-Sync
+                      </span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-muted)]">
+                        {garminMeta?.updatedAt
+                          ? `Synced ${new Date(garminMeta.updatedAt).toLocaleDateString()}`
+                          : currentUser
+                            ? 'Awaiting Schedule'
+                            : 'Sign In to Enable'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[var(--color-text-muted)] leading-relaxed">
+                      {garminMeta?.summary ||
+                        'Runs via GitHub Actions or `npm run sync:garmin` using your Garmin Personal API Key and automatically merges cardio, sleep, weight, and daily biometrics into Eunoia.'}
+                    </p>
+                  </div>
+                );
+              })()}
             </div>
           )}
 
@@ -709,7 +764,11 @@ export function HealthSyncModal({ isOpen, onClose }: HealthSyncModalProps) {
                   Ready to Ingest ({legacyPreview.sourceName})
                 </span>
                 <span className="text-[11px] text-[var(--color-text-subtle)]">
-                  {legacyPreview.cardio.length + legacyPreview.workouts.length + legacyPreview.weights.length} items
+                  {legacyPreview.cardio.length +
+                    legacyPreview.workouts.length +
+                    legacyPreview.weights.length +
+                    (legacyPreview.sleep?.length || 0)}{' '}
+                  items
                 </span>
               </div>
 
