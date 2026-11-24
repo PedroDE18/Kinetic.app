@@ -1,0 +1,501 @@
+id,date,type,name,duration_minutes,distance_km,avg_pace_min_per_km,calories_burned,avg_heart_rate_bpm,elevation_meters,notes
+garmin-cardio-25175452263,2026-11-23,running,Outros,27,,,162,117,,Synced via Garmin Personal API
+garmin-cardio-25175110397,2026-11-18,running,São Paulo Outros,51,2.16,23:42,273,118,1287,Synced via Garmin Personal API
+garmin-cardio-25175098663,2026-11-17,running,Outros,35,,,202,118,,Synced via Garmin Personal API
+garmin-cardio-25175095974,2026-11-16,running,Outros,24,,,157,123,,Synced via Garmin Personal API
+garmin-cardio-25101621945,2026-11-14,running,Outros,41,,,274,128,,Synced via Garmin Personal API
+garmin-cardio-25101619482,2026-11-14,walking,São Paulo Caminhada,40,3.38,11:50,255,125,133,Synced via Garmin Personal API
+garmin-cardio-25030927958,2026-11-08,running,São Paulo Outros,34,1.33,25:42,138,100,20,Synced via Garmin Personal API
+garmin-cardio-25030925916,2026-11-07,running,Outros,37,,,251,128,,Synced via Garmin Personal API
+garmin-cardio-24977275570,2026-11-05,running,São Paulo Outros,45,3.46,13:06,251,118,2110,Synced via Garmin Personal API
+garmin-cardio-24965406845,2026-11-04,running,São Paulo Corrida,95,8.36,11:23,594,133,57,Synced via Garmin Personal API
+garmin-cardio-24951927295,2026-11-03,running,Outros,39,,,193,113,,Synced via Garmin Personal API
+apple-cardio-Strava-2026-01-17T15_05_50_000Z-HKWorkoutActivityTypeSwimming,2026-01-17,swimming,Swim Session,90,,,675,,,Synced from Strava
+apple-cardio-Strava-2026-01-16T17_30_11_000Z-HKWorkoutActivityTypeRunning,2026-01-16,running,Outdoor Run,60,,,450,,,Synced from Strava
+apple-cardio-Mi_Fitness-2026-01-16T17_30_11_000Z-HKWorkoutActivityTypeRunning,2026-01-16,running,Outdoor Run,61,,,458,,,Synced from Mi Fitness
+apple-cardio-Strava-2026-01-15T19_46_43_000Z-HKWorkoutActivityTypeOther,2026-01-15,running,Other (Apple Health),39,,,293,,,Synced from Strava
+apple-cardio-Strava-2026-01-14T17_14_12_000Z-HKWorkoutActivityTypeOther,2026-01-14,running,Other (Apple Health),39,,,293,,,Synced from Strava
+apple-cardio-Strava-2026-01-13T19_36_27_000Z-HKWorkoutActivityTypeOther,2026-01-13,running,Other (Apple Health),37,,,278,,,Synced from Strava
+apple-cardio-Mi_Fitness-2026-01-12T13_56_25_000Z-HKWorkoutActivityTypeRunning,2026-01-12,running,Outdoor Run,26,,,195,,,Synced from Mi Fitness
+apple-cardio-Strava-2026-01-12T13_56_24_000Z-HKWorkoutActivityTypeRunning,2026-01-12,running,Outdoor Run,26,,,195,,,Synced from Strava
+apple-cardio-Strava-2026-01-12T13_06_36_000Z-HKWorkoutActivityTypeOther,2026-01-12,running,Other (Apple Health),42,,,315,,,Synced from Strava
+apple-cardio-Strava-2026-01-11T13_50_32_000Z-HKWorkoutActivityTypeRunning,2026-01-11,running,Outdoor Run,60,,,450,,,Synced from Strava
+apple-cardio-Mi_Fitness-2026-01-11T13_50_32_000Z-HKWorkoutActivityTypeRunning,2026-01-11,running,Outdoor Run,60,,,450,,,Synced from Mi Fitness
+apple-cardio-Strava-2026-01-10T12_25_39_000Z-HKWorkoutActivityTypeRunning,2026-01-10,running,Outdoor Run,101,,,758,,,Synced from Strava
+apple-cardio-Mi_Fitness-2026-01-10T12_25_39_000Z-HKWorkoutActivityTypeRunning,2026-01-10,running,Outdoor Run,103,,,773,,,Synced from Mi Fitness
+apple-cardio-Mi_Fitness-2026-01-09T13_55_36_000Z-HKWorkoutActivityTypeRunning,2026-01-09,running,Outdoor Run,69,,,518,,,Synced from Mi Fitness
+apple-cardio-Strava-2026-01-09T13_55_35_000Z-HKWorkoutActivityTypeRunning,2026-01-09,running,Outdoor Run,69,,,518,,,Synced from Strava
+apple-cardio-Strava-2026-01-07T13_47_24_000Z-HKWorkoutActivityTypeRunning,2026-01-07,running,Outdoor Run,83,,,623,,,Synced from Strava
+apple-cardio-Mi_Fitness-2026-01-07T13_47_24_000Z-HKWorkoutActivityTypeRunning,2026-01-07,running,Outdoor Run,85,,,638,,,Synced from Mi Fitness
+apple-cardio-Strava-2026-01-06T13_08_41_000Z-HKWorkoutActivityTypeRunning,2026-01-06,running,Outdoor Run,71,,,533,,,Synced from Strava
+apple-cardio-Mi_Fitness-2026-01-06T13_08_41_000Z-HKWorkoutActivityTypeRunning,2026-01-06,running,Outdoor Run,71,,,533,,,Synced from Mi Fitness
+apple-cardio-Strava-2026-01-03T18_25_43_000Z-HKWorkoutActivityTypeSwimming,2026-01-03,swimming,Swim Session,30,,,225,,,Synced from Strava
+apple-cardio-Strava-2026-01-01T18_43_14_000Z-HKWorkoutActivityTypeRunning,2026-01-01,running,Outdoor Run,201,,,1508,,,Synced from Strava
+apple-cardio-Strava-2025-12-30T19_34_19_000Z-HKWorkoutActivityTypeSwimming,2025-12-30,swimming,Swim Session,9,,,68,,,Synced from Strava
+apple-cardio-Strava-2025-12-29T19_57_08_000Z-HKWorkoutActivityTypeSwimming,2025-12-29,swimming,Swim Session,24,,,180,,,Synced from Strava
+apple-cardio-Strava-2025-12-29T14_10_56_000Z-HKWorkoutActivityTypeRunning,2025-12-29,running,Outdoor Run,65,,,488,,,Synced from Strava
+apple-cardio-Strava-2025-12-28T19_59_48_000Z-HKWorkoutActivityTypeWalking,2025-12-28,walking,Outdoor Walk,82,,,615,,,Synced from Strava
+apple-cardio-Strava-2025-12-28T13_07_21_000Z-HKWorkoutActivityTypeSwimming,2025-12-28,swimming,Swim Session,31,,,233,,,Synced from Strava
+apple-cardio-Strava-2025-12-27T21_07_18_000Z-HKWorkoutActivityTypeSwimming,2025-12-27,swimming,Swim Session,40,,,300,,,Synced from Strava
+apple-cardio-Strava-2025-12-24T13_19_40_000Z-HKWorkoutActivityTypeRunning,2025-12-24,running,Outdoor Run,15,,,113,,,Synced from Strava
+apple-cardio-Strava-2025-12-24T12_35_33_000Z-HKWorkoutActivityTypeOther,2025-12-24,running,Other (Apple Health),41,,,308,,,Synced from Strava
+apple-cardio-Strava-2025-12-22T13_14_13_000Z-HKWorkoutActivityTypeWalking,2025-12-22,walking,Outdoor Walk,27,,,203,,,Synced from Strava
+apple-cardio-Strava-2025-12-22T12_35_45_000Z-HKWorkoutActivityTypeOther,2025-12-22,running,Other (Apple Health),38,,,285,,,Synced from Strava
+apple-cardio-Strava-2025-12-20T14_53_34_000Z-HKWorkoutActivityTypeOther,2025-12-20,running,Other (Apple Health),43,,,323,,,Synced from Strava
+apple-cardio-Strava-2025-12-19T16_16_24_000Z-HKWorkoutActivityTypeOther,2025-12-19,running,Other (Apple Health),51,,,383,,,Synced from Strava
+apple-cardio-Strava-2025-12-18T15_12_25_000Z-HKWorkoutActivityTypeCycling,2025-12-18,cycling,Cycling Ride,141,,,1058,,,Synced from Strava
+apple-cardio-Strava-2025-12-16T13_00_16_000Z-HKWorkoutActivityTypeRunning,2025-12-16,running,Outdoor Run,96,,,720,,,Synced from Strava
+apple-cardio-Strava-2025-12-15T15_07_15_000Z-HKWorkoutActivityTypeRunning,2025-12-15,running,Outdoor Run,2,,,15,,,Synced from Strava
+apple-cardio-Strava-2025-12-15T14_09_11_000Z-HKWorkoutActivityTypeOther,2025-12-15,running,Other (Apple Health),58,,,435,,,Synced from Strava
+apple-cardio-Strava-2025-12-15T13_49_01_000Z-HKWorkoutActivityTypeRunning,2025-12-15,running,Outdoor Run,20,,,150,,,Synced from Strava
+apple-cardio-Strava-2025-12-13T14_53_15_000Z-HKWorkoutActivityTypeElliptical,2025-12-13,elliptical,Elliptical Workout,10,,,75,,,Synced from Strava
+apple-cardio-Strava-2025-12-13T14_30_17_000Z-HKWorkoutActivityTypeOther,2025-12-13,running,Other (Apple Health),23,,,173,,,Synced from Strava
+apple-cardio-Strava-2025-12-12T17_26_55_000Z-HKWorkoutActivityTypeRunning,2025-12-12,running,Outdoor Run,162,,,1215,,,Synced from Strava
+apple-cardio-Strava-2025-12-10T14_59_03_000Z-HKWorkoutActivityTypeRunning,2025-12-10,running,Outdoor Run,138,,,1035,,,Synced from Strava
+apple-cardio-Strava-2025-12-07T14_02_11_000Z-HKWorkoutActivityTypeRunning,2025-12-07,running,Outdoor Run,56,,,420,,,Synced from Strava
+apple-cardio-Strava-2025-12-06T15_01_59_000Z-HKWorkoutActivityTypeOther,2025-12-06,running,Other (Apple Health),35,,,263,,,Synced from Strava
+apple-cardio-Strava-2025-12-03T17_42_55_000Z-HKWorkoutActivityTypeWalking,2025-12-03,walking,Outdoor Walk,45,,,338,,,Synced from Strava
+apple-cardio-Strava-2025-12-03T15_06_13_000Z-HKWorkoutActivityTypeRunning,2025-12-03,running,Outdoor Run,17,,,128,,,Synced from Strava
+apple-cardio-Strava-2025-12-03T14_35_43_000Z-HKWorkoutActivityTypeOther,2025-12-03,running,Other (Apple Health),30,,,225,,,Synced from Strava
+apple-cardio-Strava-2025-12-01T19_18_09_000Z-HKWorkoutActivityTypeRunning,2025-12-01,running,Outdoor Run,18,,,135,,,Synced from Strava
+apple-cardio-Strava-2025-12-01T18_39_03_000Z-HKWorkoutActivityTypeOther,2025-12-01,running,Other (Apple Health),39,,,293,,,Synced from Strava
+apple-cardio-Strava-2025-12-01T18_18_56_000Z-HKWorkoutActivityTypeRunning,2025-12-01,running,Outdoor Run,20,,,150,,,Synced from Strava
+apple-cardio-Strava-2025-11-30T15_41_29_000Z-HKWorkoutActivityTypeRunning,2025-11-30,running,Outdoor Run,61,,,458,,,Synced from Strava
+apple-cardio-Strava-2025-11-30T15_21_46_000Z-HKWorkoutActivityTypeRunning,2025-11-30,running,Outdoor Run,8,,,60,,,Synced from Strava
+apple-cardio-Strava-2025-11-21T13_20_02_000Z-HKWorkoutActivityTypeWalking,2025-11-21,walking,Outdoor Walk,99,,,743,,,Synced from Strava
+apple-cardio-Strava-2025-11-13T17_11_28_000Z-HKWorkoutActivityTypeRunning,2025-11-13,running,Outdoor Run,1,,,8,,,Synced from Strava
+apple-cardio-Strava-2025-11-13T16_29_21_000Z-HKWorkoutActivityTypeOther,2025-11-13,running,Other (Apple Health),41,,,308,,,Synced from Strava
+apple-cardio-Strava-2025-11-13T16_19_37_000Z-HKWorkoutActivityTypeRunning,2025-11-13,running,Outdoor Run,9,,,68,,,Synced from Strava
+apple-cardio-Strava-2025-11-09T13_03_59_000Z-HKWorkoutActivityTypeRunning,2025-11-09,running,Outdoor Run,64,,,480,,,Synced from Strava
+apple-cardio-Strava-2025-11-01T15_26_47_000Z-HKWorkoutActivityTypeOther,2025-11-01,running,Other (Apple Health),40,,,300,,,Synced from Strava
+apple-cardio-Strava-2025-11-01T15_12_21_000Z-HKWorkoutActivityTypeRunning,2025-11-01,running,Outdoor Run,11,,,83,,,Synced from Strava
+apple-cardio-Strava-2025-10-31T16_44_11_000Z-HKWorkoutActivityTypeWalking,2025-10-31,walking,Outdoor Walk,10,,,75,,,Synced from Strava
+apple-cardio-Strava-2025-10-30T18_19_18_000Z-HKWorkoutActivityTypeRunning,2025-10-30,running,Outdoor Run,69,,,518,,,Synced from Strava
+apple-cardio-Strava-2025-10-26T13_23_26_000Z-HKWorkoutActivityTypeRunning,2025-10-26,running,Outdoor Run,59,,,443,,,Synced from Strava
+apple-cardio-Strava-2025-10-24T13_36_20_000Z-HKWorkoutActivityTypeOther,2025-10-24,running,Other (Apple Health),39,,,293,,,Synced from Strava
+apple-cardio-Strava-2025-10-22T14_15_30_000Z-HKWorkoutActivityTypeOther,2025-10-22,running,Other (Apple Health),41,,,308,,,Synced from Strava
+apple-cardio-Strava-2025-10-21T16_47_27_000Z-HKWorkoutActivityTypeHiking,2025-10-21,walking,Outdoor Walk,30,,,225,,,Synced from Strava
+apple-cardio-Strava-2025-10-20T13_36_57_000Z-HKWorkoutActivityTypeOther,2025-10-20,running,Other (Apple Health),59,,,443,,,Synced from Strava
+apple-cardio-Strava-2025-10-19T12_11_47_000Z-HKWorkoutActivityTypeRunning,2025-10-19,running,Outdoor Run,87,,,653,,,Synced from Strava
+apple-cardio-Strava-2025-10-06T14_42_13_000Z-HKWorkoutActivityTypeOther,2025-10-06,running,Other (Apple Health),34,,,255,,,Synced from Strava
+apple-cardio-Strava-2025-10-05T13_40_19_000Z-HKWorkoutActivityTypeRunning,2025-10-05,running,Outdoor Run,78,,,585,,,Synced from Strava
+apple-cardio-Strava-2025-10-03T13_37_05_000Z-HKWorkoutActivityTypeOther,2025-10-03,running,Other (Apple Health),25,,,188,,,Synced from Strava
+apple-cardio-Strava-2025-10-03T13_20_17_000Z-HKWorkoutActivityTypeRunning,2025-10-03,running,Outdoor Run,15,,,113,,,Synced from Strava
+apple-cardio-Strava-2025-09-23T14_50_43_000Z-HKWorkoutActivityTypeRunning,2025-09-23,running,Outdoor Run,20,,,150,,,Synced from Strava
+apple-cardio-Strava-2025-09-15T13_15_14_000Z-HKWorkoutActivityTypeRunning,2025-09-15,running,Outdoor Run,149,,,1118,,,Synced from Strava
+apple-cardio-Strava-2025-09-14T14_19_10_000Z-HKWorkoutActivityTypeRunning,2025-09-14,running,Outdoor Run,80,,,600,,,Synced from Strava
+apple-cardio-Strava-2025-09-13T15_31_07_000Z-HKWorkoutActivityTypeRunning,2025-09-13,running,Outdoor Run,31,,,233,,,Synced from Strava
+apple-cardio-Strava-2025-09-06T20_16_10_000Z-HKWorkoutActivityTypeWalking,2025-09-06,walking,Outdoor Walk,20,,,150,,,Synced from Strava
+apple-cardio-Strava-2025-08-31T12_51_45_000Z-HKWorkoutActivityTypeRunning,2025-08-31,running,Outdoor Run,87,,,653,,,Synced from Strava
+apple-cardio-Strava-2025-08-30T14_31_25_000Z-HKWorkoutActivityTypeWalking,2025-08-30,walking,Outdoor Walk,102,,,765,,,Synced from Strava
+apple-cardio-Strava-2025-08-26T14_32_41_000Z-HKWorkoutActivityTypeRunning,2025-08-26,running,Outdoor Run,24,,,180,,,Synced from Strava
+apple-cardio-Strava-2025-08-24T13_12_30_000Z-HKWorkoutActivityTypeRunning,2025-08-24,running,Outdoor Run,80,,,600,,,Synced from Strava
+apple-cardio-Strava-2025-08-24T13_11_01_000Z-HKWorkoutActivityTypeRunning,2025-08-24,running,Outdoor Run,81,,,608,,,Synced from Strava
+apple-cardio-Strava-2025-08-23T15_38_06_000Z-HKWorkoutActivityTypeOther,2025-08-23,running,Other (Apple Health),20,,,150,,,Synced from Strava
+apple-cardio-Strava-2025-08-23T15_18_31_000Z-HKWorkoutActivityTypeRunning,2025-08-23,running,Outdoor Run,17,,,128,,,Synced from Strava
+apple-cardio-Strava-2025-08-17T18_29_16_000Z-HKWorkoutActivityTypeRunning,2025-08-17,running,Outdoor Run,8,,,60,,,Synced from Strava
+apple-cardio-Strava-2025-08-15T14_15_15_000Z-HKWorkoutActivityTypeRunning,2025-08-15,running,Outdoor Run,98,,,735,,,Synced from Strava
+apple-cardio-Strava-2025-08-15T14_15_05_000Z-HKWorkoutActivityTypeRunning,2025-08-15,running,Outdoor Run,98,,,735,,,Synced from Strava
+apple-cardio-Strava-2025-08-12T16_29_48_000Z-HKWorkoutActivityTypeWalking,2025-08-12,walking,Outdoor Walk,30,,,225,,,Synced from Strava
+apple-cardio-Strava-2025-08-11T13_54_39_000Z-HKWorkoutActivityTypeOther,2025-08-11,running,Other (Apple Health),43,,,323,,,Synced from Strava
+apple-cardio-Strava-2025-08-11T13_30_24_000Z-HKWorkoutActivityTypeRunning,2025-08-11,running,Outdoor Run,24,,,180,,,Synced from Strava
+apple-cardio-Strava-2025-08-04T15_12_44_000Z-HKWorkoutActivityTypeOther,2025-08-04,running,Other (Apple Health),29,,,218,,,Synced from Strava
+apple-cardio-Strava-2025-08-04T14_53_24_000Z-HKWorkoutActivityTypeRunning,2025-08-04,running,Outdoor Run,17,,,128,,,Synced from Strava
+apple-cardio-Strava-2025-08-04T14_52_26_000Z-HKWorkoutActivityTypeRunning,2025-08-04,running,Outdoor Run,17,,,128,,,Synced from Strava
+apple-cardio-Strava-2025-08-03T12_56_23_000Z-HKWorkoutActivityTypeRunning,2025-08-03,running,Outdoor Run,71,,,533,,,Synced from Strava
+apple-cardio-Strava-2025-08-03T12_55_52_000Z-HKWorkoutActivityTypeRunning,2025-08-03,running,Outdoor Run,71,,,533,,,Synced from Strava
+apple-cardio-Strava-2025-08-02T15_16_28_000Z-HKWorkoutActivityTypeOther,2025-08-02,running,Other (Apple Health),14,,,105,,,Synced from Strava
+apple-cardio-Strava-2025-08-02T15_03_57_000Z-HKWorkoutActivityTypeRunning,2025-08-02,running,Outdoor Run,10,,,75,,,Synced from Strava
+apple-cardio-Strava-2025-08-01T14_50_50_000Z-HKWorkoutActivityTypeWalking,2025-08-01,walking,Outdoor Walk,41,,,308,,,Synced from Strava
+apple-cardio-Strava-2025-07-27T14_32_10_000Z-HKWorkoutActivityTypeRunning,2025-07-27,running,Outdoor Run,75,,,563,,,Synced from Strava
+apple-cardio-Strava-2025-07-27T14_30_25_000Z-HKWorkoutActivityTypeRunning,2025-07-27,running,Outdoor Run,76,,,570,,,Synced from Strava
+apple-cardio-Strava-2025-07-22T18_51_33_000Z-HKWorkoutActivityTypeRunning,2025-07-22,running,Outdoor Run,78,,,585,,,Synced from Strava
+apple-cardio-Strava-2025-07-22T18_50_00_000Z-HKWorkoutActivityTypeRunning,2025-07-22,running,Outdoor Run,79,,,593,,,Synced from Strava
+apple-cardio-Strava-2025-07-20T13_22_11_000Z-HKWorkoutActivityTypeRunning,2025-07-20,running,Outdoor Run,121,,,908,,,Synced from Strava
+apple-cardio-Strava-2025-07-20T13_20_59_000Z-HKWorkoutActivityTypeRunning,2025-07-20,running,Outdoor Run,121,,,908,,,Synced from Strava
+apple-cardio-Strava-2025-07-06T13_05_14_000Z-HKWorkoutActivityTypeRunning,2025-07-06,running,Outdoor Run,94,,,705,,,Synced from Strava
+apple-cardio-Strava-2025-07-06T13_02_07_000Z-HKWorkoutActivityTypeRunning,2025-07-06,running,Outdoor Run,95,,,713,,,Synced from Strava
+apple-cardio-Strava-2025-06-29T13_04_28_000Z-HKWorkoutActivityTypeRunning,2025-06-29,running,Outdoor Run,76,,,570,,,Synced from Strava
+apple-cardio-Strava-2025-06-12T13_53_17_000Z-HKWorkoutActivityTypeOther,2025-06-12,running,Other (Apple Health),41,,,308,,,Synced from Strava
+apple-cardio-Strava-2025-06-12T13_39_23_000Z-HKWorkoutActivityTypeRunning,2025-06-12,running,Outdoor Run,13,,,98,,,Synced from Strava
+apple-cardio-Strava-2025-06-12T13_37_54_000Z-HKWorkoutActivityTypeRunning,2025-06-12,running,Outdoor Run,14,,,105,,,Synced from Strava
+apple-cardio-Strava-2025-06-08T15_07_27_000Z-HKWorkoutActivityTypeOther,2025-06-08,running,Other (Apple Health),44,,,330,,,Synced from Strava
+apple-cardio-Strava-2025-06-08T14_35_40_000Z-HKWorkoutActivityTypeRunning,2025-06-08,running,Outdoor Run,29,,,218,,,Synced from Strava
+apple-cardio-Strava-2025-06-08T14_34_37_000Z-HKWorkoutActivityTypeRunning,2025-06-08,running,Outdoor Run,30,,,225,,,Synced from Strava
+apple-cardio-Strava-2025-06-07T13_18_33_000Z-HKWorkoutActivityTypeRunning,2025-06-07,running,Outdoor Run,100,,,750,,,Synced from Strava
+apple-cardio-Strava-2025-06-07T13_18_21_000Z-HKWorkoutActivityTypeRunning,2025-06-07,running,Outdoor Run,101,,,758,,,Synced from Strava
+apple-cardio-Strava-2025-06-01T14_13_54_000Z-HKWorkoutActivityTypeRunning,2025-06-01,running,Outdoor Run,55,,,413,,,Synced from Strava
+apple-cardio-Strava-2025-05-29T21_04_33_000Z-HKWorkoutActivityTypeWalking,2025-05-29,walking,Outdoor Walk,24,,,180,,,Synced from Strava
+apple-cardio-Strava-2025-05-29T19_52_45_000Z-HKWorkoutActivityTypeOther,2025-05-29,running,Other (Apple Health),70,,,525,,,Synced from Strava
+apple-cardio-Zepp-2025-05-27T19_48_33_000Z-HKWorkoutActivityTypeRunning,2025-05-27,running,Outdoor Run,65,,,488,,,Synced from Zepp
+apple-cardio-Strava-2025-05-27T19_48_33_000Z-HKWorkoutActivityTypeRunning,2025-05-27,running,Outdoor Run,65,,,488,,,Synced from Strava
+apple-cardio-Strava-2025-05-24T14_14_45_000Z-HKWorkoutActivityTypeRunning,2025-05-24,running,Outdoor Run,77,,,578,,,Synced from Strava
+apple-cardio-Zepp-2025-05-24T14_14_45_000Z-HKWorkoutActivityTypeRunning,2025-05-24,running,Outdoor Run,77,,,578,,,Synced from Zepp
+apple-cardio-Strava-2025-05-18T16_22_26_000Z-HKWorkoutActivityTypeRunning,2025-05-18,running,Outdoor Run,127,,,953,,,Synced from Strava
+apple-cardio-Zepp-2025-05-18T16_22_26_000Z-HKWorkoutActivityTypeRunning,2025-05-18,running,Outdoor Run,127,,,953,,,Synced from Zepp
+apple-cardio-Strava-2025-05-17T15_42_15_000Z-HKWorkoutActivityTypeOther,2025-05-17,running,Other (Apple Health),18,,,135,,,Synced from Strava
+apple-cardio-Zepp-2025-05-17T15_11_39_000Z-HKWorkoutActivityTypeRunning,2025-05-17,running,Outdoor Run,25,,,188,,,Synced from Zepp
+apple-cardio-Strava-2025-05-17T15_11_39_000Z-HKWorkoutActivityTypeRunning,2025-05-17,running,Outdoor Run,25,,,188,,,Synced from Strava
+apple-cardio-Strava-2025-05-12T16_17_32_000Z-HKWorkoutActivityTypeRunning,2025-05-12,running,Outdoor Run,109,,,818,,,Synced from Strava
+apple-cardio-Zepp-2025-05-12T16_17_32_000Z-HKWorkoutActivityTypeRunning,2025-05-12,running,Outdoor Run,109,,,818,,,Synced from Zepp
+apple-cardio-Strava-2025-05-10T15_16_35_000Z-HKWorkoutActivityTypeOther,2025-05-10,running,Other (Apple Health),32,,,240,,,Synced from Strava
+apple-cardio-Strava-2025-05-10T15_02_14_000Z-HKWorkoutActivityTypeRunning,2025-05-10,running,Outdoor Run,13,,,98,,,Synced from Strava
+apple-cardio-Zepp-2025-05-10T15_02_14_000Z-HKWorkoutActivityTypeRunning,2025-05-10,running,Outdoor Run,13,,,98,,,Synced from Zepp
+apple-cardio-Strava-2025-05-01T12_51_18_000Z-HKWorkoutActivityTypeRunning,2025-05-01,running,Outdoor Run,60,,,450,,,Synced from Strava
+apple-cardio-Zepp-2025-05-01T12_51_18_000Z-HKWorkoutActivityTypeRunning,2025-05-01,running,Outdoor Run,60,,,450,,,Synced from Zepp
+apple-cardio-Strava-2025-04-26T15_29_06_000Z-HKWorkoutActivityTypeOther,2025-04-26,running,Other (Apple Health),30,,,225,,,Synced from Strava
+apple-cardio-Strava-2025-04-26T15_16_05_000Z-HKWorkoutActivityTypeRunning,2025-04-26,running,Outdoor Run,12,,,90,,,Synced from Strava
+apple-cardio-Zepp-2025-04-26T15_16_05_000Z-HKWorkoutActivityTypeRunning,2025-04-26,running,Outdoor Run,12,,,90,,,Synced from Zepp
+apple-cardio-Strava-2025-04-25T14_19_42_000Z-HKWorkoutActivityTypeRunning,2025-04-25,running,Outdoor Run,34,,,255,,,Synced from Strava
+apple-cardio-Zepp-2025-04-25T14_19_42_000Z-HKWorkoutActivityTypeRunning,2025-04-25,running,Outdoor Run,34,,,255,,,Synced from Zepp
+apple-cardio-Strava-2025-04-23T14_39_29_000Z-HKWorkoutActivityTypeRunning,2025-04-23,running,Outdoor Run,8,,,60,,,Synced from Strava
+apple-cardio-Zepp-2025-04-23T14_39_29_000Z-HKWorkoutActivityTypeRunning,2025-04-23,running,Outdoor Run,8,,,60,,,Synced from Zepp
+apple-cardio-Strava-2025-04-23T14_15_10_000Z-HKWorkoutActivityTypeOther,2025-04-23,running,Other (Apple Health),24,,,180,,,Synced from Strava
+apple-cardio-Strava-2025-04-23T13_22_21_000Z-HKWorkoutActivityTypeRunning,2025-04-23,running,Outdoor Run,45,,,338,,,Synced from Strava
+apple-cardio-Zepp-2025-04-23T13_22_21_000Z-HKWorkoutActivityTypeRunning,2025-04-23,running,Outdoor Run,46,,,345,,,Synced from Zepp
+apple-cardio-Strava-2025-04-19T14_13_11_000Z-HKWorkoutActivityTypeRunning,2025-04-19,running,Outdoor Run,83,,,623,,,Synced from Strava
+apple-cardio-Zepp-2025-04-19T14_13_11_000Z-HKWorkoutActivityTypeRunning,2025-04-19,running,Outdoor Run,83,,,623,,,Synced from Zepp
+apple-cardio-Zepp-2025-04-16T12_36_48_000Z-HKWorkoutActivityTypeRunning,2025-04-16,running,Outdoor Run,30,,,225,,,Synced from Zepp
+apple-cardio-Zepp-2025-04-15T12_37_52_000Z-HKWorkoutActivityTypeRunning,2025-04-15,running,Outdoor Run,111,,,833,,,Synced from Zepp
+apple-cardio-Zepp-2025-04-14T21_51_22_000Z-HKWorkoutActivityTypeCoreTraining,2025-04-14,running,Core Training (Apple Health),19,,,143,,,Synced from Zepp
+apple-cardio-Zepp-2025-04-13T15_40_13_000Z-HKWorkoutActivityTypeRunning,2025-04-13,running,Outdoor Run,20,,,150,,,Synced from Zepp
+apple-cardio-Zepp-2025-04-12T15_22_11_000Z-HKWorkoutActivityTypeCycling,2025-04-12,cycling,Cycling Ride,15,,,113,,,Synced from Zepp
+apple-cardio-Zepp-2025-04-12T14_50_20_000Z-HKWorkoutActivityTypeRunning,2025-04-12,running,Outdoor Run,30,,,225,,,Synced from Zepp
+apple-cardio-Zepp-2025-04-11T15_19_38_000Z-HKWorkoutActivityTypeRunning,2025-04-11,running,Outdoor Run,25,,,188,,,Synced from Zepp
+apple-cardio-Zepp-2025-04-10T14_08_32_000Z-HKWorkoutActivityTypeWalking,2025-04-10,walking,Outdoor Walk,122,,,915,,,Synced from Zepp
+apple-cardio-Zepp-2025-04-08T11_44_52_000Z-HKWorkoutActivityTypeRunning,2025-04-08,running,Outdoor Run,11,,,83,,,Synced from Zepp
+apple-cardio-Zepp-2025-03-31T17_58_56_000Z-HKWorkoutActivityTypeRunning,2025-03-31,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2025-03-30T13_38_19_000Z-HKWorkoutActivityTypeRunning,2025-03-30,running,Outdoor Run,112,,,840,,,Synced from Zepp
+apple-cardio-Zepp-2025-03-27T21_08_23_000Z-HKWorkoutActivityTypeRunning,2025-03-27,running,Outdoor Run,11,,,83,,,Synced from Zepp
+apple-cardio-Zepp-2025-03-16T14_23_07_000Z-HKWorkoutActivityTypeRunning,2025-03-16,running,Outdoor Run,81,,,608,,,Synced from Zepp
+apple-cardio-Zepp-2025-03-08T15_05_15_000Z-HKWorkoutActivityTypeRunning,2025-03-08,running,Outdoor Run,30,,,225,,,Synced from Zepp
+apple-cardio-Zepp-2025-03-04T13_33_57_000Z-HKWorkoutActivityTypeRunning,2025-03-04,running,Outdoor Run,19,,,143,,,Synced from Zepp
+apple-cardio-Zepp-2025-03-04T12_42_02_000Z-HKWorkoutActivityTypeRunning,2025-03-04,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2025-03-03T13_50_26_000Z-HKWorkoutActivityTypeRunning,2025-03-03,running,Outdoor Run,66,,,495,,,Synced from Zepp
+apple-cardio-Zepp-2025-03-01T14_54_05_000Z-HKWorkoutActivityTypeRunning,2025-03-01,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2025-02-23T12_53_23_000Z-HKWorkoutActivityTypeRunning,2025-02-23,running,Outdoor Run,63,,,473,,,Synced from Zepp
+apple-cardio-Zepp-2025-02-19T22_03_02_000Z-HKWorkoutActivityTypeWalking,2025-02-19,walking,Outdoor Walk,31,,,233,,,Synced from Zepp
+apple-cardio-Zepp-2025-02-17T22_54_50_000Z-HKWorkoutActivityTypeWalking,2025-02-17,walking,Outdoor Walk,42,,,315,,,Synced from Zepp
+apple-cardio-Zepp-2025-02-15T14_58_27_000Z-HKWorkoutActivityTypeRunning,2025-02-15,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2025-02-12T18_18_22_000Z-HKWorkoutActivityTypeRunning,2025-02-12,running,Outdoor Run,58,,,435,,,Synced from Zepp
+apple-cardio-Zepp-2025-02-05T21_30_07_000Z-HKWorkoutActivityTypeRunning,2025-02-05,running,Outdoor Run,61,,,458,,,Synced from Zepp
+apple-cardio-Zepp-2025-02-02T12_07_07_000Z-HKWorkoutActivityTypeRunning,2025-02-02,running,Outdoor Run,67,,,503,,,Synced from Zepp
+apple-cardio-Zepp-2025-02-01T14_56_48_000Z-HKWorkoutActivityTypeRunning,2025-02-01,running,Outdoor Run,15,,,113,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-27T22_54_30_000Z-HKWorkoutActivityTypeRunning,2025-01-27,running,Outdoor Run,6,,,45,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-27T22_01_32_000Z-HKWorkoutActivityTypeRunning,2025-01-27,running,Outdoor Run,12,,,90,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-26T09_45_06_000Z-HKWorkoutActivityTypeRunning,2025-01-26,running,Outdoor Run,116,,,870,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-22T22_18_57_000Z-HKWorkoutActivityTypeCycling,2025-01-22,cycling,Cycling Ride,42,,,315,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-22T21_19_04_000Z-HKWorkoutActivityTypeRunning,2025-01-22,running,Outdoor Run,19,,,143,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-18T15_38_39_000Z-HKWorkoutActivityTypeCycling,2025-01-18,cycling,Cycling Ride,30,,,225,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-18T14_59_46_000Z-HKWorkoutActivityTypeRunning,2025-01-18,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-17T19_58_46_000Z-HKWorkoutActivityTypeRunning,2025-01-17,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-15T13_32_09_000Z-HKWorkoutActivityTypeRunning,2025-01-15,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-13T14_56_37_000Z-HKWorkoutActivityTypeElliptical,2025-01-13,elliptical,Elliptical Workout,22,,,165,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-13T14_14_36_000Z-HKWorkoutActivityTypeRunning,2025-01-13,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-12T14_59_18_000Z-HKWorkoutActivityTypeRunning,2025-01-12,running,Outdoor Run,18,,,135,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-12T14_56_31_000Z-HKWorkoutActivityTypeRunning,2025-01-12,running,Outdoor Run,3,,,23,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-12T14_14_36_000Z-HKWorkoutActivityTypeRunning,2025-01-12,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-07T12_47_10_000Z-HKWorkoutActivityTypeRunning,2025-01-07,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-07T12_08_55_000Z-HKWorkoutActivityTypeRunning,2025-01-07,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-06T14_07_01_000Z-HKWorkoutActivityTypeRunning,2025-01-06,running,Outdoor Run,9,,,68,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-05T12_28_38_000Z-HKWorkoutActivityTypeElliptical,2025-01-05,elliptical,Elliptical Workout,21,,,158,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-05T11_48_20_000Z-HKWorkoutActivityTypeRunning,2025-01-05,running,Outdoor Run,11,,,83,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-04T08_41_30_000Z-HKWorkoutActivityTypeWalking,2025-01-04,walking,Outdoor Walk,51,,,383,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-02T14_44_39_000Z-HKWorkoutActivityTypeWalking,2025-01-02,walking,Outdoor Walk,56,,,420,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-02T13_29_14_000Z-HKWorkoutActivityTypeSurfingSports,2025-01-02,running,Surfing Sports (Apple Health),64,,,480,,,Synced from Zepp
+apple-cardio-Zepp-2025-01-01T17_52_38_000Z-HKWorkoutActivityTypeRunning,2025-01-01,running,Outdoor Run,86,,,645,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-29T19_58_03_000Z-HKWorkoutActivityTypeWalking,2024-12-29,walking,Outdoor Walk,118,,,885,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-28T14_04_18_000Z-HKWorkoutActivityTypeWalking,2024-12-28,walking,Outdoor Walk,111,,,833,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-28T13_43_25_000Z-HKWorkoutActivityTypeWalking,2024-12-28,walking,Outdoor Walk,7,,,53,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-27T20_54_55_000Z-HKWorkoutActivityTypeWalking,2024-12-27,walking,Outdoor Walk,47,,,353,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-23T09_07_18_000Z-HKWorkoutActivityTypeWalking,2024-12-23,walking,Outdoor Walk,717,,,5378,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-22T10_51_18_000Z-HKWorkoutActivityTypeWalking,2024-12-22,walking,Outdoor Walk,539,,,4043,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-21T10_59_06_000Z-HKWorkoutActivityTypeWalking,2024-12-21,walking,Outdoor Walk,147,,,1103,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-20T13_12_58_000Z-HKWorkoutActivityTypeWalking,2024-12-20,walking,Outdoor Walk,162,,,1215,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-19T13_36_00_000Z-HKWorkoutActivityTypeWalking,2024-12-19,walking,Outdoor Walk,262,,,1965,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-18T16_09_31_000Z-HKWorkoutActivityTypeWalking,2024-12-18,walking,Outdoor Walk,162,,,1215,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-17T14_15_00_000Z-HKWorkoutActivityTypeWalking,2024-12-17,walking,Outdoor Walk,211,,,1583,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-13T18_13_46_000Z-HKWorkoutActivityTypeWalking,2024-12-13,walking,Outdoor Walk,716,,,5370,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-13T15_16_07_000Z-HKWorkoutActivityTypeWalking,2024-12-13,walking,Outdoor Walk,111,,,833,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-11T16_00_30_000Z-HKWorkoutActivityTypeWalking,2024-12-11,walking,Outdoor Walk,129,,,968,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-10T15_18_43_000Z-HKWorkoutActivityTypeWalking,2024-12-10,walking,Outdoor Walk,119,,,893,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-10T12_39_17_000Z-HKWorkoutActivityTypeWalking,2024-12-10,walking,Outdoor Walk,39,,,293,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-09T13_01_54_000Z-HKWorkoutActivityTypeWalking,2024-12-09,walking,Outdoor Walk,186,,,1395,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-08T06_50_20_000Z-HKWorkoutActivityTypeWalking,2024-12-08,walking,Outdoor Walk,627,,,4703,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-07T07_34_38_000Z-HKWorkoutActivityTypeWalking,2024-12-07,walking,Outdoor Walk,714,,,5355,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-06T19_56_55_000Z-HKWorkoutActivityTypeWalking,2024-12-06,walking,Outdoor Walk,178,,,1335,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-06T12_27_02_000Z-HKWorkoutActivityTypeWalking,2024-12-06,walking,Outdoor Walk,46,,,345,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-05T14_47_14_000Z-HKWorkoutActivityTypeWalking,2024-12-05,walking,Outdoor Walk,213,,,1598,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-04T12_19_23_000Z-HKWorkoutActivityTypeWalking,2024-12-04,walking,Outdoor Walk,172,,,1290,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-03T12_36_52_000Z-HKWorkoutActivityTypeWalking,2024-12-03,walking,Outdoor Walk,41,,,308,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-03T07_36_19_000Z-HKWorkoutActivityTypeCycling,2024-12-03,cycling,Cycling Ride,14,,,105,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-03T07_18_34_000Z-HKWorkoutActivityTypeWalking,2024-12-03,walking,Outdoor Walk,18,,,135,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-02T11_23_16_000Z-HKWorkoutActivityTypeWalking,2024-12-02,walking,Outdoor Walk,349,,,2618,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-02T07_29_28_000Z-HKWorkoutActivityTypeWalking,2024-12-02,walking,Outdoor Walk,14,,,105,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-01T18_04_50_000Z-HKWorkoutActivityTypeWalking,2024-12-01,walking,Outdoor Walk,73,,,548,,,Synced from Zepp
+apple-cardio-Zepp-2024-12-01T14_13_29_000Z-HKWorkoutActivityTypeWalking,2024-12-01,walking,Outdoor Walk,64,,,480,,,Synced from Zepp
+apple-cardio-Zepp-2024-11-30T13_59_32_000Z-HKWorkoutActivityTypeWalking,2024-11-30,walking,Outdoor Walk,238,,,1785,,,Synced from Zepp
+apple-cardio-Zepp-2024-11-29T18_39_04_000Z-HKWorkoutActivityTypeWalking,2024-11-29,walking,Outdoor Walk,112,,,840,,,Synced from Zepp
+apple-cardio-Zepp-2024-11-29T11_38_11_000Z-HKWorkoutActivityTypeWalking,2024-11-29,walking,Outdoor Walk,330,,,2475,,,Synced from Zepp
+apple-cardio-Zepp-2024-11-29T08_27_27_000Z-HKWorkoutActivityTypeWalking,2024-11-29,walking,Outdoor Walk,49,,,368,,,Synced from Zepp
+apple-cardio-Zepp-2024-11-28T11_01_35_000Z-HKWorkoutActivityTypeWalking,2024-11-28,walking,Outdoor Walk,434,,,3255,,,Synced from Zepp
+apple-cardio-Zepp-2024-11-28T08_09_53_000Z-HKWorkoutActivityTypeWalking,2024-11-28,walking,Outdoor Walk,53,,,398,,,Synced from Zepp
+apple-cardio-Zepp-2024-11-27T12_29_08_000Z-HKWorkoutActivityTypeWalking,2024-11-27,walking,Outdoor Walk,337,,,2528,,,Synced from Zepp
+apple-cardio-Zepp-2024-11-26T13_02_52_000Z-HKWorkoutActivityTypeWalking,2024-11-26,walking,Outdoor Walk,260,,,1950,,,Synced from Zepp
+apple-cardio-Zepp-2024-11-26T07_56_57_000Z-HKWorkoutActivityTypeWalking,2024-11-26,walking,Outdoor Walk,72,,,540,,,Synced from Zepp
+apple-cardio-Zepp-2024-11-25T11_12_22_000Z-HKWorkoutActivityTypeWalking,2024-11-25,walking,Outdoor Walk,277,,,2078,,,Synced from Zepp
+apple-cardio-Zepp-2024-11-09T15_01_40_000Z-HKWorkoutActivityTypeRunning,2024-11-09,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-10-19T08_37_30_000Z-HKWorkoutActivityTypeCycling,2024-10-19,cycling,Cycling Ride,114,,,855,,,Synced from Zepp
+apple-cardio-Zepp-2024-10-13T15_13_16_000Z-HKWorkoutActivityTypeRunning,2024-10-13,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-10-13T14_25_20_000Z-HKWorkoutActivityTypeRunning,2024-10-13,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-10-12T19_34_06_000Z-HKWorkoutActivityTypeCycling,2024-10-12,cycling,Cycling Ride,11,,,83,,,Synced from Zepp
+apple-cardio-Zepp-2024-10-12T18_50_54_000Z-HKWorkoutActivityTypeRunning,2024-10-12,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-10-09T11_04_54_000Z-HKWorkoutActivityTypeCycling,2024-10-09,cycling,Cycling Ride,84,,,630,,,Synced from Zepp
+apple-cardio-Zepp-2024-10-09T09_34_47_000Z-HKWorkoutActivityTypeWalking,2024-10-09,walking,Outdoor Walk,29,,,218,,,Synced from Zepp
+apple-cardio-Zepp-2024-10-09T08_45_24_000Z-HKWorkoutActivityTypeCycling,2024-10-09,cycling,Cycling Ride,39,,,293,,,Synced from Zepp
+apple-cardio-Zepp-2024-10-08T12_10_19_000Z-HKWorkoutActivityTypeCycling,2024-10-08,cycling,Cycling Ride,17,,,128,,,Synced from Zepp
+apple-cardio-Zepp-2024-10-05T15_28_52_000Z-HKWorkoutActivityTypeRunning,2024-10-05,running,Outdoor Run,15,,,113,,,Synced from Zepp
+apple-cardio-Zepp-2024-10-01T18_22_35_000Z-HKWorkoutActivityTypeRunning,2024-10-01,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-09-29T14_25_10_000Z-HKWorkoutActivityTypeRunning,2024-09-29,running,Outdoor Run,11,,,83,,,Synced from Zepp
+apple-cardio-Zepp-2024-09-27T11_25_31_000Z-HKWorkoutActivityTypeCycling,2024-09-27,cycling,Cycling Ride,68,,,510,,,Synced from Zepp
+apple-cardio-Zepp-2024-09-26T14_51_34_000Z-HKWorkoutActivityTypeCycling,2024-09-26,cycling,Cycling Ride,20,,,150,,,Synced from Zepp
+apple-cardio-Zepp-2024-09-26T14_45_38_000Z-HKWorkoutActivityTypeRunning,2024-09-26,running,Outdoor Run,5,,,38,,,Synced from Zepp
+apple-cardio-Zepp-2024-09-24T15_23_07_000Z-HKWorkoutActivityTypeRunning,2024-09-24,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-09-21T14_49_52_000Z-HKWorkoutActivityTypeRunning,2024-09-21,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-09-20T14_12_20_000Z-HKWorkoutActivityTypeRunning,2024-09-20,running,Outdoor Run,18,,,135,,,Synced from Zepp
+apple-cardio-Zepp-2024-09-18T10_32_28_000Z-HKWorkoutActivityTypeCycling,2024-09-18,cycling,Cycling Ride,168,,,1260,,,Synced from Zepp
+apple-cardio-Zepp-2024-09-14T14_54_20_000Z-HKWorkoutActivityTypeCycling,2024-09-14,cycling,Cycling Ride,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-09-10T18_40_39_000Z-HKWorkoutActivityTypeRunning,2024-09-10,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-09-10T17_07_34_000Z-HKWorkoutActivityTypeWalking,2024-09-10,walking,Outdoor Walk,45,,,338,,,Synced from Zepp
+apple-cardio-Zepp-2024-09-06T14_51_55_000Z-HKWorkoutActivityTypeRunning,2024-09-06,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-09-05T13_51_39_000Z-HKWorkoutActivityTypeRunning,2024-09-05,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-09-04T16_50_35_000Z-HKWorkoutActivityTypeRunning,2024-09-04,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-09-03T13_13_04_000Z-HKWorkoutActivityTypeWalking,2024-09-03,walking,Outdoor Walk,191,,,1433,,,Synced from Zepp
+apple-cardio-Zepp-2024-09-03T10_02_21_000Z-HKWorkoutActivityTypeCycling,2024-09-03,cycling,Cycling Ride,101,,,758,,,Synced from Zepp
+apple-cardio-Zepp-2024-09-01T14_37_24_000Z-HKWorkoutActivityTypeRunning,2024-09-01,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-08-31T14_37_47_000Z-HKWorkoutActivityTypeElliptical,2024-08-31,elliptical,Elliptical Workout,8,,,60,,,Synced from Zepp
+apple-cardio-Zepp-2024-08-19T14_46_13_000Z-HKWorkoutActivityTypeCycling,2024-08-19,cycling,Cycling Ride,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-08-18T17_16_59_000Z-HKWorkoutActivityTypeWalking,2024-08-18,walking,Outdoor Walk,15,,,113,,,Synced from Zepp
+apple-cardio-Zepp-2024-08-18T15_35_32_000Z-HKWorkoutActivityTypeWalking,2024-08-18,walking,Outdoor Walk,22,,,165,,,Synced from Zepp
+apple-cardio-Zepp-2024-08-17T17_36_15_000Z-HKWorkoutActivityTypeWalking,2024-08-17,walking,Outdoor Walk,42,,,315,,,Synced from Zepp
+apple-cardio-Zepp-2024-08-17T16_02_36_000Z-HKWorkoutActivityTypeWalking,2024-08-17,walking,Outdoor Walk,69,,,518,,,Synced from Zepp
+apple-cardio-Zepp-2024-08-17T14_59_10_000Z-HKWorkoutActivityTypeRunning,2024-08-17,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-08-16T17_32_27_000Z-HKWorkoutActivityTypeRunning,2024-08-16,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-08-07T09_34_40_000Z-HKWorkoutActivityTypeCycling,2024-08-07,cycling,Cycling Ride,69,,,518,,,Synced from Zepp
+apple-cardio-Zepp-2024-08-06T18_20_18_000Z-HKWorkoutActivityTypeWalking,2024-08-06,walking,Outdoor Walk,31,,,233,,,Synced from Zepp
+apple-cardio-Zepp-2024-08-06T16_54_51_000Z-HKWorkoutActivityTypeWalking,2024-08-06,walking,Outdoor Walk,18,,,135,,,Synced from Zepp
+apple-cardio-Zepp-2024-08-05T18_31_50_000Z-HKWorkoutActivityTypeRunning,2024-08-05,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-08-04T16_56_31_000Z-HKWorkoutActivityTypeCycling,2024-08-04,cycling,Cycling Ride,111,,,833,,,Synced from Zepp
+apple-cardio-Zepp-2024-08-04T14_36_16_000Z-HKWorkoutActivityTypeCycling,2024-08-04,cycling,Cycling Ride,101,,,758,,,Synced from Zepp
+apple-cardio-Zepp-2024-08-02T15_12_41_000Z-HKWorkoutActivityTypeRunning,2024-08-02,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-31T18_48_44_000Z-HKWorkoutActivityTypeWalking,2024-07-31,walking,Outdoor Walk,46,,,345,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-30T11_28_45_000Z-HKWorkoutActivityTypeRunning,2024-07-30,running,Outdoor Run,14,,,105,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-29T10_36_22_000Z-HKWorkoutActivityTypeCycling,2024-07-29,cycling,Cycling Ride,135,,,1013,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-27T15_30_34_000Z-HKWorkoutActivityTypeWalking,2024-07-27,walking,Outdoor Walk,12,,,90,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-27T14_28_12_000Z-HKWorkoutActivityTypeCycling,2024-07-27,cycling,Cycling Ride,15,,,113,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-27T13_45_05_000Z-HKWorkoutActivityTypeRunning,2024-07-27,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-26T13_15_55_000Z-HKWorkoutActivityTypeCycling,2024-07-26,cycling,Cycling Ride,11,,,83,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-26T12_15_19_000Z-HKWorkoutActivityTypeRunning,2024-07-26,running,Outdoor Run,14,,,105,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-25T11_48_16_000Z-HKWorkoutActivityTypeCycling,2024-07-25,cycling,Cycling Ride,15,,,113,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-25T11_11_18_000Z-HKWorkoutActivityTypeRunning,2024-07-25,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-24T10_05_40_000Z-HKWorkoutActivityTypeCycling,2024-07-24,cycling,Cycling Ride,78,,,585,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-23T18_31_42_000Z-HKWorkoutActivityTypeElliptical,2024-07-23,elliptical,Elliptical Workout,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-23T17_47_19_000Z-HKWorkoutActivityTypeRunning,2024-07-23,running,Outdoor Run,11,,,83,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-22T10_55_34_000Z-HKWorkoutActivityTypeWalking,2024-07-22,walking,Outdoor Walk,26,,,195,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-22T10_01_19_000Z-HKWorkoutActivityTypeRunning,2024-07-22,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-20T13_06_56_000Z-HKWorkoutActivityTypeElliptical,2024-07-20,elliptical,Elliptical Workout,5,,,38,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-19T13_40_17_000Z-HKWorkoutActivityTypeRunning,2024-07-19,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-18T13_15_24_000Z-HKWorkoutActivityTypeWalking,2024-07-18,walking,Outdoor Walk,38,,,285,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-18T13_03_53_000Z-HKWorkoutActivityTypeCycling,2024-07-18,cycling,Cycling Ride,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-18T12_07_35_000Z-HKWorkoutActivityTypeRunning,2024-07-18,running,Outdoor Run,12,,,90,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-17T13_05_31_000Z-HKWorkoutActivityTypeRunning,2024-07-17,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-16T13_05_18_000Z-HKWorkoutActivityTypeWalking,2024-07-16,walking,Outdoor Walk,32,,,240,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-16T12_54_56_000Z-HKWorkoutActivityTypeElliptical,2024-07-16,elliptical,Elliptical Workout,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-16T12_06_19_000Z-HKWorkoutActivityTypeRunning,2024-07-16,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-15T14_45_40_000Z-HKWorkoutActivityTypeCycling,2024-07-15,cycling,Cycling Ride,15,,,113,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-15T13_50_59_000Z-HKWorkoutActivityTypeRunning,2024-07-15,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-14T13_42_09_000Z-HKWorkoutActivityTypeRunning,2024-07-14,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-12T16_34_26_000Z-HKWorkoutActivityTypeWalking,2024-07-12,walking,Outdoor Walk,40,,,300,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-12T12_04_49_000Z-HKWorkoutActivityTypeWalking,2024-07-12,walking,Outdoor Walk,61,,,458,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-12T11_40_33_000Z-HKWorkoutActivityTypeCycling,2024-07-12,cycling,Cycling Ride,21,,,158,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-12T10_52_11_000Z-HKWorkoutActivityTypeRunning,2024-07-12,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-11T15_48_50_000Z-HKWorkoutActivityTypeCycling,2024-07-11,cycling,Cycling Ride,13,,,98,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-11T14_53_19_000Z-HKWorkoutActivityTypeRunning,2024-07-11,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-10T12_35_51_000Z-HKWorkoutActivityTypeRunning,2024-07-10,running,Outdoor Run,30,,,225,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-10T11_39_54_000Z-HKWorkoutActivityTypeElliptical,2024-07-10,elliptical,Elliptical Workout,16,,,120,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-09T12_38_02_000Z-HKWorkoutActivityTypeCycling,2024-07-09,cycling,Cycling Ride,20,,,150,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-09T11_45_13_000Z-HKWorkoutActivityTypeRunning,2024-07-09,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-08T15_08_07_000Z-HKWorkoutActivityTypeCycling,2024-07-08,cycling,Cycling Ride,30,,,225,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-08T14_09_55_000Z-HKWorkoutActivityTypeRunning,2024-07-08,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-07T13_21_27_000Z-HKWorkoutActivityTypeElliptical,2024-07-07,elliptical,Elliptical Workout,20,,,150,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-07T12_31_24_000Z-HKWorkoutActivityTypeRunning,2024-07-07,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-05T12_32_04_000Z-HKWorkoutActivityTypeWalking,2024-07-05,walking,Outdoor Walk,44,,,330,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-05T11_51_05_000Z-HKWorkoutActivityTypeCycling,2024-07-05,cycling,Cycling Ride,20,,,150,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-05T11_37_52_000Z-HKWorkoutActivityTypeElliptical,2024-07-05,elliptical,Elliptical Workout,5,,,38,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-05T10_52_49_000Z-HKWorkoutActivityTypeRunning,2024-07-05,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-03T13_08_10_000Z-HKWorkoutActivityTypeWalking,2024-07-03,walking,Outdoor Walk,26,,,195,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-03T12_35_31_000Z-HKWorkoutActivityTypeRunning,2024-07-03,running,Outdoor Run,30,,,225,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-03T11_35_09_000Z-HKWorkoutActivityTypeRunning,2024-07-03,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-02T13_49_21_000Z-HKWorkoutActivityTypeWalking,2024-07-02,walking,Outdoor Walk,34,,,255,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-02T13_19_32_000Z-HKWorkoutActivityTypeCycling,2024-07-02,cycling,Cycling Ride,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-02T12_16_36_000Z-HKWorkoutActivityTypeCycling,2024-07-02,cycling,Cycling Ride,31,,,233,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-01T15_01_12_000Z-HKWorkoutActivityTypeCycling,2024-07-01,cycling,Cycling Ride,22,,,165,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-01T14_15_22_000Z-HKWorkoutActivityTypeRunning,2024-07-01,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-07-01T13_49_19_000Z-HKWorkoutActivityTypeCycling,2024-07-01,cycling,Cycling Ride,21,,,158,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-29T15_13_50_000Z-HKWorkoutActivityTypeRunning,2024-06-29,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-29T14_32_06_000Z-HKWorkoutActivityTypeElliptical,2024-06-29,elliptical,Elliptical Workout,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-27T19_38_40_000Z-HKWorkoutActivityTypeWalking,2024-06-27,walking,Outdoor Walk,48,,,360,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-27T17_59_54_000Z-HKWorkoutActivityTypeRunning,2024-06-27,running,Outdoor Run,21,,,158,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-27T15_05_14_000Z-HKWorkoutActivityTypeCycling,2024-06-27,cycling,Cycling Ride,20,,,150,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-27T14_21_14_000Z-HKWorkoutActivityTypeRunning,2024-06-27,running,Outdoor Run,20,,,150,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-27T13_55_33_000Z-HKWorkoutActivityTypeCycling,2024-06-27,cycling,Cycling Ride,16,,,120,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-25T12_12_19_000Z-HKWorkoutActivityTypeRunning,2024-06-25,running,Outdoor Run,11,,,83,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-24T19_34_22_000Z-HKWorkoutActivityTypeRunning,2024-06-24,running,Outdoor Run,13,,,98,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-24T18_45_33_000Z-HKWorkoutActivityTypeRunning,2024-06-24,running,Outdoor Run,11,,,83,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-23T15_07_33_000Z-HKWorkoutActivityTypeElliptical,2024-06-23,elliptical,Elliptical Workout,12,,,90,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-23T14_18_56_000Z-HKWorkoutActivityTypeRunning,2024-06-23,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-22T16_56_43_000Z-HKWorkoutActivityTypeRunning,2024-06-22,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-21T12_48_42_000Z-HKWorkoutActivityTypeRunning,2024-06-21,running,Outdoor Run,19,,,143,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-20T13_02_00_000Z-HKWorkoutActivityTypeElliptical,2024-06-20,elliptical,Elliptical Workout,12,,,90,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-19T12_52_16_000Z-HKWorkoutActivityTypeRunning,2024-06-19,running,Outdoor Run,3,,,23,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-19T11_41_32_000Z-HKWorkoutActivityTypeRunning,2024-06-19,running,Outdoor Run,20,,,150,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-18T13_43_59_000Z-HKWorkoutActivityTypeElliptical,2024-06-18,elliptical,Elliptical Workout,12,,,90,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-18T12_17_28_000Z-HKWorkoutActivityTypeRunning,2024-06-18,running,Outdoor Run,40,,,300,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-17T18_25_37_000Z-HKWorkoutActivityTypeRowing,2024-06-17,rowing,Rowing Session,13,,,98,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-17T18_14_12_000Z-HKWorkoutActivityTypeRunning,2024-06-17,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-16T13_36_29_000Z-HKWorkoutActivityTypeRunning,2024-06-16,running,Outdoor Run,11,,,83,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-15T14_58_40_000Z-HKWorkoutActivityTypeElliptical,2024-06-15,elliptical,Elliptical Workout,12,,,90,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-15T14_06_38_000Z-HKWorkoutActivityTypeElliptical,2024-06-15,elliptical,Elliptical Workout,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-14T14_49_44_000Z-HKWorkoutActivityTypeRunning,2024-06-14,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-14T13_59_14_000Z-HKWorkoutActivityTypeElliptical,2024-06-14,elliptical,Elliptical Workout,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-10T14_50_46_000Z-HKWorkoutActivityTypeElliptical,2024-06-10,elliptical,Elliptical Workout,16,,,120,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-09T11_37_30_000Z-HKWorkoutActivityTypeStairClimbing,2024-06-09,stairmaster,Stair Workout,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-08T15_39_05_000Z-HKWorkoutActivityTypeRunning,2024-06-08,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-08T14_47_13_000Z-HKWorkoutActivityTypeElliptical,2024-06-08,elliptical,Elliptical Workout,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-06T15_30_34_000Z-HKWorkoutActivityTypeElliptical,2024-06-06,elliptical,Elliptical Workout,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-04T13_08_14_000Z-HKWorkoutActivityTypeElliptical,2024-06-04,elliptical,Elliptical Workout,11,,,83,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-02T15_34_24_000Z-HKWorkoutActivityTypeRunning,2024-06-02,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-02T14_29_20_000Z-HKWorkoutActivityTypeElliptical,2024-06-02,elliptical,Elliptical Workout,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-01T15_20_49_000Z-HKWorkoutActivityTypeRunning,2024-06-01,running,Outdoor Run,11,,,83,,,Synced from Zepp
+apple-cardio-Zepp-2024-06-01T14_25_28_000Z-HKWorkoutActivityTypeElliptical,2024-06-01,elliptical,Elliptical Workout,11,,,83,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-31T13_50_02_000Z-HKWorkoutActivityTypeRunning,2024-05-31,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-30T15_03_32_000Z-HKWorkoutActivityTypeElliptical,2024-05-30,elliptical,Elliptical Workout,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-26T12_59_18_000Z-HKWorkoutActivityTypeElliptical,2024-05-26,elliptical,Elliptical Workout,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-25T14_17_54_000Z-HKWorkoutActivityTypeElliptical,2024-05-25,elliptical,Elliptical Workout,11,,,83,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-23T22_17_56_000Z-HKWorkoutActivityTypeOther,2024-05-23,running,Other (Apple Health),40,,,300,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-22T18_19_13_000Z-HKWorkoutActivityTypeRunning,2024-05-22,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-21T14_51_07_000Z-HKWorkoutActivityTypeElliptical,2024-05-21,elliptical,Elliptical Workout,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-21T13_55_53_000Z-HKWorkoutActivityTypeRunning,2024-05-21,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-19T13_49_44_000Z-HKWorkoutActivityTypeElliptical,2024-05-19,elliptical,Elliptical Workout,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-18T15_02_28_000Z-HKWorkoutActivityTypeElliptical,2024-05-18,elliptical,Elliptical Workout,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-17T21_46_28_000Z-HKWorkoutActivityTypeOther,2024-05-17,running,Other (Apple Health),18,,,135,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-16T15_14_30_000Z-HKWorkoutActivityTypeCycling,2024-05-16,cycling,Cycling Ride,9,,,68,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-16T14_23_29_000Z-HKWorkoutActivityTypeRunning,2024-05-16,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-15T15_19_23_000Z-HKWorkoutActivityTypeCycling,2024-05-15,cycling,Cycling Ride,22,,,165,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-15T15_10_40_000Z-HKWorkoutActivityTypeStairClimbing,2024-05-15,stairmaster,Stair Workout,7,,,53,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-15T14_32_39_000Z-HKWorkoutActivityTypeRunning,2024-05-15,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-12T14_48_28_000Z-HKWorkoutActivityTypeRunning,2024-05-12,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-11T14_09_24_000Z-HKWorkoutActivityTypeRunning,2024-05-11,running,Outdoor Run,20,,,150,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-09T14_42_49_000Z-HKWorkoutActivityTypeRunning,2024-05-09,running,Outdoor Run,15,,,113,,,Synced from Zepp
+apple-cardio-Zepp-2024-05-09T14_02_29_000Z-HKWorkoutActivityTypeRunning,2024-05-09,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-04-25T20_08_22_000Z-HKWorkoutActivityTypeCycling,2024-04-25,cycling,Cycling Ride,30,,,225,,,Synced from Zepp
+apple-cardio-Zepp-2024-04-25T19_49_38_000Z-HKWorkoutActivityTypeRunning,2024-04-25,running,Outdoor Run,14,,,105,,,Synced from Zepp
+apple-cardio-Zepp-2024-04-25T19_05_54_000Z-HKWorkoutActivityTypeRunning,2024-04-25,running,Outdoor Run,9,,,68,,,Synced from Zepp
+apple-cardio-Zepp-2024-04-24T15_35_23_000Z-HKWorkoutActivityTypeRunning,2024-04-24,running,Outdoor Run,9,,,68,,,Synced from Zepp
+apple-cardio-Zepp-2024-04-24T14_46_57_000Z-HKWorkoutActivityTypeRunning,2024-04-24,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-04-20T12_50_28_000Z-HKWorkoutActivityTypeStairClimbing,2024-04-20,stairmaster,Stair Workout,2,,,15,,,Synced from Zepp
+apple-cardio-Zepp-2024-04-14T14_33_27_000Z-HKWorkoutActivityTypeCycling,2024-04-14,cycling,Cycling Ride,21,,,158,,,Synced from Zepp
+apple-cardio-Zepp-2024-04-14T14_22_06_000Z-HKWorkoutActivityTypeRunning,2024-04-14,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-04-14T13_28_00_000Z-HKWorkoutActivityTypeRunning,2024-04-14,running,Outdoor Run,20,,,150,,,Synced from Zepp
+apple-cardio-Zepp-2024-04-08T14_40_45_000Z-HKWorkoutActivityTypeWalking,2024-04-08,walking,Outdoor Walk,14,,,105,,,Synced from Zepp
+apple-cardio-Zepp-2024-03-26T20_01_03_000Z-HKWorkoutActivityTypeWalking,2024-03-26,walking,Outdoor Walk,20,,,150,,,Synced from Zepp
+apple-cardio-Zepp-2024-03-03T19_39_16_000Z-HKWorkoutActivityTypeWalking,2024-03-03,walking,Outdoor Walk,118,,,885,,,Synced from Zepp
+apple-cardio-Setgraph-2024-02-28T14_40_01_000Z-HKWorkoutActivityTypeWalking,2024-02-28,walking,Outdoor Walk,1,,,8,,,Synced from Setgraph
+apple-cardio-Zepp-2024-02-28T14_36_56_000Z-HKWorkoutActivityTypeRunning,2024-02-28,running,Outdoor Run,15,,,113,,,Synced from Zepp
+apple-cardio-Setgraph-2024-02-28T10_48_42_000Z-HKWorkoutActivityTypeWalking,2024-02-28,walking,Outdoor Walk,30,,,225,,,Synced from Setgraph
+apple-cardio-Zepp-2024-02-24T13_14_41_000Z-HKWorkoutActivityTypeRunning,2024-02-24,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2024-02-18T13_40_24_000Z-HKWorkoutActivityTypeRunning,2024-02-18,running,Outdoor Run,30,,,225,,,Synced from Zepp
+apple-cardio-Zepp-2024-02-17T13_29_08_000Z-HKWorkoutActivityTypeRunning,2024-02-17,running,Outdoor Run,7,,,53,,,Synced from Zepp
+apple-cardio-Zepp-2024-02-07T15_32_24_000Z-HKWorkoutActivityTypeRunning,2024-02-07,running,Outdoor Run,32,,,240,,,Synced from Zepp
+apple-cardio-Zepp-2024-02-06T15_06_38_000Z-HKWorkoutActivityTypeRunning,2024-02-06,running,Outdoor Run,29,,,218,,,Synced from Zepp
+apple-cardio-Zepp-2024-02-01T13_53_31_000Z-HKWorkoutActivityTypeWalking,2024-02-01,walking,Outdoor Walk,90,,,675,,,Synced from Zepp
+apple-cardio-Zepp-2024-02-01T11_40_12_000Z-HKWorkoutActivityTypeWalking,2024-02-01,walking,Outdoor Walk,83,,,623,,,Synced from Zepp
+apple-cardio-Zepp-2024-01-31T13_01_14_000Z-HKWorkoutActivityTypeWalking,2024-01-31,walking,Outdoor Walk,355,,,2663,,,Synced from Zepp
+apple-cardio-Zepp-2024-01-30T09_33_06_000Z-HKWorkoutActivityTypeWalking,2024-01-30,walking,Outdoor Walk,581,,,4358,,,Synced from Zepp
+apple-cardio-Zepp-2024-01-29T12_23_04_000Z-HKWorkoutActivityTypeWalking,2024-01-29,walking,Outdoor Walk,77,,,578,,,Synced from Zepp
+apple-cardio-Zepp-2024-01-29T08_00_17_000Z-HKWorkoutActivityTypeWalking,2024-01-29,walking,Outdoor Walk,102,,,765,,,Synced from Zepp
+apple-cardio-Zepp-2024-01-28T12_40_49_000Z-HKWorkoutActivityTypeWalking,2024-01-28,walking,Outdoor Walk,370,,,2775,,,Synced from Zepp
+apple-cardio-Zepp-2024-01-27T09_59_29_000Z-HKWorkoutActivityTypeWalking,2024-01-27,walking,Outdoor Walk,464,,,3480,,,Synced from Zepp
+apple-cardio-Zepp-2024-01-26T13_16_25_000Z-HKWorkoutActivityTypeWalking,2024-01-26,walking,Outdoor Walk,226,,,1695,,,Synced from Zepp
+apple-cardio-Zepp-2024-01-25T07_17_17_000Z-HKWorkoutActivityTypeWalking,2024-01-25,walking,Outdoor Walk,688,,,5160,,,Synced from Zepp
+apple-cardio-Zepp-2024-01-11T14_25_45_000Z-HKWorkoutActivityTypeWalking,2024-01-11,walking,Outdoor Walk,81,,,608,,,Synced from Zepp
+apple-cardio-Zepp-2023-12-18T18_05_25_000Z-HKWorkoutActivityTypeWalking,2023-12-18,walking,Outdoor Walk,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2023-12-09T13_33_02_000Z-HKWorkoutActivityTypeRunning,2023-12-09,running,Outdoor Run,15,,,113,,,Synced from Zepp
+apple-cardio-Zepp-2023-11-25T13_27_23_000Z-HKWorkoutActivityTypeRunning,2023-11-25,running,Outdoor Run,21,,,158,,,Synced from Zepp
+apple-cardio-Zepp-2023-11-25T12_58_01_000Z-HKWorkoutActivityTypeCycling,2023-11-25,cycling,Cycling Ride,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2023-11-03T19_17_40_000Z-HKWorkoutActivityTypeElliptical,2023-11-03,elliptical,Elliptical Workout,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2023-11-03T19_07_26_000Z-HKWorkoutActivityTypeRunning,2023-11-03,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2023-11-03T18_46_39_000Z-HKWorkoutActivityTypeCycling,2023-11-03,cycling,Cycling Ride,20,,,150,,,Synced from Zepp
+apple-cardio-Zepp-2023-10-30T14_51_41_000Z-HKWorkoutActivityTypeRunning,2023-10-30,running,Outdoor Run,30,,,225,,,Synced from Zepp
+apple-cardio-Zepp-2023-10-16T14_43_27_000Z-HKWorkoutActivityTypeRunning,2023-10-16,running,Outdoor Run,24,,,180,,,Synced from Zepp
+apple-cardio-Zepp-2023-10-15T14_54_46_000Z-HKWorkoutActivityTypeRunning,2023-10-15,running,Outdoor Run,6,,,45,,,Synced from Zepp
+apple-cardio-Zepp-2023-10-15T14_15_32_000Z-HKWorkoutActivityTypeRunning,2023-10-15,running,Outdoor Run,14,,,105,,,Synced from Zepp
+apple-cardio-Zepp-2023-09-24T14_44_17_000Z-HKWorkoutActivityTypeElliptical,2023-09-24,elliptical,Elliptical Workout,20,,,150,,,Synced from Zepp
+apple-cardio-Zepp-2023-09-24T14_13_00_000Z-HKWorkoutActivityTypeCycling,2023-09-24,cycling,Cycling Ride,30,,,225,,,Synced from Zepp
+apple-cardio-Zepp-2023-09-24T13_53_16_000Z-HKWorkoutActivityTypeRunning,2023-09-24,running,Outdoor Run,19,,,143,,,Synced from Zepp
+apple-cardio-Zepp-2023-09-15T15_47_48_000Z-HKWorkoutActivityTypeRunning,2023-09-15,running,Outdoor Run,19,,,143,,,Synced from Zepp
+apple-cardio-Zepp-2023-09-11T19_20_02_000Z-HKWorkoutActivityTypeRunning,2023-09-11,running,Outdoor Run,25,,,188,,,Synced from Zepp
+apple-cardio-Zepp-2023-09-11T19_06_53_000Z-HKWorkoutActivityTypeCycling,2023-09-11,cycling,Cycling Ride,13,,,98,,,Synced from Zepp
+apple-cardio-Zepp-2023-09-10T15_13_30_000Z-HKWorkoutActivityTypeWalking,2023-09-10,walking,Outdoor Walk,47,,,353,,,Synced from Zepp
+apple-cardio-Zepp-2023-09-10T14_32_35_000Z-HKWorkoutActivityTypeElliptical,2023-09-10,elliptical,Elliptical Workout,16,,,120,,,Synced from Zepp
+apple-cardio-Zepp-2023-09-09T15_42_30_000Z-HKWorkoutActivityTypeRunning,2023-09-09,running,Outdoor Run,50,,,375,,,Synced from Zepp
+apple-cardio-Zepp-2023-09-08T15_09_58_000Z-HKWorkoutActivityTypeCycling,2023-09-08,cycling,Cycling Ride,1,,,8,,,Synced from Zepp
+apple-cardio-Zepp-2023-09-08T14_36_21_000Z-HKWorkoutActivityTypeRunning,2023-09-08,running,Outdoor Run,32,,,240,,,Synced from Zepp
+apple-cardio-Zepp-2023-09-06T13_39_08_000Z-HKWorkoutActivityTypeRunning,2023-09-06,running,Outdoor Run,16,,,120,,,Synced from Zepp
+apple-cardio-Zepp-2023-09-05T16_36_38_000Z-HKWorkoutActivityTypeRunning,2023-09-05,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2023-09-04T14_18_27_000Z-HKWorkoutActivityTypeCycling,2023-09-04,cycling,Cycling Ride,21,,,158,,,Synced from Zepp
+apple-cardio-Zepp-2023-09-03T13_30_26_000Z-HKWorkoutActivityTypeRunning,2023-09-03,running,Outdoor Run,45,,,338,,,Synced from Zepp
+apple-cardio-Zepp-2023-09-01T20_17_56_000Z-HKWorkoutActivityTypeRunning,2023-09-01,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2023-08-30T15_03_32_000Z-HKWorkoutActivityTypeRunning,2023-08-30,running,Outdoor Run,21,,,158,,,Synced from Zepp
+apple-cardio-Zepp-2023-08-30T14_52_55_000Z-HKWorkoutActivityTypeCycling,2023-08-30,cycling,Cycling Ride,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2023-08-29T14_16_59_000Z-HKWorkoutActivityTypeRunning,2023-08-29,running,Outdoor Run,25,,,188,,,Synced from Zepp
+apple-cardio-Zepp-2023-08-28T13_20_00_000Z-HKWorkoutActivityTypeRunning,2023-08-28,running,Outdoor Run,34,,,255,,,Synced from Zepp
+apple-cardio-Zepp-2023-08-27T13_41_58_000Z-HKWorkoutActivityTypeCycling,2023-08-27,cycling,Cycling Ride,18,,,135,,,Synced from Zepp
+apple-cardio-Zepp-2023-08-27T13_03_51_000Z-HKWorkoutActivityTypeRunning,2023-08-27,running,Outdoor Run,9,,,68,,,Synced from Zepp
+apple-cardio-Zepp-2023-08-12T16_04_04_000Z-HKWorkoutActivityTypeCycling,2023-08-12,cycling,Cycling Ride,20,,,150,,,Synced from Zepp
+apple-cardio-Zepp-2023-08-06T14_56_29_000Z-HKWorkoutActivityTypeCycling,2023-08-06,cycling,Cycling Ride,22,,,165,,,Synced from Zepp
+apple-cardio-Zepp-2023-08-05T19_03_06_000Z-HKWorkoutActivityTypeRowing,2023-08-05,rowing,Rowing Session,11,,,83,,,Synced from Zepp
+apple-cardio-Zepp-2023-07-30T15_29_10_000Z-HKWorkoutActivityTypeElliptical,2023-07-30,elliptical,Elliptical Workout,14,,,105,,,Synced from Zepp
+apple-cardio-Zepp-2023-07-30T14_44_33_000Z-HKWorkoutActivityTypeRunning,2023-07-30,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2023-07-29T01_24_43_000Z-HKWorkoutActivityTypeYoga,2023-07-29,running,Yoga (Apple Health),38,,,285,,,Synced from Zepp
+apple-cardio-Zepp-2023-07-27T20_13_41_000Z-HKWorkoutActivityTypeYoga,2023-07-27,running,Yoga (Apple Health),13,,,98,,,Synced from Zepp
+apple-cardio-Zepp-2023-07-27T19_00_48_000Z-HKWorkoutActivityTypeRunning,2023-07-27,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2023-07-27T18_38_34_000Z-HKWorkoutActivityTypeCycling,2023-07-27,cycling,Cycling Ride,22,,,165,,,Synced from Zepp
+apple-cardio-Zepp-2023-07-26T20_15_31_000Z-HKWorkoutActivityTypeRunning,2023-07-26,running,Outdoor Run,5,,,38,,,Synced from Zepp
+apple-cardio-Zepp-2023-07-26T19_54_47_000Z-HKWorkoutActivityTypeCycling,2023-07-26,cycling,Cycling Ride,20,,,150,,,Synced from Zepp
+apple-cardio-Zepp-2023-07-26T19_22_11_000Z-HKWorkoutActivityTypeElliptical,2023-07-26,elliptical,Elliptical Workout,13,,,98,,,Synced from Zepp
+apple-cardio-Zepp-2023-07-20T20_46_10_000Z-HKWorkoutActivityTypeWalking,2023-07-20,walking,Outdoor Walk,22,,,165,,,Synced from Zepp
+apple-cardio-Zepp-2023-07-10T15_33_45_000Z-HKWorkoutActivityTypeRunning,2023-07-10,running,Outdoor Run,12,,,90,,,Synced from Zepp
+apple-cardio-Zepp-2023-07-10T14_39_13_000Z-HKWorkoutActivityTypeElliptical,2023-07-10,elliptical,Elliptical Workout,9,,,68,,,Synced from Zepp
+apple-cardio-Zepp-2023-07-02T17_18_25_000Z-HKWorkoutActivityTypeWalking,2023-07-02,walking,Outdoor Walk,27,,,203,,,Synced from Zepp
+apple-cardio-Zero-2023-06-25T17_09_32_000Z-HKWorkoutActivityTypeCycling,2023-06-25,cycling,Cycling Ride,30,,,225,,,Synced from Zero
+apple-cardio-Zepp-2023-06-25T14_59_38_000Z-HKWorkoutActivityTypeCycling,2023-06-25,cycling,Cycling Ride,34,,,255,,,Synced from Zepp
+apple-cardio-Zepp-2023-06-25T14_25_38_000Z-HKWorkoutActivityTypeRunning,2023-06-25,running,Outdoor Run,5,,,38,,,Synced from Zepp
+apple-cardio-Zepp-2023-06-22T19_44_12_000Z-HKWorkoutActivityTypeRunning,2023-06-22,running,Outdoor Run,3,,,23,,,Synced from Zepp
+apple-cardio-Zepp-2023-06-22T19_15_52_000Z-HKWorkoutActivityTypeCycling,2023-06-22,cycling,Cycling Ride,28,,,210,,,Synced from Zepp
+apple-cardio-Zepp-2023-06-19T19_20_08_000Z-HKWorkoutActivityTypeRunning,2023-06-19,running,Outdoor Run,27,,,203,,,Synced from Zepp
+apple-cardio-Zepp-2023-06-19T18_50_01_000Z-HKWorkoutActivityTypeRunning,2023-06-19,running,Outdoor Run,5,,,38,,,Synced from Zepp
+apple-cardio-Zepp-2023-06-19T14_17_58_000Z-HKWorkoutActivityTypeCycling,2023-06-19,cycling,Cycling Ride,25,,,188,,,Synced from Zepp
+apple-cardio-Zepp-2023-06-16T14_29_50_000Z-HKWorkoutActivityTypeCycling,2023-06-16,cycling,Cycling Ride,60,,,450,,,Synced from Zepp
+apple-cardio-Zepp-2023-06-16T13_44_33_000Z-HKWorkoutActivityTypeRunning,2023-06-16,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2023-06-15T19_10_06_000Z-HKWorkoutActivityTypeRunning,2023-06-15,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2023-06-15T18_43_04_000Z-HKWorkoutActivityTypeCycling,2023-06-15,cycling,Cycling Ride,27,,,203,,,Synced from Zepp
+apple-cardio-Zepp-2023-06-15T18_12_55_000Z-HKWorkoutActivityTypeRunning,2023-06-15,running,Outdoor Run,6,,,45,,,Synced from Zepp
+apple-cardio-Zepp-2023-06-10T15_47_34_000Z-HKWorkoutActivityTypeWalking,2023-06-10,walking,Outdoor Walk,70,,,525,,,Synced from Zepp
+apple-cardio-Zepp-2023-05-28T13_40_57_000Z-HKWorkoutActivityTypeWalking,2023-05-28,walking,Outdoor Walk,48,,,360,,,Synced from Zepp
+apple-cardio-Zepp-2023-05-21T14_48_55_000Z-HKWorkoutActivityTypeCycling,2023-05-21,cycling,Cycling Ride,21,,,158,,,Synced from Zepp
+apple-cardio-Zepp-2023-05-21T13_57_42_000Z-HKWorkoutActivityTypeRunning,2023-05-21,running,Outdoor Run,5,,,38,,,Synced from Zepp
+apple-cardio-Zepp-2023-05-07T14_19_40_000Z-HKWorkoutActivityTypeRunning,2023-05-07,running,Outdoor Run,11,,,83,,,Synced from Zepp
+apple-cardio-Zepp-2023-05-07T13_36_49_000Z-HKWorkoutActivityTypeRunning,2023-05-07,running,Outdoor Run,10,,,75,,,Synced from Zepp
+apple-cardio-Zepp-2023-04-06T12_41_33_000Z-HKWorkoutActivityTypeCycling,2023-04-06,cycling,Cycling Ride,5,,,38,,,Synced from Zepp
+apple-cardio-Zepp-2023-04-06T12_31_23_000Z-HKWorkoutActivityTypeRunning,2023-04-06,running,Outdoor Run,9,,,68,,,Synced from Zepp

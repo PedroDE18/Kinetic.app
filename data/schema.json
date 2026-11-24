@@ -1,0 +1,898 @@
+{
+  "version": "1.0.0",
+  "exportedAt": "2026-11-24T19:46:59.465Z",
+  "tables": [
+    {
+      "name": "weights",
+      "file": "weights.csv",
+      "rowCount": 215,
+      "columns": [
+        {
+          "name": "date",
+          "type": "string"
+        },
+        {
+          "name": "weight_kg",
+          "type": "number"
+        },
+        {
+          "name": "waist_cm",
+          "type": "number"
+        },
+        {
+          "name": "body_fat_pct",
+          "type": "number"
+        },
+        {
+          "name": "notes",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "nutrition_logs",
+      "file": "nutrition_logs.csv",
+      "rowCount": 38,
+      "columns": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "date",
+          "type": "string"
+        },
+        {
+          "name": "logged_at",
+          "type": "string"
+        },
+        {
+          "name": "meal_type",
+          "type": "string"
+        },
+        {
+          "name": "food_id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "serving_count",
+          "type": "number"
+        },
+        {
+          "name": "serving_size",
+          "type": "number"
+        },
+        {
+          "name": "serving_unit",
+          "type": "string"
+        },
+        {
+          "name": "calories",
+          "type": "number"
+        },
+        {
+          "name": "protein_g",
+          "type": "number"
+        },
+        {
+          "name": "carbs_g",
+          "type": "number"
+        },
+        {
+          "name": "fat_g",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "name": "workouts",
+      "file": "workouts.csv",
+      "rowCount": 289,
+      "columns": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "date",
+          "type": "string"
+        },
+        {
+          "name": "start_time",
+          "type": "string"
+        },
+        {
+          "name": "end_time",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "duration_seconds",
+          "type": "number"
+        },
+        {
+          "name": "total_volume_kg",
+          "type": "number"
+        },
+        {
+          "name": "exercise_count",
+          "type": "number"
+        },
+        {
+          "name": "notes",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "workout_sets",
+      "file": "workout_sets.csv",
+      "rowCount": 19,
+      "columns": [
+        {
+          "name": "workout_id",
+          "type": "string"
+        },
+        {
+          "name": "date",
+          "type": "string"
+        },
+        {
+          "name": "exercise_id",
+          "type": "string"
+        },
+        {
+          "name": "exercise_name",
+          "type": "string"
+        },
+        {
+          "name": "set_number",
+          "type": "number"
+        },
+        {
+          "name": "target_weight_kg",
+          "type": "number"
+        },
+        {
+          "name": "target_reps",
+          "type": "number"
+        },
+        {
+          "name": "actual_weight_kg",
+          "type": "number"
+        },
+        {
+          "name": "actual_reps",
+          "type": "number"
+        },
+        {
+          "name": "is_completed",
+          "type": "boolean"
+        },
+        {
+          "name": "rpe",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "name": "cardio_sessions",
+      "file": "cardio_sessions.csv",
+      "rowCount": 500,
+      "columns": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "date",
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "duration_minutes",
+          "type": "number"
+        },
+        {
+          "name": "distance_km",
+          "type": "number"
+        },
+        {
+          "name": "avg_pace_min_per_km",
+          "type": "string"
+        },
+        {
+          "name": "calories_burned",
+          "type": "number"
+        },
+        {
+          "name": "avg_heart_rate_bpm",
+          "type": "number"
+        },
+        {
+          "name": "elevation_meters",
+          "type": "number"
+        },
+        {
+          "name": "notes",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "fasting_logs",
+      "file": "fasting_logs.csv",
+      "rowCount": 0,
+      "columns": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "date",
+          "type": "string"
+        },
+        {
+          "name": "protocol",
+          "type": "string"
+        },
+        {
+          "name": "target_duration_minutes",
+          "type": "number"
+        },
+        {
+          "name": "started_at",
+          "type": "string"
+        },
+        {
+          "name": "ended_at",
+          "type": "string"
+        },
+        {
+          "name": "actual_duration_minutes",
+          "type": "number"
+        },
+        {
+          "name": "completed_target",
+          "type": "boolean"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "notes",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "sleep_records",
+      "file": "sleep_records.csv",
+      "rowCount": 500,
+      "columns": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "date",
+          "type": "string"
+        },
+        {
+          "name": "bed_time",
+          "type": "string"
+        },
+        {
+          "name": "wake_time",
+          "type": "string"
+        },
+        {
+          "name": "duration_minutes",
+          "type": "number"
+        },
+        {
+          "name": "quality_rating",
+          "type": "number"
+        },
+        {
+          "name": "restfulness",
+          "type": "string"
+        },
+        {
+          "name": "notes",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "hydration_logs",
+      "file": "hydration_logs.csv",
+      "rowCount": 21,
+      "columns": [
+        {
+          "name": "date",
+          "type": "string"
+        },
+        {
+          "name": "water_ml",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "name": "habits",
+      "file": "habits.csv",
+      "rowCount": 6,
+      "columns": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "purpose",
+          "type": "string"
+        },
+        {
+          "name": "area",
+          "type": "string"
+        },
+        {
+          "name": "frequency",
+          "type": "string"
+        },
+        {
+          "name": "archived",
+          "type": "boolean"
+        },
+        {
+          "name": "completed_count",
+          "type": "number"
+        },
+        {
+          "name": "created_at",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "habit_completions",
+      "file": "habit_completions.csv",
+      "rowCount": 25,
+      "columns": [
+        {
+          "name": "habit_id",
+          "type": "string"
+        },
+        {
+          "name": "habit_title",
+          "type": "string"
+        },
+        {
+          "name": "date",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "reflections",
+      "file": "reflections.csv",
+      "rowCount": 5,
+      "columns": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "date",
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "emotional_state",
+          "type": "string"
+        },
+        {
+          "name": "specific_emotion",
+          "type": "string"
+        },
+        {
+          "name": "affective_weather",
+          "type": "string"
+        },
+        {
+          "name": "affective_tags",
+          "type": "string"
+        },
+        {
+          "name": "freeform_content",
+          "type": "string"
+        },
+        {
+          "name": "created_at",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "goals",
+      "file": "goals.csv",
+      "rowCount": 3,
+      "columns": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "area",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "target_date",
+          "type": "string"
+        },
+        {
+          "name": "metric_target",
+          "type": "number"
+        },
+        {
+          "name": "metric_current",
+          "type": "number"
+        },
+        {
+          "name": "metric_unit",
+          "type": "string"
+        },
+        {
+          "name": "progress_percentage",
+          "type": "number"
+        },
+        {
+          "name": "created_at",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "projects",
+      "file": "projects.csv",
+      "rowCount": 2,
+      "columns": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "goal_id",
+          "type": "string"
+        },
+        {
+          "name": "area",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "priority",
+          "type": "string"
+        },
+        {
+          "name": "due_date",
+          "type": "string"
+        },
+        {
+          "name": "progress_percentage",
+          "type": "number"
+        },
+        {
+          "name": "created_at",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "tasks",
+      "file": "tasks.csv",
+      "rowCount": 2,
+      "columns": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "project_id",
+          "type": "string"
+        },
+        {
+          "name": "goal_id",
+          "type": "string"
+        },
+        {
+          "name": "area",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "is_completed",
+          "type": "boolean"
+        },
+        {
+          "name": "completed_at",
+          "type": "string"
+        },
+        {
+          "name": "due_date",
+          "type": "string"
+        },
+        {
+          "name": "priority",
+          "type": "string"
+        },
+        {
+          "name": "created_at",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "friction_interventions",
+      "file": "friction_interventions.csv",
+      "rowCount": 1,
+      "columns": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "category",
+          "type": "string"
+        },
+        {
+          "name": "action_type",
+          "type": "string"
+        },
+        {
+          "name": "target_behavior",
+          "type": "string"
+        },
+        {
+          "name": "mechanism",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "start_date",
+          "type": "string"
+        },
+        {
+          "name": "review_date",
+          "type": "string"
+        },
+        {
+          "name": "perceived_effectiveness",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "name": "relationships",
+      "file": "relationships.csv",
+      "rowCount": 2,
+      "columns": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "relationship_type",
+          "type": "string"
+        },
+        {
+          "name": "intention",
+          "type": "string"
+        },
+        {
+          "name": "desired_frequency_days",
+          "type": "number"
+        },
+        {
+          "name": "last_contact_date",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "learning_items",
+      "file": "learning_items.csv",
+      "rowCount": 4,
+      "columns": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "author_or_source",
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "area",
+          "type": "string"
+        },
+        {
+          "name": "current_progress",
+          "type": "number"
+        },
+        {
+          "name": "total_progress",
+          "type": "number"
+        },
+        {
+          "name": "updated_at",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "weekly_reviews",
+      "file": "weekly_reviews.csv",
+      "rowCount": 0,
+      "columns": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "week_end_date",
+          "type": "string"
+        },
+        {
+          "name": "avg_calorie_intake",
+          "type": "number"
+        },
+        {
+          "name": "avg_protein_intake",
+          "type": "number"
+        },
+        {
+          "name": "avg_weight_trend_kg",
+          "type": "number"
+        },
+        {
+          "name": "weight_delta_kg",
+          "type": "number"
+        },
+        {
+          "name": "estimated_tdee",
+          "type": "number"
+        },
+        {
+          "name": "confidence_score",
+          "type": "number"
+        },
+        {
+          "name": "proposed_calorie_target",
+          "type": "number"
+        },
+        {
+          "name": "current_calorie_target",
+          "type": "number"
+        },
+        {
+          "name": "adjustment_delta",
+          "type": "number"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "daily_biometrics",
+      "file": "daily_biometrics.csv",
+      "rowCount": 14,
+      "columns": [
+        {
+          "name": "date",
+          "type": "string"
+        },
+        {
+          "name": "steps",
+          "type": "number"
+        },
+        {
+          "name": "active_energy_kcal",
+          "type": "number"
+        },
+        {
+          "name": "resting_hr_bpm",
+          "type": "number"
+        },
+        {
+          "name": "hrv_sdnn_ms",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "name": "daily_summary",
+      "file": "daily_summary.csv",
+      "rowCount": 721,
+      "columns": [
+        {
+          "name": "date",
+          "type": "string"
+        },
+        {
+          "name": "weight_kg",
+          "type": "number"
+        },
+        {
+          "name": "trend_weight_kg",
+          "type": "number"
+        },
+        {
+          "name": "waist_cm",
+          "type": "number"
+        },
+        {
+          "name": "body_fat_pct",
+          "type": "number"
+        },
+        {
+          "name": "calories_kcal",
+          "type": "number"
+        },
+        {
+          "name": "protein_g",
+          "type": "number"
+        },
+        {
+          "name": "carbs_g",
+          "type": "number"
+        },
+        {
+          "name": "fat_g",
+          "type": "number"
+        },
+        {
+          "name": "water_ml",
+          "type": "number"
+        },
+        {
+          "name": "workout_count",
+          "type": "number"
+        },
+        {
+          "name": "workout_volume_kg",
+          "type": "number"
+        },
+        {
+          "name": "workout_duration_min",
+          "type": "number"
+        },
+        {
+          "name": "cardio_count",
+          "type": "number"
+        },
+        {
+          "name": "cardio_duration_min",
+          "type": "number"
+        },
+        {
+          "name": "cardio_distance_km",
+          "type": "number"
+        },
+        {
+          "name": "cardio_calories_kcal",
+          "type": "number"
+        },
+        {
+          "name": "fasting_count",
+          "type": "number"
+        },
+        {
+          "name": "fasting_completed_count",
+          "type": "number"
+        },
+        {
+          "name": "fasted_minutes",
+          "type": "number"
+        },
+        {
+          "name": "sleep_duration_min",
+          "type": "number"
+        },
+        {
+          "name": "sleep_quality",
+          "type": "number"
+        },
+        {
+          "name": "habits_completed_count",
+          "type": "number"
+        },
+        {
+          "name": "reflections_count",
+          "type": "number"
+        },
+        {
+          "name": "steps",
+          "type": "number"
+        },
+        {
+          "name": "active_energy_kcal",
+          "type": "number"
+        },
+        {
+          "name": "resting_hr_bpm",
+          "type": "number"
+        },
+        {
+          "name": "hrv_sdnn_ms",
+          "type": "number"
+        }
+      ]
+    }
+  ]
+}

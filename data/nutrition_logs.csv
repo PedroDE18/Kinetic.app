@@ -1,0 +1,39 @@
+id,date,logged_at,meal_type,food_id,name,serving_count,serving_size,serving_unit,calories,protein_g,carbs_g,fat_g
+food-log-1795440414416,2026-11-23,2026-11-23T12:00:00.000Z,breakfast,off-5607047011959,Torta Com Recheio De Morango,1,100,g,365,3.7,69,8.6
+food-log-1795440398534,2026-11-23,2026-11-23T12:00:00.000Z,breakfast,f-br-35,Café com Leite / Pingado,1,150,ml (1 copo americano),65,4.2,6.5,2.4
+food-log-1795440385521,2026-11-23,2026-11-23T12:00:00.000Z,breakfast,f-149,Whole Large Egg,2,50,unit (1 large),144,12.6,0.8,9.6
+food-log-1795440371529,2026-11-23,2026-11-23T12:00:00.000Z,breakfast,f-br-17,Pão Francês Tradicional (Cacetinho),1,50,g (1 unidade padrão),150,4.5,29.3,1.5
+food-log-1794868174479,2026-11-16,2026-11-16T12:00:00.000Z,dinner,f-exp-8,Bacon Frito Fatiado,1,30,g (3 tiras crocantes),162,11,0.4,13
+food-log-1794868164902,2026-11-16,2026-11-16T12:00:00.000Z,dinner,f-exp-125,Cheeseburger Tradicional com Queijo,1,160,g (1 sanduíche),380,22,32,18
+food-log-1794868150976,2026-11-16,2026-11-16T12:00:00.000Z,lunch,f-exp-89,Alface Americana / Crespa,1,50,g (1 prato de folhas),8,0.7,1.4,0.1
+food-log-1794868141482,2026-11-16,2026-11-16T12:00:00.000Z,lunch,f-38,Cooked Black Beans,0.5,130,g (1/2 cup),57,3.8,10.2,0.3
+food-log-1794868129179,2026-11-16,2026-11-16T12:00:00.000Z,lunch,f-44,Steamed White Basmati Rice,1,150,g,185,4,40,0.6
+food-log-1794868115786,2026-11-16,2026-11-16T12:00:00.000Z,lunch,f-br-9,Carne Moída Refogada (Patinho),1,100,g (4 colheres de sopa),185,26.5,1.2,8.2
+food-log-1794868104507,2026-11-16,2026-11-16T12:00:00.000Z,breakfast,off-8410525116759,jelly bananas,0.5,100,g,181,2,39.5,0
+food-log-1794868011646,2026-11-16,2026-11-16T12:00:00.000Z,breakfast,f-74,Grass-Fed Salted Butter,0.5,14,tbsp (14g),51,0.1,0,5.8
+food-log-1794867962301,2026-11-16,2026-11-16T12:00:00.000Z,breakfast,f-exp-67,Torrada Tradicional Bauducco (3 unidades),1,30,g (3 torradas),115,3.5,22,1.5
+food-log-1794419421916,2026-11-11,2026-11-11T12:00:00.000Z,lunch,off-8711327587175,Ice tea citron,1,100,g,13,0.5,3.1,0.5
+food-log-1794419401159,2026-11-11,2026-11-11T12:00:00.000Z,lunch,f-exp-11,Salsicha Cozida,1.5,50,g (1 unidade),180,9,3.8,15
+food-log-1794419390222,2026-11-11,2026-11-11T12:00:00.000Z,lunch,f-exp-54,Macarrão Espaguete Cozido,1.5,150,g (1 prato raso),330,12,66,1.8
+copy-day-1794419353695-10,2026-11-11,2026-11-11T12:00:00.000Z,breakfast,f-41,100% Whole Wheat Bread,2,40,slice (40g),180,8,34,2.4
+copy-day-1794419353695-9,2026-11-11,2026-11-11T12:00:00.000Z,breakfast,f-149,Whole Large Egg,2,50,unit (1 large),144,12.6,0.8,9.6
+copy-day-1794419353695-8,2026-11-11,2026-11-11T12:00:00.000Z,breakfast,f-br-35,Café com Leite / Pingado,1,150,ml (1 copo americano),65,4.2,6.5,2.4
+copy-day-1794419353695-2,2026-11-11,2026-11-11T12:00:00.000Z,snack,off-7908271303635,Bala de gengibre com menta,1,20,g,14,0,3.4,0
+food-log-1794353562941,2026-11-10,2026-11-10T12:00:00.000Z,dinner,off-5060317350033,Pork Sausages,1,111,g,273,24,0,20
+food-dup-1794353543116,2026-11-10,2026-11-10T23:32:23.116Z,dinner,f-br-1,Arroz Branco Cozido (White Rice),1,100,g (4 colheres de sopa),128,2.5,28.1,0.2
+food-log-1794353497877,2026-11-10,2026-11-10T12:00:00.000Z,snack,off-7908271303635,Bala de gengibre com menta,1,20,g,14,0,3.4,0
+food-log-1794350098124,2026-11-10,2026-11-10T12:00:00.000Z,dinner,f-br-1,Arroz Branco Cozido (White Rice),1,100,g (4 colheres de sopa),128,2.5,28.1,0.2
+food-log-1794350090756,2026-11-10,2026-11-10T12:00:00.000Z,dinner,f-lib-128,Carne Moída de Frango,1,150,g,195,36,0,4.8
+food-log-1794350072964,2026-11-10,2026-11-10T12:00:00.000Z,lunch,f-br-26,Mamão Papaya Fresco,1,100,g (meio mamão pequeno),40,0.5,10.4,0.1
+food-log-1794350014764,2026-11-10,2026-11-10T12:00:00.000Z,lunch,f-br-6,Picanha Bovina Grelhada,1,100,g (1 bife médio),238,26.8,0,14.5
+food-log-1794349904718,2026-11-10,2026-11-10T12:00:00.000Z,lunch,f-br-1,Arroz Branco Cozido (White Rice),1.5,100,g (4 colheres de sopa),192,3.8,42.2,0.3
+food-log-1794349887316,2026-11-10,2026-11-10T12:00:00.000Z,breakfast,f-br-35,Café com Leite / Pingado,1,150,ml (1 copo americano),65,4.2,6.5,2.4
+food-log-1794349874975,2026-11-10,2026-11-10T12:00:00.000Z,breakfast,f-149,Whole Large Egg,2,50,unit (1 large),144,12.6,0.8,9.6
+food-log-1794349861932,2026-11-10,2026-11-10T12:00:00.000Z,breakfast,f-41,100% Whole Wheat Bread,2,40,slice (40g),180,8,34,2.4
+food-log-1793750402751,2026-11-03,2026-11-03T12:00:00.000Z,dinner,f-18,Lean Ground Turkey (93/7),0.7,150,g,158,19.6,0,8.4
+food-log-1793750389083,2026-11-03,2026-11-03T12:00:00.000Z,dinner,f-2,Whey Protein Isolate,1,31,g,120,24,2,1
+food-log-1793750342457,2026-11-03,2026-11-03T12:00:00.000Z,dinner,f-6,Pasture-Raised Eggs,1,2,large eggs,144,12.6,0.8,9.8
+food-log-1793750330541,2026-11-03,2026-11-03T12:00:00.000Z,dinner,f-br-13,Tapioca Simples (Goma Hidratada),1,60,g (1 disco médio),140,0.2,34,0.1
+ai-part-logged-1793750275402-1,2026-11-03,2026-11-03T12:00:00.000Z,lunch,f-ai-1,Cooked White Rice (Arroz Branco),0.7,120,g (4 colheres de sopa),108,2.1,23.6,0.2
+ai-part-logged-1793750275402-0,2026-11-03,2026-11-03T12:00:00.000Z,lunch,f-ai-0,Grilled Chicken Breast,0.6,150,g,149,28,0,3.2
+ai-part-logged-1793750199862-0,2026-11-03,2026-11-03T12:00:00.000Z,breakfast,f-ai-0,2 torradas de pão de milho + manteiga + geleia + café preto,1,1,portion,450,25,45,15
