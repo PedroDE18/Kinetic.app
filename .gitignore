@@ -12,8 +12,8 @@ coverage/
 firebase-applet-config.json
 !firebase-applet-config.example.json
 
-# Antigravity agent skills cache
-.agents/
-skills-lock.json
+# Ephemeral Teamwork orchestration workspace (keep .agents/skills/, .agents/references/, and skills-lock.json tracked)
+.agents/teamwork/
+data/telemetry/
 *.jsonl
 kinetic-product-redesign-implementation.json
