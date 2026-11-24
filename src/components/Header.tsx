@@ -1,4 +1,3 @@
-import React from 'react';
 import { Settings, Moon, Sun, MessageSquarePlus } from 'lucide-react';
 import { useFitness } from '../context/FitnessContext';
 import { useAuth } from '../context/AuthContext';
@@ -7,8 +6,6 @@ interface HeaderProps {
   onOpenSettings: () => void;
   onOpenProfile: () => void;
   onOpenFeedback?: () => void;
-  onOpenHealthSync?: () => void;
-  onOpenInstallPwa?: () => void;
 }
 
 export function Header({ onOpenSettings, onOpenProfile, onOpenFeedback }: HeaderProps) {
@@ -20,13 +17,6 @@ export function Header({ onOpenSettings, onOpenProfile, onOpenFeedback }: Header
     updateProfile((prev) => ({
       ...prev,
       theme: prev.theme === 'dark' ? 'light' : 'dark',
-    }));
-  };
-
-  const toggleLanguage = () => {
-    updateProfile((prev) => ({
-      ...prev,
-      language: prev.language === 'pt-BR' ? 'en' : 'pt-BR',
     }));
   };
 

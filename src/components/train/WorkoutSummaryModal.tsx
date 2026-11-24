@@ -1,4 +1,3 @@
-import React from 'react';
 import { Award, CheckCircle2, X, Dumbbell, Clock } from 'lucide-react';
 import { CompletedWorkout } from '../../types';
 

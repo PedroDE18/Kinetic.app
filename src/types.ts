@@ -5,18 +5,6 @@ export interface MacroCyclingPlan {
   enabled: boolean;
   trainingDaysOffsetCalories: number;
   restDaysOffsetCalories: number;
-  trainingDays?: {
-    calories: number;
-    proteinGrams: number;
-    carbsGrams: number;
-    fatGrams: number;
-  };
-  restDays?: {
-    calories: number;
-    proteinGrams: number;
-    carbsGrams: number;
-    fatGrams: number;
-  };
 }
 
 export interface MacroGoals {
@@ -82,23 +70,6 @@ export interface LoggedFood {
   loggedAt: string; // ISO date string
 }
 
-export interface SavedMeal {
-  id: string;
-  name: string;
-  mealType: MealType;
-  items: Array<{
-    foodId: string;
-    servingCount: number;
-    servingSize: number;
-    servingUnit: string;
-  }>;
-  totalCalories: number;
-  totalProtein: number;
-  totalCarbs: number;
-  totalFat: number;
-  createdAt: string;
-}
-
 export interface ParsedAiFoodItem {
   id: string;
   name: string;
@@ -155,15 +126,6 @@ export interface ExerciseSet {
   setType?: SetType;
 }
 
-export interface ExerciseProgressionPoint {
-  date: string; // YYYY-MM-DD
-  workoutId: string;
-  topWeightKg: number;
-  topReps: number;
-  estimated1RMKg: number;
-  workingVolumeKg: number; // Volume derived only from working sets (normal, dropset, failure)
-}
-
 export interface ExerciseDefinition {
   id: string;
   name: string;
@@ -173,6 +135,8 @@ export interface ExerciseDefinition {
   equipment: 'Barbell' | 'Dumbbell' | 'Cable' | 'Machine' | 'Bodyweight';
   defaultRestSeconds: number;
   instructions?: string;
+  isBodyweightAssisted?: boolean;
+  assistanceMode?: 'bodyweight_minus_load';
   personalRecord?: {
     weightKg: number;
     reps: number;
@@ -184,6 +148,7 @@ export interface ExerciseDefinition {
 export interface WorkoutExercise {
   exerciseId: string;
   exerciseName: string;
+  isBodyweightAssisted?: boolean;
   sets: ExerciseSet[];
   notes?: string;
 }
@@ -263,31 +228,6 @@ export type AffectiveTag =
   | 'clarity'
   | 'friction';
 
-export interface HolisticWeeklyReviewData {
-  mind: {
-    reflectionsCount: number;
-    dominantWeather: AffectiveWeather | 'unrecorded';
-    clarityScore?: number;
-  };
-  body: {
-    workoutsCompleted: number;
-    hypertrophicVolumeKg: number;
-    avgWeightTrendKg: number;
-    weightDeltaKg: number;
-    estimatedTdee: number;
-    proposedCalorieTarget: number;
-  };
-  systems: {
-    habitCompliancePct: number;
-    activeHabitsCount: number;
-    frictionInterventionsReviewed: number;
-  };
-  growth: {
-    philiaContactsCount: number;
-    learningProgressSummary?: string;
-  };
-}
-
 export interface WeeklyReviewRecord {
   id: string;
   weekEndDate: string;
@@ -302,7 +242,6 @@ export interface WeeklyReviewRecord {
   adjustmentDelta: number;
   reason: string;
   status: 'pending' | 'accepted' | 'rejected';
-  holisticData?: HolisticWeeklyReviewData;
 }
 
 export interface WeeklyRoutineDay {
@@ -332,7 +271,7 @@ export interface UserProfile {
   experienceLevel?: ExperienceLevel;
   targets: MacroGoals;
   theme: 'dark' | 'light';
-  language?: 'en' | 'pt-BR';
+  language?: 'en' | 'pt-BR' | 'fr' | 'de' | 'it' | 'es';
   startDate: string;
   geminiApiKey?: string;
   onboardingCompleted?: boolean;
@@ -351,6 +290,15 @@ export type LifeArea =
   | 'finances'
   | 'mind_growth'
   | 'craft_creativity';
+
+export const LIFE_AREAS: { id: LifeArea; label: string }[] = [
+  { id: 'health', label: 'Health' },
+  { id: 'mind_growth', label: 'Mind & Growth' },
+  { id: 'craft_creativity', label: 'Craft' },
+  { id: 'relationships', label: 'Relationships' },
+  { id: 'career', label: 'Career' },
+  { id: 'finances', label: 'Finances' },
+];
 
 export interface LifeGoal {
   id: string;
@@ -477,21 +425,10 @@ export type EmotionalState = 'centered' | 'calm' | 'anxious' | 'scattered' | 'fa
 
 export type BreathworkPatternType = 'box' | 'physiological_sigh' | 'relax_478';
 
-export interface BreathworkPhase {
-  name: 'Inhale' | 'Hold' | 'Exhale' | 'Hold (Empty)';
-  durationSeconds: number;
-}
-
 export interface DichotomyOfControlData {
   withinControl: string[];
   outsideControl: string[];
   actionablePivot: string;
-}
-
-export interface PremeditatioMalorumData {
-  anticipatedObstacle: string;
-  preventativeAction: string;
-  internalAcceptance: string;
 }
 
 export interface ReflectionEntry {
@@ -506,7 +443,6 @@ export interface ReflectionEntry {
   affectiveTags?: AffectiveTag[];
   worksheetType?: 'dichotomy_of_control' | 'premeditatio_malorum' | 'view_from_above';
   dichotomyData?: DichotomyOfControlData;
-  premeditatioData?: PremeditatioMalorumData;
   createdAt: string;
 }
 
@@ -531,4 +467,38 @@ export interface LearningItem {
   keyTakeaway?: string;
   area: LifeArea;
   updatedAt: string;
+}
+
+/* =========================================================================
+   INTERMITTENT FASTING DOMAIN MODELS
+   ========================================================================= */
+
+export type FastingProtocolId = '12:12' | '14:10' | '16:8' | '18:6' | '20:4' | 'custom';
+
+export interface FastingConfig {
+  protocol: FastingProtocolId;
+  fastingHours: number;
+  eatingHours: number;
+  preferredStartTime?: string; // e.g. "20:00"
+}
+
+export interface ActiveFastSession {
+  id: string;
+  protocol: FastingProtocolId;
+  targetDurationMinutes: number;
+  eatingWindowMinutes: number;
+  startedAt: string; // ISO timestamp
+  notes?: string;
+}
+
+export interface FastingLogRecord {
+  id: string;
+  protocol: FastingProtocolId;
+  targetDurationMinutes: number;
+  startedAt: string; // ISO timestamp
+  endedAt: string; // ISO timestamp
+  actualDurationMinutes: number;
+  completedTarget: boolean;
+  status: 'completed' | 'ended_early';
+  notes?: string;
 }

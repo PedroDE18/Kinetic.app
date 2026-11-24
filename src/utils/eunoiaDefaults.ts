@@ -4,8 +4,6 @@ import {
   LifeTask,
   EunoiaHabit,
   FrictionIntervention,
-  SleepRecord,
-  ReflectionEntry,
   RelationshipTouchpoint,
   LearningItem,
 } from '../types';

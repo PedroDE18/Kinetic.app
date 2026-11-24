@@ -7,7 +7,6 @@ import {
   isRestFinished,
   readRestClock,
   sanitizeLoadedActiveWorkout,
-  activeRestFields,
   clearedRestFields,
 } from './workoutSession';
 

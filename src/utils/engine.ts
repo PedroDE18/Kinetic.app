@@ -63,6 +63,7 @@ export function calculateAdaptiveTDEE(
   avgProteinIntake: number;
   weeklyTrendDeltaKg: number;
   loggedDaysCount: number;
+  excludedPartialDaysCount?: number;
   weighInCount: number;
   isConfident: boolean;
 } {
@@ -135,7 +136,19 @@ export function calculateAdaptiveTDEE(
   });
 
   const loggedDays = Object.values(dailyIntakeMap);
-  const loggedDaysCount = loggedDays.length;
+  const MIN_COMPLETE_DAY_KCAL = 1000;
+  const plausibleDays = loggedDays.filter((d) => d.cals >= MIN_COMPLETE_DAY_KCAL);
+  let partialThreshold = MIN_COMPLETE_DAY_KCAL;
+  if (plausibleDays.length >= 3) {
+    const sortedCals = plausibleDays.map((d) => d.cals).sort((a, b) => a - b);
+    const mid = Math.floor(sortedCals.length / 2);
+    const medianCals =
+      sortedCals.length % 2 === 1 ? sortedCals[mid] : (sortedCals[mid - 1] + sortedCals[mid]) / 2;
+    partialThreshold = Math.max(MIN_COMPLETE_DAY_KCAL, medianCals * 0.5);
+  }
+  const completeDays = loggedDays.filter((d) => d.cals >= partialThreshold);
+  const excludedPartialDaysCount = loggedDays.length - completeDays.length;
+  const loggedDaysCount = completeDays.length;
   const weighInCount = effectiveTrend.length;
 
   // Confidence calculation based on consistency over the window
@@ -143,8 +156,8 @@ export function calculateAdaptiveTDEE(
   const weighInFactor = Math.min(weighInCount / Math.max(windowDays * 0.5, 7), 1.0);
   const confidenceScore = Number(((foodLoggingFactor * 0.6 + weighInFactor * 0.4)).toFixed(2));
 
-  const totalCalories = loggedDays.reduce((sum, d) => sum + d.cals, 0);
-  const totalProtein = loggedDays.reduce((sum, d) => sum + d.protein, 0);
+  const totalCalories = completeDays.reduce((sum, d) => sum + d.cals, 0);
+  const totalProtein = completeDays.reduce((sum, d) => sum + d.protein, 0);
   const avgDailyIntake = loggedDaysCount > 0 ? Math.round(totalCalories / loggedDaysCount) : 2200;
   const avgProteinIntake = loggedDaysCount > 0 ? Math.round(totalProtein / loggedDaysCount) : 160;
 
@@ -161,13 +174,13 @@ export function calculateAdaptiveTDEE(
   const dailyWeightChangeKg = totalDeltaKg / deltaDays;
   const weeklyTrendDeltaKg = Number((dailyWeightChangeKg * 7).toFixed(2));
 
-  // Physiological TDEE equation
-  // Tissue deficit/surplus: 1 kg ~= 7700 kcal
-  const energyBalanceOffset = dailyWeightChangeKg * 7700;
-  const calculatedTdee = avgDailyIntake - energyBalanceOffset;
-
   // Dampen with confidence: if confidence is low, blend toward default baseline 2400
   const baselineTdee = 2400;
+
+  // Physiological TDEE equation (anchor at baseline when zero complete food days exist)
+  // Tissue deficit/surplus: 1 kg ~= 7700 kcal
+  const energyBalanceOffset = dailyWeightChangeKg * 7700;
+  const calculatedTdee = loggedDaysCount > 0 ? avgDailyIntake - energyBalanceOffset : baselineTdee;
 
   // Short observation windows cannot support confident energy estimates: a few
   // weigh-ins separated by a single day can swing the trend wildly. Dampen the
@@ -193,9 +206,127 @@ export function calculateAdaptiveTDEE(
     avgProteinIntake,
     weeklyTrendDeltaKg,
     loggedDaysCount,
+    excludedPartialDaysCount,
     weighInCount,
     isConfident: effectiveConfidence >= 0.65,
   };
+}
+
+export interface WeeklyInferredIntakeEntry {
+  weekStart: string;
+  weekEnd: string;
+  smaStartKg: number;
+  smaEndKg: number;
+  weeklyWeightDeltaKg: number;
+  dailyBalanceKcal: number;
+  inferredDailyIntakeKcal: number;
+  loggedAvgKcal: number | null;
+  mismatchKcal: number | null;
+}
+
+function shiftIsoDate(dateStr: string, deltaDays: number): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const utc = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  return utc.toISOString().split('T')[0];
+}
+
+/**
+ * Estimates weekly actual caloric intake and daily surplus/deficit from the
+ * 7-day moving average (SMA) evolution of body weight (1 kg ≈ 7700 kcal).
+ */
+export function calculateWeeklyInferredIntake(
+  weights: WeightRecord[],
+  loggedFoods: LoggedFood[],
+  estimatedTdee: number,
+  maxWeeks = 6
+): WeeklyInferredIntakeEntry[] {
+  if (!Number.isFinite(estimatedTdee) || estimatedTdee <= 0) return [];
+
+  const dailyWeightTotals = new Map<string, { sum: number; count: number }>();
+  for (const w of weights || []) {
+    if (!w || typeof w.weightKg !== 'number' || !Number.isFinite(w.weightKg)) continue;
+    if (w.weightKg < 25 || w.weightKg > 350) continue;
+    const day = typeof w.date === 'string' ? w.date.split('T')[0] : '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+    const prev = dailyWeightTotals.get(day) || { sum: 0, count: 0 };
+    dailyWeightTotals.set(day, { sum: prev.sum + w.weightKg, count: prev.count + 1 });
+  }
+
+  const weightDays = Array.from(dailyWeightTotals.keys()).sort();
+  if (weightDays.length < 2) return [];
+
+  const dayAvgWeights = new Map<string, number>();
+  for (const [day, agg] of dailyWeightTotals.entries()) {
+    dayAvgWeights.set(day, agg.sum / agg.count);
+  }
+
+  const dailyFoodTotals = new Map<string, number>();
+  for (const f of loggedFoods || []) {
+    if (!f || typeof f.calories !== 'number' || !Number.isFinite(f.calories)) continue;
+    if (f.calories < 0 || f.calories > 8000) continue;
+    const day = typeof f.loggedAt === 'string' ? f.loggedAt.split('T')[0] : '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+    dailyFoodTotals.set(day, (dailyFoodTotals.get(day) || 0) + f.calories);
+  }
+
+  const windowSma = (endDay: string): number | null => {
+    const startDay = shiftIsoDate(endDay, -6);
+    let sum = 0;
+    let count = 0;
+    for (const [day, kg] of dayAvgWeights.entries()) {
+      if (day >= startDay && day <= endDay) {
+        sum += kg;
+        count++;
+      }
+    }
+    return count > 0 ? sum / count : null;
+  };
+
+  const earliestDate = weightDays[0];
+  const latestDate = weightDays[weightDays.length - 1];
+  const results: WeeklyInferredIntakeEntry[] = [];
+
+  for (let w = 0; w < maxWeeks; w++) {
+    const weekEnd = shiftIsoDate(latestDate, -w * 7);
+    const weekPrev = shiftIsoDate(weekEnd, -7);
+    const weekStart = shiftIsoDate(weekEnd, -6);
+    if (weekEnd < earliestDate) break;
+
+    const smaEnd = windowSma(weekEnd);
+    const smaStart = windowSma(weekPrev);
+    if (smaEnd === null || smaStart === null) continue;
+
+    const weeklyWeightDeltaKg = Number((smaEnd - smaStart).toFixed(2));
+    const dailyBalanceKcal = Math.round((weeklyWeightDeltaKg * 7700) / 7);
+    const inferredDailyIntakeKcal = Math.round(
+      Math.min(Math.max(estimatedTdee + dailyBalanceKcal, 1200), 5500)
+    );
+
+    let foodSum = 0;
+    let foodDaysCount = 0;
+    for (const [day, kcal] of dailyFoodTotals.entries()) {
+      if (day >= weekStart && day <= weekEnd && kcal >= 1000) {
+        foodSum += kcal;
+        foodDaysCount++;
+      }
+    }
+    const loggedAvgKcal = foodDaysCount > 0 ? Math.round(foodSum / foodDaysCount) : null;
+    const mismatchKcal = loggedAvgKcal !== null ? inferredDailyIntakeKcal - loggedAvgKcal : null;
+
+    results.push({
+      weekStart,
+      weekEnd,
+      smaStartKg: Number(smaStart.toFixed(2)),
+      smaEndKg: Number(smaEnd.toFixed(2)),
+      weeklyWeightDeltaKg,
+      dailyBalanceKcal,
+      inferredDailyIntakeKcal,
+      loggedAvgKcal,
+      mismatchKcal,
+    });
+  }
+
+  return results;
 }
 
 /**
@@ -267,7 +398,7 @@ export function generateWeeklyAdjustmentProposal(
 }
 
 /**
- * 12-Week Forward Weight Projection Cone Engine (MacroFactor parity).
+ * 12-Week Forward Weight Projection Cone Engine.
  *
  * Models forward body mass trajectory based on thermodynamic energy balance:
  *   1 kg body mass ≈ 7700 kcal
@@ -413,19 +544,53 @@ export function calculate1RM(weightKg: number, reps: number): number {
 }
 
 /**
+ * Effective load moved on bodyweight-assisted machines (BW - Assistance),
+ * clamped at 0 and resilient against missing/invalid numbers.
+ */
+export function calculateEffectiveLoadKg(
+  userBodyWeightKg: number | undefined,
+  assistanceWeightKg: number
+): number {
+  if (typeof userBodyWeightKg !== 'number' || !Number.isFinite(userBodyWeightKg) || userBodyWeightKg <= 0) {
+    return 0;
+  }
+  const assist = Number.isFinite(assistanceWeightKg) && assistanceWeightKg > 0 ? assistanceWeightKg : 0;
+  return Math.max(0, Number((userBodyWeightKg - assist).toFixed(2)));
+}
+
+/**
  * Calculate total training volume in kg for completed sets.
  * By default, excludes warmup sets ('warmup') to deliver true effective working volume.
  */
 export function calculateWorkoutVolume(
-  exercises: { sets: { actualWeightKg: number; actualReps: number; isCompleted: boolean; setType?: SetType }[] }[],
-  includeWarmups = false
+  exercises: {
+    exerciseId?: string;
+    isBodyweightAssisted?: boolean;
+    sets: { actualWeightKg: number; actualReps: number; isCompleted: boolean; setType?: SetType }[];
+  }[],
+  includeWarmups = false,
+  options?: {
+    userBodyWeightKg?: number;
+    exercisesById?: Record<string, { isBodyweightAssisted?: boolean; assistanceMode?: string }>;
+  }
 ): number {
   return exercises.reduce((acc, ex) => {
-    const completedSets = ex.sets.filter((s) => s.isCompleted && (includeWarmups || s.setType !== 'warmup'));
-    const exVolume = completedSets.reduce(
-      (setAcc, s) => setAcc + s.actualWeightKg * s.actualReps,
-      0
+    const def = ex.exerciseId ? options?.exercisesById?.[ex.exerciseId] : undefined;
+    const isAssisted = Boolean(
+      ex.isBodyweightAssisted ||
+        def?.isBodyweightAssisted ||
+        def?.assistanceMode === 'bodyweight_minus_load'
     );
+    const completedSets = ex.sets.filter((s) => s.isCompleted && (includeWarmups || s.setType !== 'warmup'));
+    const exVolume = completedSets.reduce((setAcc, s) => {
+      const effectiveWeight = isAssisted
+        ? calculateEffectiveLoadKg(options?.userBodyWeightKg, s.actualWeightKg)
+        : Number.isFinite(s.actualWeightKg) && s.actualWeightKg > 0
+          ? s.actualWeightKg
+          : 0;
+      const reps = Number.isFinite(s.actualReps) && s.actualReps > 0 ? s.actualReps : 0;
+      return setAcc + effectiveWeight * reps;
+    }, 0);
     return acc + exVolume;
   }, 0);
 }
@@ -470,6 +635,13 @@ export function calculateGlobalVolumeHistory(
     }));
 }
 
+function formatMinSec(totalSeconds: number): string {
+  const rounded = Math.round(totalSeconds);
+  const mins = Math.floor(rounded / 60);
+  const secs = rounded % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
 /**
  * Format pace in min:sec per km or per mi
  */
@@ -486,22 +658,18 @@ export function formatPace(
     const totalMinutes = arg1;
     const distanceKm = arg2;
     const unit = arg3 || 'metric';
-    if (!distanceKm || distanceKm <= 0 || !totalMinutes || totalMinutes <= 0) return '--:--';
+    if (!Number.isFinite(totalMinutes) || !Number.isFinite(distanceKm) || distanceKm <= 0 || totalMinutes <= 0) {
+      return '--:--';
+    }
     const effectiveDistance = unit === 'imperial' ? distanceKm * 0.621371 : distanceKm;
-    const paceDec = totalMinutes / effectiveDistance;
-    const mins = Math.floor(paceDec);
-    const secs = Math.round((paceDec - mins) * 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
+    return formatMinSec((totalMinutes / effectiveDistance) * 60);
   }
   // formatPace(paceSecPerKm, unitSystem)
   const paceSecPerKm = arg1;
   const unit = (typeof arg2 === 'string' ? arg2 : 'metric') as UnitSystem;
-  if (!paceSecPerKm || paceSecPerKm <= 0) return '--:--';
+  if (!Number.isFinite(paceSecPerKm) || paceSecPerKm <= 0) return '--:--';
   const paceSec = unit === 'imperial' ? paceSecPerKm * 1.60934 : paceSecPerKm;
-  const mins = Math.floor(paceSec / 60);
-  const secs = Math.round(paceSec % 60);
-  const unitLabel = unit === 'imperial' ? '/mi' : '/km';
-  return `${mins}:${secs.toString().padStart(2, '0')} ${unitLabel}`;
+  return `${formatMinSec(paceSec)} ${unit === 'imperial' ? '/mi' : '/km'}`;
 }
 
 /**
@@ -624,14 +792,6 @@ export function convertKgToLb(kg: number): number {
 
 export function convertLbToKg(lb: number): number {
   return Number((lb / 2.20462).toFixed(2));
-}
-
-export function convertCmToInches(cm: number): number {
-  return Number((cm / 2.54).toFixed(1));
-}
-
-export function convertInchesToCm(inches: number): number {
-  return Number((inches * 2.54).toFixed(1));
 }
 
 export function convertKmToMiles(km: number): number {

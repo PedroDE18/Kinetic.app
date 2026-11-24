@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 export interface ChartDataPoint {
   xLabel: string;
@@ -16,6 +16,34 @@ export interface TrendChartProps {
   emptyMessage?: string;
   height?: number;
   showAreaGradient?: boolean;
+  compact?: boolean;
+}
+
+/**
+ * Greedy pixel-spacing selector that prevents x-axis labels from overlapping
+ * regardless of data point count (always keeps endpoints and >= minGapPx spacing).
+ */
+export function selectVisibleLabelIndices(
+  points: { x: number }[],
+  minGapPx = 58
+): Set<number> {
+  const visible = new Set<number>();
+  if (points.length === 0) return visible;
+  if (points.length === 1) {
+    visible.add(0);
+    return visible;
+  }
+  visible.add(0);
+  let lastX = points[0].x;
+  const endX = points[points.length - 1].x;
+  for (let i = 1; i < points.length - 1; i++) {
+    if (points[i].x - lastX >= minGapPx && endX - points[i].x >= minGapPx) {
+      visible.add(i);
+      lastX = points[i].x;
+    }
+  }
+  visible.add(points.length - 1);
+  return visible;
 }
 
 export function TrendChart({
@@ -26,6 +54,7 @@ export function TrendChart({
   emptyMessage = 'Not enough data to graph yet',
   height = 160,
   showAreaGradient = true,
+  compact = false,
 }: TrendChartProps) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
@@ -55,10 +84,10 @@ export function TrendChart({
 
   const width = 340;
   const chartHeight = height;
-  const padLeft = 14;
-  const padRight = 14;
-  const padTop = 16;
-  const padBottom = 24;
+  const padLeft = compact ? 6 : 14;
+  const padRight = compact ? 6 : 14;
+  const padTop = compact ? 6 : 16;
+  const padBottom = compact ? 6 : 24;
 
   const usableWidth = width - padLeft - padRight;
   const usableHeight = chartHeight - padTop - padBottom;
@@ -84,15 +113,29 @@ export function TrendChart({
     points[points.length - 1].x
   },${chartHeight - padBottom}`;
 
-  const activePoint = activeIndex !== null && points[activeIndex] ? points[activeIndex] : null;
+  const activePoint = !compact && activeIndex !== null && points[activeIndex] ? points[activeIndex] : null;
+  const activeLeftPct = activePoint ? (activePoint.x / width) * 100 : 50;
+  const tooltipStyle =
+    activeLeftPct < 22
+      ? { left: '0%' }
+      : activeLeftPct > 78
+        ? { right: '0%' }
+        : { left: `${activeLeftPct}%` };
+  const tooltipTransformClass =
+    activeLeftPct < 22 || activeLeftPct > 78 ? '-translate-y-full' : '-translate-x-1/2 -translate-y-full';
+
+  const visibleLabelIndices = compact ? new Set<number>() : selectVisibleLabelIndices(points, 58);
 
   return (
-    <div className="relative w-full select-none" onMouseLeave={() => setActiveIndex(null)}>
+    <div
+      className="relative w-full overflow-visible select-none"
+      onMouseLeave={compact ? undefined : () => setActiveIndex(null)}
+    >
       {/* Active Point Floating Tooltip */}
       {activePoint && (
         <div
-          className="absolute -top-1 bg-[var(--color-surface-raised)] border border-[var(--color-border)] rounded-xl px-2.5 py-1 text-[11px] shadow-lg pointer-events-none transform -translate-x-1/2 -translate-y-full z-10 text-[var(--color-text)] flex items-center gap-2 whitespace-nowrap animate-fade-in"
-          style={{ left: `${(activePoint.x / width) * 100}%` }}
+          className={`absolute -top-1 bg-[var(--color-surface-raised)] border border-[var(--color-border)] rounded-xl px-2.5 py-1 text-[11px] shadow-lg pointer-events-none transform ${tooltipTransformClass} z-20 text-[var(--color-text)] flex items-center gap-2 whitespace-nowrap animate-fade-in`}
+          style={tooltipStyle}
         >
           <span className="font-semibold text-[var(--color-text-muted)]">
             {activePoint.data.xLabel}:
@@ -125,20 +168,24 @@ export function TrendChart({
         </defs>
 
         {/* Horizontal reference grid lines */}
-        <line
-          x1={padLeft}
-          y1={padTop + usableHeight * 0.25}
-          x2={width - padRight}
-          y2={padTop + usableHeight * 0.25}
-          style={{ stroke: 'var(--color-border)', strokeDasharray: '3 3' }}
-        />
-        <line
-          x1={padLeft}
-          y1={padTop + usableHeight * 0.75}
-          x2={width - padRight}
-          y2={padTop + usableHeight * 0.75}
-          style={{ stroke: 'var(--color-border)', strokeDasharray: '3 3' }}
-        />
+        {!compact && (
+          <>
+            <line
+              x1={padLeft}
+              y1={padTop + usableHeight * 0.25}
+              x2={width - padRight}
+              y2={padTop + usableHeight * 0.25}
+              style={{ stroke: 'var(--color-border)', strokeDasharray: '3 3' }}
+            />
+            <line
+              x1={padLeft}
+              y1={padTop + usableHeight * 0.75}
+              x2={width - padRight}
+              y2={padTop + usableHeight * 0.75}
+              style={{ stroke: 'var(--color-border)', strokeDasharray: '3 3' }}
+            />
+          </>
+        )}
 
         {/* Gradient Fill under primary line */}
         {showAreaGradient && (
@@ -149,24 +196,25 @@ export function TrendChart({
         )}
 
         {/* Secondary Scatter Dots (e.g. raw weigh-ins) */}
-        {points.map((p, idx) => {
-          if (p.ySecondary === undefined) return null;
-          return (
-            <circle
-              key={`sec-${idx}`}
-              cx={p.x}
-              cy={p.ySecondary}
-              r={activeIndex === idx ? '3.5' : '2'}
-              opacity={activeIndex === idx ? '0.9' : '0.4'}
-              style={{ fill: 'var(--color-accent)' }}
-            />
-          );
-        })}
+        {!compact &&
+          points.map((p, idx) => {
+            if (p.ySecondary === undefined) return null;
+            return (
+              <circle
+                key={`sec-${idx}`}
+                cx={p.x}
+                cy={p.ySecondary}
+                r={activeIndex === idx ? '3.5' : '2'}
+                opacity={activeIndex === idx ? '0.9' : '0.4'}
+                style={{ fill: 'var(--color-accent)' }}
+              />
+            );
+          })}
 
         {/* Primary Polyline Trend Line */}
         <polyline
           fill="none"
-          strokeWidth="2.5"
+          strokeWidth={compact ? '2' : '2.5'}
           style={{ stroke: 'var(--color-accent)' }}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -185,59 +233,52 @@ export function TrendChart({
         )}
 
         {/* Data points & hit-targets */}
-        {points.map((p, idx) => {
-          // Compute spacing so max ~4-5 clean dates appear across the chart
-          const labelStride = Math.max(1, Math.ceil((data.length - 1) / 4));
-          const isLabelVisible =
-            data.length <= 5 ||
-            idx === 0 ||
-            idx === data.length - 1 ||
-            (idx % labelStride === 0 && idx < data.length - Math.floor(labelStride / 2));
+        {!compact &&
+          points.map((p, idx) => {
+            const isLabelVisible = visibleLabelIndices.has(idx);
+            const showVisualDot = data.length <= 12 || activeIndex === idx;
 
-          // Only render point circles if sparse data or actively hovered, preserving clean line
-          const showVisualDot = data.length <= 12 || activeIndex === idx;
+            return (
+              <g
+                key={`pt-${idx}`}
+                className="cursor-pointer"
+                onMouseEnter={() => setActiveIndex(idx)}
+                onTouchStart={() => setActiveIndex(idx)}
+              >
+                {/* Invisible large hit target for touch accessibility */}
+                <circle cx={p.x} cy={p.yPrimary} r="14" fill="transparent" />
 
-          return (
-            <g
-              key={`pt-${idx}`}
-              className="cursor-pointer"
-              onMouseEnter={() => setActiveIndex(idx)}
-              onTouchStart={() => setActiveIndex(idx)}
-            >
-              {/* Invisible large hit target for touch accessibility */}
-              <circle cx={p.x} cy={p.yPrimary} r="14" fill="transparent" />
+                {/* Visual Dot on Trend Curve */}
+                {showVisualDot && (
+                  <circle
+                    cx={p.x}
+                    cy={p.yPrimary}
+                    r={activeIndex === idx ? '5' : '3'}
+                    strokeWidth="2"
+                    style={{
+                      fill: 'var(--color-surface)',
+                      stroke: 'var(--color-accent)',
+                      transition: 'r 0.15s ease',
+                    }}
+                  />
+                )}
 
-              {/* Visual Dot on Trend Curve */}
-              {showVisualDot && (
-                <circle
-                  cx={p.x}
-                  cy={p.yPrimary}
-                  r={activeIndex === idx ? '5' : '3'}
-                  strokeWidth="2"
-                  style={{
-                    fill: 'var(--color-surface)',
-                    stroke: 'var(--color-accent)',
-                    transition: 'r 0.15s ease',
-                  }}
-                />
-              )}
-
-              {/* X-axis label (non-overlapping, stride-spaced) */}
-              {isLabelVisible && (
-                <text
-                  x={p.x}
-                  y={chartHeight - 4}
-                  textAnchor="middle"
-                  style={{ fill: 'var(--color-text-subtle)' }}
-                  fontSize="8"
-                  fontWeight="bold"
-                >
-                  {p.data.xLabel}
-                </text>
-              )}
-            </g>
-          );
-        })}
+                {/* X-axis label (non-overlapping pixel-spaced) */}
+                {isLabelVisible && (
+                  <text
+                    x={p.x}
+                    y={chartHeight - 4}
+                    textAnchor="middle"
+                    style={{ fill: 'var(--color-text-subtle)' }}
+                    fontSize="8"
+                    fontWeight="bold"
+                  >
+                    {p.data.xLabel}
+                  </text>
+                )}
+              </g>
+            );
+          })}
       </svg>
 
       {/* Screen-Reader Accessible Summary Table (hidden visually, available for AT) */}

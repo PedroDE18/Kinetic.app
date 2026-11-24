@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Plus,
   Flame,
@@ -10,36 +10,36 @@ import {
   TrendingUp,
   Dumbbell,
   CheckCircle2,
-  Clock,
-  Watch,
-  Activity,
-  Heart,
   BedDouble,
   Footprints,
-  CalendarDays,
-  Scale,
   Feather,
   Sliders,
   Compass,
   Repeat,
-  CheckSquare,
   Moon,
   Check,
+  Clock,
 } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
-import { calculateWeightTrend, formatWeight, getLocalDateString, getRecentDateStrings, calculateConsecutiveStreak } from '../../utils/engine';
-import { getTranslations, resolveInitialLanguage } from '../../utils/i18n';
+import {
+  calculateWeightTrend,
+  formatWeight,
+  getLocalDateString,
+  getWeekDates,
+  calculateConsecutiveStreak,
+} from '../../utils/engine';
+import { getTranslations, LOCALE_MAP, resolveInitialLanguage } from '../../utils/i18n';
 import { getEffectiveDailyTargets } from '../../utils/profileCalculator';
+import { computeEatingWindow, computeFastMetrics, formatFastDuration } from '../../utils/fasting';
+import { TrendChart } from '../common/TrendChart';
 import { QuickLogBar } from './QuickLogBar';
 
 interface TodayViewProps {
   onOpenFoodModal: () => void;
   onOpenWeighInModal: () => void;
   onOpenWeeklyReview: () => void;
-  onOpenProfile?: () => void;
   onNavigateTab: (tab: 'progress' | 'systems' | 'today' | 'body' | 'mind') => void;
   onOpenSleepModal?: () => void;
-  onOpenReflectionModal?: () => void;
   onOpenMoodCheckIn?: () => void;
 }
 
@@ -47,10 +47,8 @@ export function TodayView({
   onOpenFoodModal,
   onOpenWeighInModal,
   onOpenWeeklyReview,
-  onOpenProfile,
   onNavigateTab,
   onOpenSleepModal,
-  onOpenReflectionModal,
   onOpenMoodCheckIn,
 }: TodayViewProps) {
   const {
@@ -68,7 +66,6 @@ export function TodayView({
     loggedFoods,
     weights,
     completedWorkouts,
-    cardioSessions,
     activeWorkout,
     reviews,
     waterMlToday,
@@ -78,7 +75,27 @@ export function TodayView({
     sleepRecords,
     reflections,
     frictionInterventions,
+    fastingConfig,
+    activeFast,
+    fastingLogs,
   } = state;
+
+  const [fastNowMs, setFastNowMs] = useState<number>(() => Date.now());
+  useEffect(() => {
+    if (!activeFast) return;
+    const tick = () => setFastNowMs(Date.now());
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [activeFast]);
+
+  const activeFastMetrics = useMemo(
+    () => (activeFast ? computeFastMetrics(activeFast, fastNowMs) : null),
+    [activeFast, fastNowMs]
+  );
+  const eatingWindowState = useMemo(
+    () => (!activeFast ? computeEatingWindow(fastingConfig, fastingLogs, fastNowMs) : null),
+    [activeFast, fastingConfig, fastingLogs, fastNowMs]
+  );
 
   const todayStr = useMemo(() => getLocalDateString(), []);
   const [waterToast, setWaterToast] = useState<{ amount: number; message: string } | null>(null);
@@ -135,14 +152,12 @@ export function TodayView({
 
   // Today's scheduled routine
   const scheduledDay = useMemo(() => getScheduledDayForDate(todayStr), [getScheduledDayForDate, todayStr]);
-  const recentDates = useMemo(() => getRecentDateStrings(5), []);
   const isTrainingDay = scheduledDay?.type === 'training';
   const scheduledTemplate = useMemo(
     () => templates.find((t) => t.id === scheduledDay?.templateId) || templates[0],
     [templates, scheduledDay]
   );
 
-  const lastCompletedWorkout = completedWorkouts[0];
   const isTodayTraining = isTrainingDay || completedWorkouts.some((w) => w.startTime.startsWith(todayStr));
 
   const effectiveTargets = useMemo(() => {
@@ -154,49 +169,42 @@ export function TodayView({
   const calPercent = Math.min(Math.round((consumed.calories / effectiveTargets.calories) * 100), 100);
 
   const pendingReview = reviews.find((r) => r.status === 'pending');
-  const latestCardio = cardioSessions[0];
 
   // Sleep and reflection signals for Today
   const recentSleep = sleepRecords[0];
   const todayMorningReflection = reflections.find((r) => r.date === todayStr && r.type === 'morning');
-  const todayEveningReflection = reflections.find((r) => r.date === todayStr && r.type === 'evening');
   const latestMoodReflection = reflections
     .filter((r) => r.affectiveWeather)
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
 
   // Habits and Tasks for Today
-  const todayHabits = habits.slice(0, 4);
-  const completedHabitsCount = habits.filter((h) => h.completedDates.includes(todayStr)).length;
+  const activeHabits = habits.filter((h) => !h.archived);
+  const todayHabits = activeHabits.slice(0, 4);
+  const completedHabitsCount = activeHabits.filter((h) => h.completedDates.includes(todayStr)).length;
   const highPriorityTasks = tasks.filter((t) => !t.isCompleted).slice(0, 3);
   const activeFrictionTip = frictionInterventions.find((f) => f.status === 'active' || f.status === 'experimenting');
 
+  const lang = profile.language || resolveInitialLanguage();
+  const t = getTranslations(lang);
+  const dateLocale = LOCALE_MAP[lang] || 'en-US';
+
   // Weekly consistency: Mon..Sun of current week
   const weekDays = useMemo(() => {
-    const now = new Date();
-    const day = now.getDay();
-    const mondayOffset = day === 0 ? -6 : 1 - day;
-    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + mondayOffset);
-    const days = [];
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
-      const ds = getLocalDateString(d);
+    return getWeekDates().map((ds) => {
+      const d = new Date(`${ds}T12:00:00`);
       const completed = completedWorkouts.some((w) => (w.startTime || '').startsWith(ds));
       const scheduled = (state.weeklySchedule || []).find((s) => s.dayIndex === d.getDay());
-      days.push({
+      return {
         date: ds,
-        label: d.toLocaleDateString('en-US', { weekday: 'narrow' }),
+        label: d.toLocaleDateString(dateLocale, { weekday: 'narrow' }),
         completed,
         isTraining: scheduled?.type === 'training',
-      });
-    }
-    return days;
-  }, [completedWorkouts, state.weeklySchedule]);
+      };
+    });
+  }, [completedWorkouts, state.weeklySchedule, dateLocale]);
 
   const trainingDaysThisWeek = weekDays.filter((d) => d.isTraining).length;
   const completedTrainingDays = weekDays.filter((d) => d.completed).length;
-
-  const lang = profile.language || resolveInitialLanguage();
-  const t = getTranslations(lang);
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
@@ -213,7 +221,7 @@ export function TodayView({
           {t.nav.today}.
         </h1>
         <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
-          {new Date().toLocaleDateString(lang === 'pt-BR' ? 'pt-BR' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })} • {greeting.toLowerCase()}, {profile.name?.split(' ')[0] || t.today.friend.toLowerCase()}.
+          {new Date().toLocaleDateString(dateLocale, { weekday: 'long', month: 'long', day: 'numeric' })} • {greeting.toLowerCase()}, {profile.name?.split(' ')[0] || t.today.friend.toLowerCase()}.
         </p>
       </header>
 
@@ -325,16 +333,16 @@ export function TodayView({
               <Repeat className="w-3.5 h-3.5" /> Habits
             </span>
             <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-[var(--color-surface-sunken)] text-[var(--color-text-muted)] border border-[var(--color-border)]">
-              {completedHabitsCount}/{habits.length}
+              {completedHabitsCount}/{activeHabits.length}
             </span>
           </div>
           <div>
             <div className="text-xs sm:text-sm font-bold text-[var(--color-text)]">
-              {habits.length > 0 ? `${Math.round((completedHabitsCount / habits.length) * 100)}% Complete` : 'No Habits'}
+              {activeHabits.length > 0 ? `${Math.round((completedHabitsCount / activeHabits.length) * 100)}% Complete` : 'No Habits'}
             </div>
             <div className="text-[10px] text-[var(--color-text-subtle)] mt-0.5">
-              {habits.length - completedHabitsCount > 0
-                ? `${habits.length - completedHabitsCount} habits remaining`
+              {activeHabits.length - completedHabitsCount > 0
+                ? `${activeHabits.length - completedHabitsCount} habits remaining`
                 : 'All daily habits executed'}
             </div>
           </div>
@@ -370,7 +378,40 @@ export function TodayView({
         </button>
       </section>
 
-      {/* Standalone Stoic Emotional Weather (How We Feel inspired) */}
+      {/* Intermittent Fasting Status Bar */}
+      <button
+        type="button"
+        onClick={() => onNavigateTab('body')}
+        className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-accent)]/50 rounded-2xl p-3.5 flex items-center justify-between text-left shadow-xs transition-all active:scale-[0.99]"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center border bg-[var(--color-surface-raised)] border-[var(--color-border)] text-[var(--color-accent)]">
+            <Clock className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="text-[10px] uppercase font-bold tracking-wider text-[var(--color-text-subtle)]">
+              {t.fasting.title} · {activeFast ? activeFast.protocol : fastingConfig.protocol}
+            </div>
+            <div className="text-xs font-bold text-[var(--color-text)] tabular-nums">
+              {activeFast && activeFastMetrics
+                ? `${t.fasting.activeFast}: ${formatFastDuration(activeFastMetrics.elapsedMs)}`
+                : eatingWindowState?.isEatingWindowOpen
+                  ? t.fasting.eatingWindowOpen
+                  : t.fasting.eatingWindowClosed}
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-accent)] tabular-nums">
+          <span>
+            {activeFast && activeFastMetrics
+              ? `${activeFastMetrics.progressPct}%`
+              : `${fastingConfig.fastingHours}h/${fastingConfig.eatingHours}h`}
+          </span>
+          <ChevronRight className="w-4 h-4" />
+        </div>
+      </button>
+
+      {/* Standalone Stoic Emotional Weather */}
       <section className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl p-3.5 flex items-center justify-between shadow-xs">
         <div className="flex items-center gap-3">
           <div
@@ -778,7 +819,17 @@ export function TodayView({
           </div>
         </div>
         <div className="h-14 w-full pt-1">
-          <SparklineChart points={weightTrend.slice(-14).map((p) => p.actualWeightKg)} />
+          <TrendChart
+            title="14-Day Weight Trend"
+            compact
+            height={56}
+            showAreaGradient={false}
+            emptyMessage="Collecting weigh-ins…"
+            data={weightTrend.slice(-14).map((p) => ({
+              xLabel: p.date.slice(5),
+              primaryValue: p.actualWeightKg,
+            }))}
+          />
         </div>
         <div className="mt-2 flex items-center justify-between text-[11px] text-[var(--color-text-subtle)] pt-2 border-t border-[var(--color-border)]">
           <span>Tap to record today's weigh-in</span>
@@ -813,37 +864,5 @@ function MacroBar({
         <div className={`h-full ${barColor} rounded-full transition-all duration-300`} style={{ width: `${pct}%` }} />
       </div>
     </div>
-  );
-}
-
-function SparklineChart({ points }: { points: number[] }) {
-  if (points.length < 2) {
-    return (
-      <div className="h-full flex items-center justify-center text-[var(--color-text-subtle)] text-xs">
-        Collecting weigh-ins…
-      </div>
-    );
-  }
-  const min = Math.min(...points);
-  const max = Math.max(...points);
-  const range = max - min || 1;
-  const width = 340;
-  const height = 48;
-  const coords = points.map((p, idx) => {
-    const x = (idx / (points.length - 1)) * width;
-    const y = height - ((p - min) / range) * (height - 10) - 5;
-    return `${x},${y}`;
-  });
-  return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-full overflow-visible">
-      <polyline
-        fill="none"
-        style={{ stroke: 'var(--color-accent)' }}
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        points={coords.join(' ')}
-      />
-    </svg>
   );
 }

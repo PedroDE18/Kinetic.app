@@ -1,22 +1,21 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Utensils,
   Dumbbell,
   Moon,
   Plus,
   BatteryCharging,
-  Clock,
   Trash2,
-  Sparkles,
   Calendar,
   BedDouble,
+  ChevronRight,
+  X,
 } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { MealType } from '../../types';
 import { FoodView } from '../food/FoodView';
 import { TrainView } from '../train/TrainView';
 import { SleepModal } from '../recovery/SleepModal';
-import { getLocalDateString } from '../../utils/engine';
 import { getTranslations, resolveInitialLanguage } from '../../utils/i18n';
 
 export type BodySubTab = 'nutrition' | 'training' | 'recovery';
@@ -24,23 +23,19 @@ export type BodySubTab = 'nutrition' | 'training' | 'recovery';
 interface BodyViewProps {
   initialSubTab?: BodySubTab;
   onOpenAddFoodModal: (mealType?: MealType, targetDate?: string) => void;
-  onOpenWeighInModal?: () => void;
-  onOpenWeeklyReview?: () => void;
 }
 
 export function BodyView({
   initialSubTab = 'nutrition',
   onOpenAddFoodModal,
-  onOpenWeighInModal,
-  onOpenWeeklyReview,
 }: BodyViewProps) {
   const { state, deleteSleepRecord } = useFitness();
   const { sleepRecords, activeWorkout } = state;
 
   const [activeSubTab, setActiveSubTab] = useState<BodySubTab>(initialSubTab);
   const [showSleepModal, setShowSleepModal] = useState(false);
+  const [showAllSleepHistory, setShowAllSleepHistory] = useState(false);
 
-  const todayStr = useMemo(() => getLocalDateString(), []);
   const recentSleep = sleepRecords[0];
 
   const lang = state.profile.language || resolveInitialLanguage();
@@ -87,7 +82,7 @@ export function BodyView({
           <Dumbbell className="w-3.5 h-3.5" />
           <span>{t.body.training}</span>
           {activeWorkout && (
-            <span className="w-2 h-2 rounded-full bg-emerald-500 absolute top-1.5 right-1.5" />
+            <span className="w-2 h-2 rounded-full bg-[var(--color-accent)] absolute top-1.5 right-1.5" />
           )}
         </button>
 
@@ -180,8 +175,9 @@ export function BodyView({
               </div>
             ) : (
               <div className="space-y-2.5">
-                {sleepRecords.map((record) => {
+                {sleepRecords.slice(0, 4).map((record) => {
                   const hrs = (record.durationMinutes / 60).toFixed(1);
+                  const restfulnessLabel = `${record.restfulness.charAt(0).toUpperCase()}${record.restfulness.slice(1)} rest`;
                   return (
                     <div
                       key={record.id}
@@ -196,8 +192,8 @@ export function BodyView({
                             <span className="text-xs font-bold text-[var(--color-text)]">
                               {record.date} • {hrs} hrs
                             </span>
-                            <span className="px-1.5 py-0.5 bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] rounded-md text-[10px] font-semibold capitalize">
-                              {record.restfulness} rest
+                            <span className="px-1.5 py-0.5 bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] rounded-md text-[10px] font-semibold">
+                              {restfulnessLabel}
                             </span>
                           </div>
                           <div className="text-[11px] text-[var(--color-text-muted)] flex items-center gap-2">
@@ -217,13 +213,24 @@ export function BodyView({
 
                       <button
                         onClick={() => deleteSleepRecord(record.id)}
-                        className="p-2 text-[var(--color-text-muted)] hover:text-red-500 rounded-xl hover:bg-[var(--color-surface-raised)] transition-colors"
+                        className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-danger)] rounded-xl hover:bg-[var(--color-surface-raised)] transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   );
                 })}
+
+                {sleepRecords.length > 4 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllSleepHistory(true)}
+                    className="w-full py-2.5 bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-sunken)] border border-[var(--color-border)] rounded-2xl text-xs font-semibold text-[var(--color-text-muted)] hover:text-[var(--color-text)] flex items-center justify-center gap-1.5 transition-all"
+                  >
+                    <span>View All Sleep History ({sleepRecords.length})</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             )}
           </section>
@@ -232,6 +239,63 @@ export function BodyView({
 
       {/* Sleep Modal */}
       {showSleepModal && <SleepModal onClose={() => setShowSleepModal(false)} />}
+
+      {/* All Sleep History Modal */}
+      {showAllSleepHistory && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
+          <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-3xl max-w-md w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between p-4 border-b border-[var(--color-border)]">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-[var(--color-accent)]" />
+                <h3 className="text-sm font-bold text-[var(--color-text)]">
+                  All Sleep History ({sleepRecords.length})
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAllSleepHistory(false)}
+                aria-label="Close sleep history"
+                className="p-1.5 rounded-full text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-2.5">
+              {sleepRecords.map((record) => {
+                const hrs = (record.durationMinutes / 60).toFixed(1);
+                const restfulnessLabel = `${record.restfulness.charAt(0).toUpperCase()}${record.restfulness.slice(1)} rest`;
+                return (
+                  <div
+                    key={record.id}
+                    className="p-3.5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl flex items-center justify-between gap-3"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-[var(--color-text)]">
+                          {record.date} • {hrs} hrs
+                        </span>
+                        <span className="px-1.5 py-0.5 bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] rounded-md text-[10px] font-semibold">
+                          {restfulnessLabel}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-[var(--color-text-muted)]">
+                        {record.bedTime} → {record.wakeTime} • {'★'.repeat(record.qualityRating)}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => deleteSleepRecord(record.id)}
+                      className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-danger)] rounded-xl hover:bg-[var(--color-surface-raised)] transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

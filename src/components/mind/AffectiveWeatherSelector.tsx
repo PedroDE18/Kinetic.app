@@ -1,4 +1,3 @@
-import React from 'react';
 import { AffectiveWeather, AffectiveTag } from '../../types';
 import { triggerHapticFeedback } from '../../utils/audioHaptics';
 
@@ -18,8 +17,8 @@ interface EmotionWord {
   labelPt: string;
 }
 
-// 4 Affective Quadrants inspired by How We Feel (Yale Center for Emotional Intelligence / Mood Meter)
-export const HOW_WE_FEEL_QUADRANTS: {
+// 4 Affective Quadrants (Energy x Valence Emotional Weather Model)
+export const AFFECTIVE_QUADRANTS: {
   id: AffectiveWeather;
   labelEn: string;
   labelPt: string;
@@ -137,7 +136,7 @@ export function AffectiveWeatherSelector({
 
     // If changing quadrant, auto-select first emotion if none is selected
     if (onSelectEmotion) {
-      const quad = HOW_WE_FEEL_QUADRANTS.find((q) => q.id === quadId);
+      const quad = AFFECTIVE_QUADRANTS.find((q) => q.id === quadId);
       if (quad && quad.emotions.length > 0) {
         // If current emotion does not belong to this quadrant, pick first
         const belongs = quad.emotions.some((e) => e.id === selectedEmotion);
@@ -160,7 +159,7 @@ export function AffectiveWeatherSelector({
     onToggleTag(tag);
   };
 
-  const activeQuadrant = HOW_WE_FEEL_QUADRANTS.find((q) => q.id === selectedWeather) || HOW_WE_FEEL_QUADRANTS[1];
+  const activeQuadrant = AFFECTIVE_QUADRANTS.find((q) => q.id === selectedWeather) || AFFECTIVE_QUADRANTS[1];
 
   return (
     <div className="space-y-3.5">
@@ -168,7 +167,7 @@ export function AffectiveWeatherSelector({
       <div>
         <div className="flex items-center justify-between mb-1.5 px-0.5">
           <span className="text-[10px] uppercase font-bold text-[var(--color-text-subtle)] tracking-wider">
-            {isPortuguese ? 'Quadrante Afetivo (How We Feel)' : 'Emotional Weather Quadrant'}
+            {isPortuguese ? 'Quadrante Afetivo' : 'Emotional Weather Quadrant'}
           </span>
           <span className="text-[10px] text-[var(--color-accent)] font-semibold">
             {isPortuguese ? activeQuadrant.descriptorPt : activeQuadrant.descriptorEn}
@@ -176,7 +175,7 @@ export function AffectiveWeatherSelector({
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          {HOW_WE_FEEL_QUADRANTS.map((quad) => {
+          {AFFECTIVE_QUADRANTS.map((quad) => {
             const isSelected = selectedWeather === quad.id;
             return (
               <button

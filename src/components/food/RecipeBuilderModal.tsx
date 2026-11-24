@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import {
   X,
   Plus,
@@ -9,11 +9,11 @@ import {
   Scale,
   Utensils,
   Layers,
-  Sparkles,
 } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { FoodItem, LoggedFood, MealType, RecipeIngredient } from '../../types';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
+import { MacroSummaryGrid } from './MacroSummaryGrid';
 import { calculateRecipeTotals, scaleIngredientFromFood } from '../../utils/recipeCalculator';
 
 interface RecipeBuilderModalProps {
@@ -45,11 +45,9 @@ export function RecipeBuilderModal({
   const [isCustomMode, setIsCustomMode] = useState(false);
   const [customName, setCustomName] = useState('');
   const [customAmount, setCustomAmount] = useState('100');
-  const [customUnit, setCustomUnit] = useState('g');
   const [customCals, setCustomCals] = useState('150');
   const [customProtein, setCustomProtein] = useState('10');
   const [customCarbs, setCustomCarbs] = useState('15');
-  const [customFat, setCustomFat] = useState('5');
 
   // Save & Log target meal
   const [logMealType, setLogMealType] = useState<MealType>('breakfast');
@@ -89,11 +87,11 @@ export function RecipeBuilderModal({
       id: `ing-custom-${Date.now()}`,
       name: customName.trim(),
       amount: amt,
-      unit: customUnit.trim() || 'g',
+      unit: 'g',
       calories: Math.max(0, parseInt(customCals, 10) || 0),
       protein: Math.max(0, parseFloat(customProtein) || 0),
       carbs: Math.max(0, parseFloat(customCarbs) || 0),
-      fat: Math.max(0, parseFloat(customFat) || 0),
+      fat: 5,
     };
     setIngredients((prev) => [...prev, newIng]);
     setCustomName('');
@@ -282,33 +280,12 @@ export function RecipeBuilderModal({
               </div>
             </div>
 
-            <div className="grid grid-cols-4 gap-2 text-center">
-              <div className="bg-[var(--color-surface-raised)] rounded-xl py-2 px-1">
-                <span className="text-[10px] text-[var(--color-text-muted)] uppercase font-semibold block">Calories</span>
-                <span className="text-base font-bold text-[var(--color-text)] tabular-nums">
-                  {displayedMacros.calories}
-                  <span className="text-[10px] font-normal text-[var(--color-text-muted)] ml-0.5">kcal</span>
-                </span>
-              </div>
-              <div className="bg-[var(--color-surface-raised)] rounded-xl py-2 px-1">
-                <span className="text-[10px] text-[var(--color-success)] uppercase font-semibold block">Protein</span>
-                <span className="text-base font-bold text-[var(--color-text)] tabular-nums">
-                  {displayedMacros.protein}g
-                </span>
-              </div>
-              <div className="bg-[var(--color-surface-raised)] rounded-xl py-2 px-1">
-                <span className="text-[10px] text-[var(--color-warning)] uppercase font-semibold block">Carbs</span>
-                <span className="text-base font-bold text-[var(--color-text)] tabular-nums">
-                  {displayedMacros.carbs}g
-                </span>
-              </div>
-              <div className="bg-[var(--color-surface-raised)] rounded-xl py-2 px-1">
-                <span className="text-[10px] text-[var(--color-danger)] uppercase font-semibold block">Fat</span>
-                <span className="text-base font-bold text-[var(--color-text)] tabular-nums">
-                  {displayedMacros.fat}g
-                </span>
-              </div>
-            </div>
+            <MacroSummaryGrid
+              calories={displayedMacros.calories}
+              protein={displayedMacros.protein}
+              carbs={displayedMacros.carbs}
+              fat={displayedMacros.fat}
+            />
           </div>
 
           {/* Ingredients Section */}

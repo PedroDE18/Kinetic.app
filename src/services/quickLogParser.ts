@@ -109,7 +109,7 @@ export function parseQuickLog(input: string, unitSystem: 'metric' | 'imperial' =
   }
 
   // 3. Cardio Parsing (e.g. "ran 5k in 25 min", "corri 5km em 25 min", "pedalei 15km", "caminhada de 30 min")
-  const cardioRegex = /(?:ran|run|running|cycling|biked|bike|walked|walk|walking|rowed|rowing|corri|corrida|pedalei|pedal|bicicleta|caminhei|caminhada|remada)\s*(?:a\s*)?(\d+(?:[.,]\d+)?\s*(?:k|km|quil[oô]metros|miles|mi|m)?)?(?:\s*(?:in|for|em|por|de)\s*(\d+)(?::(\d+))?\s*(?:min|mins|minutos|minutes)?)?/i;
+  const cardioRegex = /(?:ran|run|running|cycling|biked|bike|walked|walk|walking|rowed|rowing|corri|corrida|pedalei|pedal|bicicleta|caminhei|caminhada|remada)\s*(?:a\s*)?(\d+(?:[.,]\d+)?\s*(?:quil[oô]metros?|km|miles|mi|k|m)?)?(?:\s*(?:in|for|em|por|de)\s*(\d+)(?::(\d+))?\s*(?:minutos|minutes|mins|min)?)?/i;
   const cardioMatch = remaining.match(cardioRegex);
 
   if (cardioMatch && (cardioMatch[1] || cardioMatch[2])) {

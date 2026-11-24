@@ -1,4 +1,4 @@
-import { CardioActivityType, CardioSession, CompletedWorkout, WeightRecord, SleepRecord } from '../../types';
+import { CardioSession, CompletedWorkout, WeightRecord, SleepRecord } from '../../types';
 
 export type HealthCategoryKey =
   | 'body_composition'

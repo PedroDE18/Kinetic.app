@@ -1,6 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { mergeLibraries, mergeHealthBatchIntoState, FitnessState } from './FitnessContext';
+import {
+  mergeLibraries,
+  mergeHealthBatchIntoState,
+  normalizeFitnessState,
+  FitnessState,
+} from './FitnessContext';
 import { FoodItem, ExerciseDefinition } from '../types';
 
 describe('Data Persistence & Library Merging', () => {
@@ -231,5 +236,63 @@ describe('Data Persistence & Library Merging', () => {
     assert.strictEqual(repeat.addedWeights, 0);
     assert.strictEqual(repeat.addedSleep, 0);
     assert.strictEqual(repeat.nextState, first.nextState);
+  });
+
+  it('normalizeFitnessState initializes fresh first-run defaults cleanly', () => {
+    const fresh = normalizeFitnessState();
+    assert.strictEqual(fresh.weights.length, 0);
+    assert.strictEqual(fresh.loggedFoods.length, 0);
+    assert.strictEqual(fresh.completedWorkouts.length, 0);
+    assert.strictEqual(fresh.cardioSessions.length, 0);
+    assert.ok(fresh.profile.targets.calories > 0);
+    assert.ok(fresh.goals.length > 0);
+    assert.ok(fresh.habits.length > 0);
+    assert.ok(fresh.templates.length > 0);
+  });
+
+  it('normalizeFitnessState backfills missing Eunoia arrays on legacy state while keeping custom items', () => {
+    const legacy = normalizeFitnessState({
+      weights: [{ date: '2026-11-10', weightKg: 81.2 }],
+      foodLibrary: [
+        {
+          id: 'cf-legacy-1',
+          name: 'Legacy Oatmeal',
+          servingSize: 50,
+          servingUnit: 'g',
+          calories: 180,
+          protein: 6,
+          carbs: 30,
+          fat: 3,
+        },
+      ],
+    });
+    assert.strictEqual(legacy.weights.length, 1);
+    assert.ok(legacy.foodLibrary.some((f) => f.id === 'cf-legacy-1'));
+    assert.ok(legacy.goals.length > 0);
+    assert.ok(legacy.projects.length > 0);
+    assert.ok(legacy.tasks.length > 0);
+    assert.ok(legacy.habits.length > 0);
+    assert.ok(legacy.frictionInterventions.length > 0);
+  });
+
+  it('normalizeFitnessState preserves empty arrays without resurrecting starter defaults', () => {
+    const cleared = normalizeFitnessState({
+      goals: [],
+      projects: [],
+      tasks: [],
+      habits: [],
+      frictionInterventions: [],
+      relationships: [],
+      learningItems: [],
+      templates: [],
+    });
+    assert.deepStrictEqual(cleared.goals, []);
+    assert.deepStrictEqual(cleared.projects, []);
+    assert.deepStrictEqual(cleared.tasks, []);
+    assert.deepStrictEqual(cleared.habits, []);
+    assert.deepStrictEqual(cleared.frictionInterventions, []);
+    assert.deepStrictEqual(cleared.relationships, []);
+    assert.deepStrictEqual(cleared.learningItems, []);
+    assert.deepStrictEqual(cleared.templates, []);
   });
 });

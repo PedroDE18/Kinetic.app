@@ -5,7 +5,6 @@ import {
   AppleHealthWorkoutRecord,
   CategorySummaryInfo,
   DailyAggregatedMetrics,
-  HealthCategoryKey,
   ImportFilterOptions,
   ImportPreviewStats,
   NormalizedHealthImportData,
@@ -16,12 +15,10 @@ import {
   normalizeBodyFatPercentage,
   normalizeDistanceToKm,
   normalizeEnergyToKcal,
-  normalizeLengthToCm,
   normalizeMassToKg,
   normalizeWaterToMl,
   parseAppleHealthDate,
 } from './normalization';
-import { StreamingAppleHealthXmlParser } from './streamingXmlParser';
 
 /**
  * State accumulator for streaming Apple Health records.

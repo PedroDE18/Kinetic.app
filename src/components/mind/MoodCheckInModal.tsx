@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, Sparkles, CheckCircle2, Compass, Heart } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { useFitness } from '../../context/FitnessContext';
-import { AffectiveWeatherSelector, HOW_WE_FEEL_QUADRANTS } from './AffectiveWeatherSelector';
+import { AffectiveWeatherSelector, AFFECTIVE_QUADRANTS } from './AffectiveWeatherSelector';
 import { AffectiveWeather, AffectiveTag } from '../../types';
 import { getLocalDateString } from '../../utils/engine';
 
@@ -21,7 +21,7 @@ export function MoodCheckInModal({ onClose }: MoodCheckInModalProps) {
   const [stoicNote, setStoicNote] = useState('');
   const [isSaved, setIsSaved] = useState(false);
 
-  const activeQuadrant = HOW_WE_FEEL_QUADRANTS.find((q) => q.id === weather);
+  const activeQuadrant = AFFECTIVE_QUADRANTS.find((q) => q.id === weather);
 
   const handleToggleTag = (tag: AffectiveTag) => {
     setTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
@@ -101,7 +101,7 @@ export function MoodCheckInModal({ onClose }: MoodCheckInModalProps) {
                 selectedTags={tags}
                 onSelectWeather={(w) => {
                   setWeather(w);
-                  const quad = HOW_WE_FEEL_QUADRANTS.find((q) => q.id === w);
+                  const quad = AFFECTIVE_QUADRANTS.find((q) => q.id === w);
                   if (quad && quad.emotions.length > 0) {
                     setEmotion(quad.emotions[0].id);
                   }

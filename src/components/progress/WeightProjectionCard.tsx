@@ -3,14 +3,12 @@ import {
   TrendingUp,
   TrendingDown,
   Target,
-  Calendar,
   CheckCircle2,
   Clock,
   Sparkles,
   Edit2,
   Check,
   X,
-  Flame,
 } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import {
@@ -21,9 +19,20 @@ import {
   convertLbToKg,
   formatDisplayDate,
 } from '../../utils/engine';
+import { parseNumericInput, numericInputError } from '../../utils/parseNutrition';
 import { WeightProjectionConeChart } from './WeightProjectionConeChart';
 
-export function WeightProjectionCard() {
+interface WeightProjectionCardProps {
+  estimatedTdee?: number;
+  avgDailyIntake?: number;
+  loggedDaysCount?: number;
+}
+
+export function WeightProjectionCard({
+  estimatedTdee: estimatedTdeeProp,
+  avgDailyIntake: avgDailyIntakeProp,
+  loggedDaysCount: loggedDaysCountProp,
+}: WeightProjectionCardProps = {}) {
   const { state, updateProfile } = useFitness();
   const { weights, loggedFoods, profile } = state;
   const isImperial = profile.unitSystem === 'imperial';
@@ -40,13 +49,27 @@ export function WeightProjectionCard() {
         )
       : ''
   );
+  const [targetError, setTargetError] = useState<string | null>(null);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
 
-  // Compute adaptive TDEE & current trend weight
-  const adaptiveTdee = useMemo(
-    () => calculateAdaptiveTDEE(weights, loggedFoods),
-    [weights, loggedFoods]
-  );
+  // Reuse caller's adaptive TDEE metrics if provided; otherwise compute locally
+  const computedAdaptiveTdee = useMemo(() => {
+    if (
+      estimatedTdeeProp !== undefined &&
+      avgDailyIntakeProp !== undefined &&
+      loggedDaysCountProp !== undefined
+    ) {
+      return null;
+    }
+    return calculateAdaptiveTDEE(weights, loggedFoods);
+  }, [estimatedTdeeProp, avgDailyIntakeProp, loggedDaysCountProp, weights, loggedFoods]);
+
+  const effectiveEstimatedTdee =
+    estimatedTdeeProp ?? computedAdaptiveTdee?.estimatedTdee ?? 2400;
+  const effectiveAvgDailyIntake =
+    avgDailyIntakeProp ?? computedAdaptiveTdee?.avgDailyIntake ?? 2150;
+  const effectiveLoggedDaysCount =
+    loggedDaysCountProp ?? computedAdaptiveTdee?.loggedDaysCount ?? 0;
 
   const trendPoints = useMemo(() => calculateWeightTrend(weights), [weights]);
   const currentTrendWeightKg = useMemo(() => {
@@ -58,7 +81,7 @@ export function WeightProjectionCard() {
 
   // Daily energy balance
   const targetCalories = profile.targets?.calories || 2150;
-  const dailyEnergyBalance = targetCalories - adaptiveTdee.estimatedTdee;
+  const dailyEnergyBalance = targetCalories - effectiveEstimatedTdee;
 
   // Rate of change: use profile target rate if set, otherwise derive from energy balance
   const weeklyRateKg =
@@ -66,7 +89,7 @@ export function WeightProjectionCard() {
       ? profile.targetRateKgPerWeek
       : (dailyEnergyBalance * 7) / 7700;
 
-  // Compute 12-week forward projection cone
+  // Compute 12-week forward projection cone (Target calories)
   const projection = useMemo(() => {
     return calculateWeightTrendProjection(
       currentTrendWeightKg,
@@ -78,25 +101,53 @@ export function WeightProjectionCard() {
     );
   }, [currentTrendWeightKg, profile.targetWeightKg, weeklyRateKg, dailyEnergyBalance]);
 
+  // Compute 12-week secondary trajectory based on current mean logged intake
+  const intakeProjection = useMemo(() => {
+    if (effectiveLoggedDaysCount <= 0) return undefined;
+    const intakeBalance = effectiveAvgDailyIntake - effectiveEstimatedTdee;
+    return calculateWeightTrendProjection(
+      currentTrendWeightKg,
+      profile.targetWeightKg,
+      undefined,
+      intakeBalance,
+      new Date(),
+      12
+    );
+  }, [
+    effectiveLoggedDaysCount,
+    effectiveAvgDailyIntake,
+    effectiveEstimatedTdee,
+    currentTrendWeightKg,
+    profile.targetWeightKg,
+  ]);
+
   const displayVal = (kg: number) =>
     Number((isImperial ? convertKgToLb(kg) : kg).toFixed(1));
 
   const handleSaveTargetWeight = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const parsed = parseFloat(targetInput.replace(',', '.'));
-    if (!isNaN(parsed) && parsed > 20 && parsed < 500) {
-      const targetKg = isImperial ? convertLbToKg(parsed) : parsed;
-      updateProfile({ targetWeightKg: Number(targetKg.toFixed(1)) });
-      setIsEditingTarget(false);
-      setSaveSuccessMsg(`Target set to ${parsed} ${unit}`);
-      setTimeout(() => setSaveSuccessMsg(null), 3000);
+    const bounds = { min: isImperial ? 44 : 20, max: isImperial ? 770 : 350 };
+    const res = parseNumericInput(targetInput, bounds);
+    if (res.value === undefined) {
+      setTargetError(numericInputError(targetInput, bounds) || 'Invalid target weight.');
+      return;
     }
+    setTargetError(null);
+    const targetKg = isImperial ? convertLbToKg(res.value) : res.value;
+    updateProfile({ targetWeightKg: Number(targetKg.toFixed(1)) });
+    setIsEditingTarget(false);
+    setSaveSuccessMsg(`Target set to ${res.value} ${unit}`);
+    setTimeout(() => setSaveSuccessMsg(null), 3000);
   };
 
   const week12Point = projection.projectionPoints[11];
   const projected12WkWeight = week12Point
     ? displayVal(week12Point.medianKg)
     : displayVal(currentTrendWeightKg);
+  const intakeWeek12Point = intakeProjection?.projectionPoints[11];
+  const intakeProjected12WkWeight = intakeWeek12Point
+    ? displayVal(intakeWeek12Point.medianKg)
+    : null;
   const currentDisplayWeight = displayVal(currentTrendWeightKg);
   const net12WkDelta = Number((projected12WkWeight - currentDisplayWeight).toFixed(1));
 
@@ -112,7 +163,14 @@ export function WeightProjectionCard() {
             </h3>
           </div>
           <p className="text-[11px] text-[var(--color-text-muted)] mt-1">
-            Thermodynamic mass trajectory based on adaptive expenditure ({adaptiveTdee.estimatedTdee} kcal) and target intake ({targetCalories} kcal).
+            Target ({targetCalories} kcal): <strong className="text-[var(--color-text)]">{projected12WkWeight} {unit}</strong>
+            {intakeProjected12WkWeight !== null && (
+              <>
+                {' '}vs. Mean Logged ({effectiveAvgDailyIntake} kcal):{' '}
+                <strong className="text-[var(--color-text)]">{intakeProjected12WkWeight} {unit}</strong>
+              </>
+            )}{' '}
+            at {effectiveEstimatedTdee} kcal TDEE.
           </p>
         </div>
 
@@ -248,13 +306,22 @@ export function WeightProjectionCard() {
             </button>
             <button
               type="button"
-              onClick={() => setIsEditingTarget(false)}
+              onClick={() => {
+                setTargetError(null);
+                setIsEditingTarget(false);
+              }}
               className="p-1.5 text-[var(--color-text-subtle)] hover:text-[var(--color-text)] rounded-xl"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         </form>
+      )}
+
+      {targetError && (
+        <p className="text-[11px] font-medium text-[var(--color-danger)] text-center">
+          {targetError}
+        </p>
       )}
 
       {saveSuccessMsg && (
@@ -266,6 +333,8 @@ export function WeightProjectionCard() {
       {/* SVG Projection Cone Chart */}
       <WeightProjectionConeChart
         projection={projection}
+        secondaryProjection={intakeProjection}
+        secondaryLabel={`Mean Intake (${effectiveAvgDailyIntake} kcal)`}
         unitSystem={profile.unitSystem}
         height={210}
       />
@@ -273,7 +342,7 @@ export function WeightProjectionCard() {
       {/* Informative Guidance Footer */}
       <div className="p-3 bg-[var(--color-surface-sunken)] border border-[var(--color-border)] rounded-2xl text-[11px] text-[var(--color-text-muted)] leading-relaxed">
         <p>
-          <strong className="text-[var(--color-text)]">MacroFactor-Grade Energetics:</strong> The solid trajectory represents expected progress under your current caloric plan. The shaded confidence cone accounts for natural metabolic adaptation, fluid shifts, and real-world adherence drift.
+          <strong className="text-[var(--color-text)]">Adaptive Energetics:</strong> The solid trajectory represents expected progress under your caloric target{intakeProjection ? ', while the dashed line projects continuation of your current mean logged intake' : ''}. The shaded confidence cone accounts for metabolic adaptation, fluid shifts, and adherence drift.
         </p>
       </div>
     </div>

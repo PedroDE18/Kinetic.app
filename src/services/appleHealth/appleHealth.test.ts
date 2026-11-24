@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseAppleHealthXmlString } from './appleHealthManager';
 import { StreamingAppleHealthXmlParser } from './streamingXmlParser';
-import { AppleHealthDataAggregator, filterNormalizedData } from './appleHealthAggregator';
+import { filterNormalizedData } from './appleHealthAggregator';
 import {
   normalizeMassToKg,
   normalizeLengthToCm,

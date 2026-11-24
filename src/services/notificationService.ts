@@ -229,10 +229,3 @@ export function startNotificationScheduler(isPortuguese = false): void {
   schedulerInterval = window.setInterval(checkReminders, 45000);
   checkReminders();
 }
-
-export function stopNotificationScheduler(): void {
-  if (schedulerInterval !== null) {
-    clearInterval(schedulerInterval);
-    schedulerInterval = null;
-  }
-}

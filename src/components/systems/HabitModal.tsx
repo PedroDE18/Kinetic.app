@@ -1,22 +1,13 @@
 import React, { useState } from 'react';
 import { X, Sparkles } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
-import { EunoiaHabit, LifeArea } from '../../types';
+import { EunoiaHabit, LIFE_AREAS, LifeArea } from '../../types';
 import { getLocalDateString } from '../../utils/engine';
 
 interface HabitModalProps {
   habitToEdit?: EunoiaHabit | null;
   onClose: () => void;
 }
-
-export const LIFE_AREAS: { id: LifeArea; label: string }[] = [
-  { id: 'health', label: 'Health' },
-  { id: 'mind_growth', label: 'Mind & Growth' },
-  { id: 'craft_creativity', label: 'Craft' },
-  { id: 'relationships', label: 'Relationships' },
-  { id: 'career', label: 'Career' },
-  { id: 'finances', label: 'Finances' },
-];
 
 export function HabitModal({ habitToEdit, onClose }: HabitModalProps) {
   const { addHabit, updateHabit } = useFitness();

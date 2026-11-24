@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Plus,
   Trash2,
@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Calendar,
   Flame,
-  Clock,
   Heart,
   X,
   ChefHat,
@@ -19,6 +18,8 @@ import { getLocalDateString, formatDisplayDate, getRecentDateStrings } from '../
 import { getTranslations, resolveInitialLanguage } from '../../utils/i18n';
 import { getEffectiveDailyTargets } from '../../utils/profileCalculator';
 import { RecipeBuilderModal } from './RecipeBuilderModal';
+import { MacroSummaryGrid } from './MacroSummaryGrid';
+import { FastingCard } from './FastingCard';
 
 interface FoodViewProps {
   onOpenAddModal: (mealType?: MealType, targetDate?: string) => void;
@@ -234,6 +235,9 @@ export function FoodView({ onOpenAddModal }: FoodViewProps) {
         </div>
       </section>
 
+      {/* Intermittent Fasting Tracker */}
+      <FastingCard />
+
       {/* Daily Nutrition Summary Bar */}
       <section className="k-card p-5">
         <div className="flex justify-between items-center mb-3">
@@ -432,30 +436,13 @@ export function FoodView({ onOpenAddModal }: FoodViewProps) {
             </div>
 
             {/* Nutrition for this entry */}
-            <div className="grid grid-cols-4 gap-2 text-center">
-              <div className="bg-[var(--color-surface-sunken)] rounded-xl p-2">
-                <div className="text-[10px] font-semibold text-[var(--color-accent)] uppercase">kcal</div>
-                <div className="text-sm font-semibold text-[var(--color-text)] tabular-nums">{detailItem.calories}</div>
-              </div>
-              <div className="bg-[var(--color-surface-sunken)] rounded-xl p-2">
-                <div className="text-[10px] font-semibold text-[var(--color-success)] uppercase">protein</div>
-                <div className="text-sm font-semibold text-[var(--color-text)] tabular-nums">
-                  {detailItem.protein.toFixed(1)}
-                </div>
-              </div>
-              <div className="bg-[var(--color-surface-sunken)] rounded-xl p-2">
-                <div className="text-[10px] font-semibold text-[var(--color-warning)] uppercase">carbs</div>
-                <div className="text-sm font-semibold text-[var(--color-text)] tabular-nums">
-                  {detailItem.carbs.toFixed(1)}
-                </div>
-              </div>
-              <div className="bg-[var(--color-surface-sunken)] rounded-xl p-2">
-                <div className="text-[10px] font-semibold text-[var(--color-danger)] uppercase">fat</div>
-                <div className="text-sm font-semibold text-[var(--color-text)] tabular-nums">
-                  {detailItem.fat.toFixed(1)}
-                </div>
-              </div>
-            </div>
+            <MacroSummaryGrid
+              calories={detailItem.calories}
+              protein={detailItem.protein}
+              carbs={detailItem.carbs}
+              fat={detailItem.fat}
+              variant="sunken"
+            />
 
             {detailItem.fiber ? (
               <div className="text-[11px] text-[var(--color-text-muted)]">

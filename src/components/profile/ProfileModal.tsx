@@ -2,22 +2,17 @@ import React, { useState, useMemo } from 'react';
 import {
   X,
   User,
-  Activity,
-  Award,
-  Flame,
-  Scale,
   Sparkles,
   Cloud,
   CloudOff,
   Check,
   RefreshCw,
   LogOut,
-  ShieldCheck,
   Zap,
 } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { useAuth } from '../../context/AuthContext';
-import { FitnessGoal, SexType, ActivityLevel, ExperienceLevel, UnitSystem } from '../../types';
+import { FitnessGoal, SexType, ActivityLevel } from '../../types';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { calculateRecommendedNutrition } from '../../utils/profileCalculator';
 import { saveUserFitnessState } from '../../services/firebase';
@@ -42,7 +37,6 @@ export function ProfileModal({ onClose, onOpenAuth }: ProfileModalProps) {
   const [weightKg, setWeightKg] = useState<number>(profile.weightKg || latestWeight);
   const [targetWeightKg, setTargetWeightKg] = useState<number>(profile.targetWeightKg || profile.weightKg || latestWeight);
   const [activityLevel, setActivityLevel] = useState<ActivityLevel>(profile.activityLevel || 'moderate');
-  const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>(profile.experienceLevel || 'intermediate');
   const [goal, setGoal] = useState<FitnessGoal>(profile.goal || 'fat_loss');
   const [targetRate, setTargetRate] = useState<number>(profile.targetRateKgPerWeek ?? -0.4);
 
@@ -88,7 +82,6 @@ export function ProfileModal({ onClose, onOpenAuth }: ProfileModalProps) {
       weightKg,
       targetWeightKg,
       activityLevel,
-      experienceLevel,
       goal,
       targetRateKgPerWeek: targetRate,
       onboardingCompleted: true,

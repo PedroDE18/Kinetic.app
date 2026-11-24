@@ -3,12 +3,10 @@ import {
   CardioSession,
   CompletedWorkout,
   SleepRecord,
-  WeightRecord,
 } from '../../types';
 import {
   AppleHealthRawRecord,
   AppleHealthWorkoutRecord,
-  DailyAggregatedMetrics,
 } from './types';
 
 /**

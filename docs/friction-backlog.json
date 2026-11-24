@@ -4,7 +4,7 @@
     "timestamp": "2026-11-12T15:00:00.000Z",
     "category": "progress_tracking",
     "severity": "enhancement",
-    "title": "Weight Trend 12-Week Projection Cone & Target Arrival Forecaster (MacroFactor Parity)",
+    "title": "Weight Trend 12-Week Projection Cone & Target Arrival Forecaster (Adaptive Energetics Parity)",
     "description": "Athletes setting weight goals lack forward predictive visibility. Historical EWMA charts only look backward, leaving athletes unable to see projected milestones at 4, 8, and 12 weeks, realistic metabolic adaptation attenuation, expanding confidence intervals, or precise calendar arrival dates.",
     "suggestedSolution": "Implement a deterministic 12-week forward weight projection engine based on mass balance thermodynamics (7700 kcal/kg), metabolic adaptation attenuation (1.5%/wk), expanding Brownian drift confidence envelope (p10 conservative to p90 aggressive), and an interactive SVG projection cone chart with inline target goal editing.",
     "reporter": "human_user",
@@ -50,7 +50,7 @@
     "category": "ui_contrast_layout",
     "severity": "high_friction",
     "title": "Strict Monochromatic Stoic Design",
-    "description": "Why are there new colours in the app? the whole idea was following the Stoic. app design, so there shouldnt be colour highlights. Take out the orange / red colour highlight. it should be dark black in white mode and clear white in black mode...",
+    "description": "Why are there new colours in the app? the whole idea was following the monochromatic reflection app design, so there shouldnt be colour highlights. Take out the orange / red colour highlight. it should be dark black in white mode and clear white in black mode...",
     "reporter": "human_user",
     "status": "resolved",
     "resolutionCommit": "fix(theme): eliminate terracotta/orange highlights in favor of pure monochromatic Stoic ink black in light mode and pure white in dark mode"
@@ -280,11 +280,11 @@
     "category": "stoic_reflection",
     "severity": "high_friction",
     "title": "Mood Logging Tightly Coupled to Daily Reflection Instead of Standalone Stoic Widget",
-    "description": "Mood logging is buried inside the evening reflection rather than being a fast, standalone 4-quadrant check-in inspired by HowWeFeel adapted to the Stoic emotional regulation paradigm.",
+    "description": "Mood logging is buried inside the evening reflection rather than being a fast, standalone 4-quadrant check-in adapted to the Stoic emotional regulation paradigm.",
     "suggestedSolution": "Decouple mood logging into a standalone quick-log check-in widget on TodayView.",
     "reporter": "human_user",
     "status": "resolved",
-    "resolutionCommit": "feat(mind): decouple stoic mood check-in with standalone HowWeFeel 4-quadrant modal and today card"
+    "resolutionCommit": "feat(mind): decouple stoic mood check-in with standalone 4-quadrant affective check-in modal and today card"
   },
   {
     "id": "fric-011",
@@ -323,5 +323,159 @@
     "status": "resolved",
     "resolutionCommit": "fix(cardio): render dynamic /mi vs /km pace unit suffix matching user profile unit system",
     "timestamp": "2026-11-10T20:58:06.533Z"
+  },
+  {
+    "id": "issue-1794913471255-rl7c4",
+    "timestamp": "2026-11-17T11:04:31.255Z",
+    "category": "workout_logging",
+    "severity": "minor_annoyance",
+    "title": "Hide barbell plate visualizer on machine exercises",
+    "description": "Barbell plate visualizer trigger appeared on machine and non-barbell exercises during active workout logging (also covers duplicate issue-1794913470264-s6e1s).",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "fix(train): gate barbell plate calculator button strictly to Barbell equipment exercises"
+  },
+  {
+    "id": "issue-1794913299091-r9e7n",
+    "timestamp": "2026-11-17T11:01:39.091Z",
+    "category": "workout_logging",
+    "severity": "enhancement",
+    "title": "Machine assisted exercises effective load calculation",
+    "description": "Support bodyweight-assisted machine exercises by computing effective load as bodyWeight minus assistanceWeight in workout logger, volume, and 1RM math (also covers issue-1794681632667-1p52q).",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "feat(train): add machine-assisted exercise effective load math (BW - assistance) across UI and engine"
+  },
+  {
+    "id": "issue-1794882119038-dmn5x",
+    "timestamp": "2026-11-17T02:21:59.038Z",
+    "category": "ui_contrast_layout",
+    "severity": "high_friction",
+    "title": "Remove proprietary brand references from UI and backlog",
+    "description": "Remove third-party proprietary app and product names across UI copy, metadata, comments, and bundled friction backlog while preserving open-access food databases.",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "fix(branding): cleanse proprietary brand references across src, metadata, and friction backlog"
+  },
+  {
+    "id": "issue-1794509343390-4mo47",
+    "timestamp": "2026-11-12T18:49:03.390Z",
+    "category": "progress_tracking",
+    "severity": "minor_annoyance",
+    "title": "Prevent chart hover tooltip clipping near container edges",
+    "description": "Hover tooltip popups in TrendChart and WeightProjectionConeChart clipped at left, right, and top container bounds.",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "fix(charts): replace overflow-hidden with overflow-visible and clamp edge tooltips in TrendChart and WeightProjectionConeChart"
+  },
+  {
+    "id": "issue-1794509298546-tzd9b",
+    "timestamp": "2026-11-12T18:48:18.546Z",
+    "category": "progress_tracking",
+    "severity": "minor_annoyance",
+    "title": "Prevent x-axis label overlap in cardio and trend charts",
+    "description": "Dense chart series caused adjacent x-axis date ticks to collide and overlap.",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "fix(charts): enforce minimum pixel gap via selectVisibleLabelIndices in TrendChart"
+  },
+  {
+    "id": "issue-1794353329472-1uncw",
+    "timestamp": "2026-11-10T23:28:49.472Z",
+    "category": "feature_request",
+    "severity": "minor_annoyance",
+    "title": "Move resolved recommendations out of My Recommendations to Roadmap",
+    "description": "Resolved feedback items remained visible in My Recommendations instead of moving cleanly into the Roadmap view.",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "fix(feedback): partition resolved reports out of My Recommendations into Roadmap"
+  },
+  {
+    "id": "issue-1793279752469-yi26d",
+    "timestamp": "2026-10-29T13:15:52.469Z",
+    "category": "performance_bug",
+    "severity": "blocker",
+    "title": "Fix GitHub Pages blank screen deployment",
+    "description": "GitHub Pages served uncompiled root HTML instead of the Vite production bundle in dist/.",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "fix(deploy): add GitHub Actions Pages workflow and resilient Firebase config loader"
+  },
+  {
+    "id": "issue-1793279653327-uyju5",
+    "timestamp": "2026-10-29T13:14:13.327Z",
+    "category": "feature_request",
+    "severity": "enhancement",
+    "title": "Multi-language support for French, German, Italian, and Spanish",
+    "description": "Extend i18n translations, locale formatting, and SettingsModal language selector beyond English and Portuguese.",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "feat(i18n): add fr, de, it, and es translation bundles, locale detection, and language selector"
+  },
+  {
+    "id": "issue-1793285779554-6qexw",
+    "timestamp": "2026-10-29T14:56:19.555Z",
+    "category": "feature_request",
+    "severity": "high_friction",
+    "title": "Save user data cleanly to localStorage and Firebase without mock resurrection",
+    "description": "Start fresh users with empty logs, preserve deletions without resurrecting starter defaults, and sync user state to Firebase.",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "fix(persistence): preserve empty user arrays and harden Firebase sync"
+  },
+  {
+    "id": "issue-1793279607454-g4hcr",
+    "timestamp": "2026-10-29T13:13:27.454Z",
+    "category": "ui_contrast_layout",
+    "severity": "minor_annoyance",
+    "title": "Fix stuck dark mode and preserve light theme toggle",
+    "description": "Ensure header theme toggle persists profile.theme and applies .theme-light cleanly across root surfaces.",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "fix(theme): persist theme preference and apply .theme-light tokens cleanly"
+  },
+  {
+    "id": "issue-1795440554293-zvb3u",
+    "timestamp": "2026-11-23T13:29:14.293Z",
+    "category": "feature_request",
+    "severity": "enhancement",
+    "title": "Retroactive 7-day habit logging in Systems view",
+    "description": "Allow logging or toggling forgotten habit completions up to 7 days in the past via a date selector strip and clickable heatmap cells.",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "feat(systems): add 7-day retroactive habit date strip and clickable heatmap cells"
+  },
+  {
+    "id": "issue-1795440490433-i56w8",
+    "timestamp": "2026-11-23T13:28:10.433Z",
+    "category": "progress_tracking",
+    "severity": "enhancement",
+    "title": "Exclude incomplete low-calorie food days from adaptive TDEE",
+    "description": "Prevent forgotten or partial low-calorie logging days from dragging adaptive expenditure estimates artificially downward.",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "fix(engine): exclude likely incomplete food logging days from calculateAdaptiveTDEE"
+  },
+  {
+    "id": "issue-1795101630358-qubjd",
+    "timestamp": "2026-11-19T15:20:30.358Z",
+    "category": "progress_tracking",
+    "severity": "enhancement",
+    "title": "Weekly actual ingested calories from 7-day moving average weight",
+    "description": "Estimate weekly actual calorie intake, daily deficit/surplus, and logged mismatch from 7-day moving average body weight evolution.",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "feat(progress): add calculateWeeklyInferredIntake using 7-day MA weight evolution and display weekly balance card"
+  },
+  {
+    "id": "issue-1795101514453-l4wio",
+    "timestamp": "2026-11-19T15:18:34.453Z",
+    "category": "progress_tracking",
+    "severity": "enhancement",
+    "title": "Dual-curve 12-week weight projection with mean logged intake",
+    "description": "Display projected weight trajectory at current mean logged calorie intake alongside the target calorie projection curve.",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "feat(progress): render secondary mean-logged-intake trajectory alongside target plan in 12-week projection chart"
   }
 ]

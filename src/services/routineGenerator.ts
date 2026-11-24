@@ -1,5 +1,6 @@
-import { GoogleGenAI, Type } from '@google/genai';
+import { Type } from '@google/genai';
 import { ExerciseDefinition, WorkoutTemplateExercise } from '../types';
+import { generateGeminiJson, resolveGeminiApiKey } from './geminiClient';
 
 export interface RoutineGeneratorInput {
   focus: 'hypertrophy' | 'strength' | 'conditioning';
@@ -161,26 +162,18 @@ export async function generateRoutineDraft(
   availableExercises: ExerciseDefinition[],
   apiKeyOverride?: string
 ): Promise<GeneratedRoutineDraft> {
-  const apiKey =
-    (apiKeyOverride && apiKeyOverride.trim()) ||
-    (typeof import.meta !== 'undefined' &&
-      import.meta.env &&
-      import.meta.env.VITE_GEMINI_API_KEY &&
-      import.meta.env.VITE_GEMINI_API_KEY.trim()) ||
-    '';
+  const apiKey = resolveGeminiApiKey(apiKeyOverride);
 
   // If no API key, use free offline generator immediately
   if (!apiKey || availableExercises.length === 0) {
     return generateRoutineDraftOffline(input, availableExercises);
   }
 
-  try {
-    const ai = new GoogleGenAI({ apiKey });
-    const allowedList = availableExercises
-      .map((e) => `- ID "${e.id}": ${e.name} [Muscle: ${e.muscleGroup}, Equip: ${e.equipment}]`)
-      .join('\n');
+  const allowedList = availableExercises
+    .map((e) => `- ID "${e.id}": ${e.name} [Muscle: ${e.muscleGroup}, Equip: ${e.equipment}]`)
+    .join('\n');
 
-    const promptText = `
+  const promptText = `
 Create an optimal resistance training routine draft based on the following parameters:
 - Goal: ${input.focus}
 - Days Per Week: ${input.daysPerWeek}
@@ -191,71 +184,57 @@ CRITICAL CONSTRAINT: You MUST select exercises EXCLUSIVELY from the allowed exer
 
 ALLOWED EXERCISES:
 ${allowedList}
-    `.trim();
+  `.trim();
 
-    let responseText = '';
-    for (const model of ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-pro', 'gemini-1.5-flash-latest']) {
-      try {
-        const res = await ai.models.generateContent({
-          model,
-          contents: promptText,
-          config: {
-            systemInstruction:
-              'You are an athletic strength & conditioning coach. Build a balanced workout routine for the requested goal. You MUST ONLY use the exercise IDs provided in the allowed exercises list. DO NOT invent IDs. Return a valid JSON object matching the schema.',
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                name: { type: Type.STRING, description: 'Descriptive routine title' },
-                targetSplit: { type: Type.STRING, description: 'e.g. Upper / Lower, Full Body, Push, Pull' },
-                description: { type: Type.STRING, description: 'Brief explanation of programming philosophy' },
-                exercises: {
-                  type: Type.ARRAY,
-                  description: 'List of exercise prescriptions',
-                  items: {
-                    type: Type.OBJECT,
-                    properties: {
-                      exerciseId: { type: Type.STRING, description: 'Exact ID from allowed exercises list' },
-                      defaultSets: { type: Type.NUMBER, description: 'Prescribed working sets (typically 3-5)' },
-                      defaultReps: { type: Type.NUMBER, description: 'Target repetition range (e.g. 5, 8, 10, 12)' },
-                      targetRpe: { type: Type.NUMBER, description: 'Target RPE on a scale of 6 to 10' },
-                    },
-                    required: ['exerciseId', 'defaultSets', 'defaultReps'],
-                  },
-                },
-              },
-              required: ['name', 'targetSplit', 'description', 'exercises'],
+  const parsed = await generateGeminiJson<{
+    name?: string;
+    targetSplit?: string;
+    description?: string;
+    exercises?: WorkoutTemplateExercise[];
+  }>({
+    apiKey,
+    contents: promptText,
+    systemInstruction:
+      'You are an athletic strength & conditioning coach. Build a balanced workout routine for the requested goal. You MUST ONLY use the exercise IDs provided in the allowed exercises list. DO NOT invent IDs. Return a valid JSON object matching the schema.',
+    responseSchema: {
+      type: Type.OBJECT,
+      properties: {
+        name: { type: Type.STRING, description: 'Descriptive routine title' },
+        targetSplit: { type: Type.STRING, description: 'e.g. Upper / Lower, Full Body, Push, Pull' },
+        description: { type: Type.STRING, description: 'Brief explanation of programming philosophy' },
+        exercises: {
+          type: Type.ARRAY,
+          description: 'List of exercise prescriptions',
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              exerciseId: { type: Type.STRING, description: 'Exact ID from allowed exercises list' },
+              defaultSets: { type: Type.NUMBER, description: 'Prescribed working sets (typically 3-5)' },
+              defaultReps: { type: Type.NUMBER, description: 'Target repetition range (e.g. 5, 8, 10, 12)' },
+              targetRpe: { type: Type.NUMBER, description: 'Target RPE on a scale of 6 to 10' },
             },
+            required: ['exerciseId', 'defaultSets', 'defaultReps'],
           },
-        });
-        if (res.text) {
-          responseText = res.text;
-          break;
-        }
-      } catch (err: any) {
-        if (String(err?.message || '').includes('API_KEY_INVALID')) break;
-      }
-    }
+        },
+      },
+      required: ['name', 'targetSplit', 'description', 'exercises'],
+    },
+  });
 
-    if (!responseText) {
-      throw new Error('Model returned empty response');
-    }
-
-    const parsed = JSON.parse(responseText);
-    const validatedExercises = enforceExerciseLibraryConstraints(
-      parsed.exercises || [],
-      availableExercises
-    );
-
-    return {
-      name: parsed.name || 'AI Athletic Routine',
-      targetSplit: parsed.targetSplit || 'Upper / Lower',
-      description: parsed.description || 'Custom programmed routine',
-      exercises: validatedExercises,
-      source: 'model',
-    };
-  } catch (err) {
-    // Graceful fallback to offline generator on any error
+  if (!parsed) {
     return generateRoutineDraftOffline(input, availableExercises);
   }
+
+  const validatedExercises = enforceExerciseLibraryConstraints(
+    parsed.exercises || [],
+    availableExercises
+  );
+
+  return {
+    name: parsed.name || 'AI Athletic Routine',
+    targetSplit: parsed.targetSplit || 'Upper / Lower',
+    description: parsed.description || 'Custom programmed routine',
+    exercises: validatedExercises,
+    source: 'model',
+  };
 }

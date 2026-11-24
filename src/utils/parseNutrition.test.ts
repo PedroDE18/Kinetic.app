@@ -86,3 +86,9 @@ test('unicode separators normalize sensibly', () => {
   // Arabic-Indic digits "١٢٥" -> 125
   assert.equal(parseNumericInput('١٢٥', { min: 0, max: 10000 }).value, 125);
 });
+
+test('supports Brazilian decimal weigh-in and preserves explicit zero macros', () => {
+  assert.equal(parseNumericInput('82,5', { min: 20, max: 350 }).value, 82.5);
+  assert.equal(parseNumericInput('0', { min: 0, max: 1000 }).value, 0);
+  assert.equal(parseNumericInput('0,0', { min: 0, max: 1000 }).value, 0);
+});

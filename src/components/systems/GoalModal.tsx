@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { X, Target, Check } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
-import { LifeGoal, LifeArea } from '../../types';
+import { LIFE_AREAS, LifeGoal, LifeArea } from '../../types';
 import { getLocalDateString } from '../../utils/engine';
-import { LIFE_AREAS } from './HabitModal';
 
 interface GoalModalProps {
   goalToEdit?: LifeGoal | null;

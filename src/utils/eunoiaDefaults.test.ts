@@ -5,7 +5,6 @@ import {
   defaultStarterFrictionInterventions,
   defaultStarterGoals,
   defaultStarterProjects,
-  defaultStarterTasks,
 } from './eunoiaDefaults';
 
 describe('eunoiaDefaults - System Verification', () => {

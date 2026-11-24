@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Plus, Trash2, ArrowUp, ArrowDown, Dumbbell, Check, Search, Sparkles, Cpu } from 'lucide-react';
+import { X, Plus, Trash2, ArrowUp, ArrowDown, Check, Search, Sparkles, Cpu } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { WorkoutTemplate, WorkoutTemplateExercise } from '../../types';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mockFoodLibrary, mockExercises } from './mockData';
-import { HOW_WE_FEEL_QUADRANTS } from '../components/mind/AffectiveWeatherSelector';
+import { AFFECTIVE_QUADRANTS } from '../components/mind/AffectiveWeatherSelector';
 
 test('Food Library Aliases & Search Matching', () => {
   // Test "ovos" alias matches Eggs
@@ -86,22 +86,22 @@ test('Exercise Atlas: Machine and Cable Exercises Coverage', () => {
   assert.ok(names.some((n) => n.includes('Preacher Curl Machine')), 'Contains Preacher Curl Machine');
 });
 
-test('How We Feel 4-Quadrant Emotional Weather Model', () => {
-  assert.strictEqual(HOW_WE_FEEL_QUADRANTS.length, 4, 'Must have exactly 4 quadrants');
+test('4-Quadrant Emotional Weather Model', () => {
+  assert.strictEqual(AFFECTIVE_QUADRANTS.length, 4, 'Must have exactly 4 quadrants');
 
-  const yellow = HOW_WE_FEEL_QUADRANTS.find((q) => q.id === 'radiant');
+  const yellow = AFFECTIVE_QUADRANTS.find((q) => q.id === 'radiant');
   assert.ok(yellow, 'Yellow/Radiant quadrant exists');
   assert.ok(yellow.emotions.some((e) => e.id === 'joyful' || e.id === 'energized'));
 
-  const green = HOW_WE_FEEL_QUADRANTS.find((q) => q.id === 'clear');
+  const green = AFFECTIVE_QUADRANTS.find((q) => q.id === 'clear');
   assert.ok(green, 'Green/Clear quadrant exists');
   assert.ok(green.emotions.some((e) => e.id === 'calm' || e.id === 'peaceful'));
 
-  const red = HOW_WE_FEEL_QUADRANTS.find((q) => q.id === 'turbulent');
+  const red = AFFECTIVE_QUADRANTS.find((q) => q.id === 'turbulent');
   assert.ok(red, 'Red/Turbulent quadrant exists');
   assert.ok(red.emotions.some((e) => e.id === 'anxious' || e.id === 'stressed'));
 
-  const blue = HOW_WE_FEEL_QUADRANTS.find((q) => q.id === 'overcast');
+  const blue = AFFECTIVE_QUADRANTS.find((q) => q.id === 'overcast');
   assert.ok(blue, 'Blue/Overcast quadrant exists');
   assert.ok(blue.emotions.some((e) => e.id === 'fatigued' || e.id === 'burned_out'));
 });

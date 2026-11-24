@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Sparkles, ArrowRight, Check, RotateCcw, Droplets, Scale, Activity, Utensils, X } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { parseQuickLog, QuickLogAction } from '../../services/quickLogParser';

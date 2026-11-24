@@ -282,7 +282,7 @@ export function parseGarminGpx(gpxContent: string): HealthImportResult {
 }
 
 /**
- * Parses generic CSV from Garmin Connect, Apple Health, or MyFitnessPal exports
+ * Parses generic CSV from Garmin Connect, Apple Health, or nutrition tracker exports
  */
 export function parseFitnessCsv(csvContent: string): HealthImportResult {
   const lines = csvContent.trim().split(/\r?\n/);

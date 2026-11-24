@@ -1,7 +1,8 @@
-import { GoogleGenAI, Type } from '@google/genai';
+import { Type } from '@google/genai';
 import { ParsedAiFoodItem, FoodItem } from '../types';
 import { mockFoodLibrary } from '../utils/mockData';
 import { searchFoodsOpenFoodFacts } from './barcodeService';
+import { generateGeminiJson, resolveGeminiApiKey } from './geminiClient';
 
 export interface AiEstimationResult {
   items: ParsedAiFoodItem[];
@@ -9,7 +10,7 @@ export interface AiEstimationResult {
   error?: string;
 }
 
-function normalizeSearchText(str: string): string {
+export function normalizeSearchText(str: string): string {
   return str
     .toLowerCase()
     .normalize('NFD')
@@ -774,13 +775,7 @@ export async function estimateMealWithAi(
     return { items: [], source: 'offline' };
   }
 
-  const apiKey =
-    (apiKeyOverride && apiKeyOverride.trim()) ||
-    (typeof import.meta !== 'undefined' &&
-      import.meta.env &&
-      import.meta.env.VITE_GEMINI_API_KEY &&
-      import.meta.env.VITE_GEMINI_API_KEY.trim()) ||
-    '';
+  const apiKey = resolveGeminiApiKey(apiKeyOverride);
 
   // If no API key configured, check if OpenFoodFacts can find it online for free ($0 cost)
   if (!apiKey) {
@@ -825,67 +820,41 @@ export async function estimateMealWithAi(
     };
   }
 
-  // API key present: Call Gemini Flash Free Tier (attempting 2.5-flash, 2.0-flash, 2.5-pro)
-  const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-pro', 'gemini-1.5-flash-latest'];
   let lastError: any = null;
-
-  for (const model of modelsToTry) {
-    try {
-      const ai = new GoogleGenAI({ apiKey });
-      const response = await ai.models.generateContent({
-        model,
-        contents: `Estimate the itemized food breakdown and realistic nutritional content for this meal or food description:\n"${cleanPrompt}"`,
-        config: {
-          systemInstruction:
-            'You are an athletic nutrition database estimator with native expertise in both international and Brazilian cultural foods (arroz, feijão carioca/preto, bife acebolado, picanha, mandioca, farofa, tapioca, pão de queijo, açaí, cuscuz nordestino, feijoada, etc., and Brazilian culinary portions like colheres de sopa, concha, escumadeira, gramas, fatias). Given a meal or food description in English or Brazilian Portuguese, break it down into realistic individual ingredients with serving sizes and macronutrient estimations based on TACO (Tabela Brasileira de Composição de Alimentos) and USDA standards. Be physiologically accurate (1g protein = 4 kcal, 1g carb = 4 kcal, 1g fat = 9 kcal). Do not hallucinate negative numbers or absurd values.',
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.ARRAY,
-            description: 'List of individual food components in the meal',
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                name: { type: Type.STRING, description: 'Descriptive name of the ingredient or food item' },
-                servingCount: { type: Type.NUMBER, description: 'Number of servings, typically 1 or 1.5' },
-                servingSize: { type: Type.NUMBER, description: 'Numerical portion size' },
-                servingUnit: { type: Type.STRING, description: 'Unit of measure, e.g. g, ml, slice, medium' },
-                calories: { type: Type.NUMBER, description: 'Total calories in kcal' },
-                protein: { type: Type.NUMBER, description: 'Protein in grams' },
-                carbs: { type: Type.NUMBER, description: 'Carbohydrates in grams' },
-                fat: { type: Type.NUMBER, description: 'Fat in grams' },
-              },
-              required: ['name', 'servingCount', 'servingSize', 'servingUnit', 'calories', 'protein', 'carbs', 'fat'],
-            },
-          },
+  const parsedArray = await generateGeminiJson<Partial<ParsedAiFoodItem>[]>({
+    apiKey,
+    contents: `Estimate the itemized food breakdown and realistic nutritional content for this meal or food description:\n"${cleanPrompt}"`,
+    systemInstruction:
+      'You are an athletic nutrition database estimator with native expertise in both international and Brazilian cultural foods (arroz, feijão carioca/preto, bife acebolado, picanha, mandioca, farofa, tapioca, pão de queijo, açaí, cuscuz nordestino, feijoada, etc., and Brazilian culinary portions like colheres de sopa, concha, escumadeira, gramas, fatias). Given a meal or food description in English or Brazilian Portuguese, break it down into realistic individual ingredients with serving sizes and macronutrient estimations based on TACO (Tabela Brasileira de Composição de Alimentos) and USDA standards. Be physiologically accurate (1g protein = 4 kcal, 1g carb = 4 kcal, 1g fat = 9 kcal). Do not hallucinate negative numbers or absurd values.',
+    responseSchema: {
+      type: Type.ARRAY,
+      description: 'List of individual food components in the meal',
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          name: { type: Type.STRING, description: 'Descriptive name of the ingredient or food item' },
+          servingCount: { type: Type.NUMBER, description: 'Number of servings, typically 1 or 1.5' },
+          servingSize: { type: Type.NUMBER, description: 'Numerical portion size' },
+          servingUnit: { type: Type.STRING, description: 'Unit of measure, e.g. g, ml, slice, medium' },
+          calories: { type: Type.NUMBER, description: 'Total calories in kcal' },
+          protein: { type: Type.NUMBER, description: 'Protein in grams' },
+          carbs: { type: Type.NUMBER, description: 'Carbohydrates in grams' },
+          fat: { type: Type.NUMBER, description: 'Fat in grams' },
         },
-      });
-
-      const text = response.text;
-      if (!text) {
-        throw new Error('Empty response from model');
-      }
-
-      const parsedArray = JSON.parse(text);
-      if (!Array.isArray(parsedArray) || parsedArray.length === 0) {
-        throw new Error('Model did not return a valid list of food items');
-      }
-
-      const sanitizedItems: ParsedAiFoodItem[] = parsedArray.map((raw, idx) =>
-        sanitizeAiFoodItem(raw, idx)
-      );
-
-      return {
-        items: sanitizedItems,
-        source: 'model',
-      };
-    } catch (err: any) {
+        required: ['name', 'servingCount', 'servingSize', 'servingUnit', 'calories', 'protein', 'carbs', 'fat'],
+      },
+    },
+    validate: (v): v is Partial<ParsedAiFoodItem>[] => Array.isArray(v) && v.length > 0,
+    onError: (err) => {
       lastError = err;
-      // If error is an invalid API key, no need to retry with another model
-      const msg = String(err?.message || '');
-      if (msg.includes('API_KEY_INVALID') || msg.includes('API key not valid')) {
-        break;
-      }
-    }
+    },
+  });
+
+  if (parsedArray) {
+    return {
+      items: parsedArray.map((raw, idx) => sanitizeAiFoodItem(raw, idx)),
+      source: 'model',
+    };
   }
 
   // Graceful offline fallback on any error (network offline, quota exhausted, invalid key)

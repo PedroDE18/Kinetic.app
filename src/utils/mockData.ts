@@ -7793,6 +7793,8 @@ export const mockExercises: ExerciseDefinition[] = [
     secondaryMuscles: ['Biceps', 'Core'],
     equipment: 'Machine',
     defaultRestSeconds: 90,
+    isBodyweightAssisted: true,
+    assistanceMode: 'bodyweight_minus_load',
     instructions: 'Knees or feet on counter-weight pad. Full vertical hanging stretch to chin above bar.',
   },
   {
@@ -7803,6 +7805,8 @@ export const mockExercises: ExerciseDefinition[] = [
     secondaryMuscles: ['Anterior Deltoids'],
     equipment: 'Machine',
     defaultRestSeconds: 90,
+    isBodyweightAssisted: true,
+    assistanceMode: 'bodyweight_minus_load',
     instructions: 'Counter-weight platform provides smooth assistance. Lower until upper arms are parallel to floor.',
   },
   {

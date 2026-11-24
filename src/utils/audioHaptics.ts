@@ -1,15 +1,51 @@
+let sharedAudioContext: AudioContext | null = null;
+
+function getSharedAudioContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const AudioContextClass =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioContextClass) return null;
+
+  if (!sharedAudioContext || sharedAudioContext.state === 'closed') {
+    sharedAudioContext = new AudioContextClass();
+  }
+  if (sharedAudioContext.state === 'suspended') {
+    void sharedAudioContext.resume().catch(() => {});
+  }
+  return sharedAudioContext;
+}
+
+/**
+ * Unlocks Web Audio playback inside a direct user tap/gesture (required by iOS Safari/PWA)
+ * so later timer-driven chimes inside setInterval can play reliably.
+ */
+export function unlockAudioContext(): void {
+  try {
+    const ctx = getSharedAudioContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => {});
+    }
+    const buffer = ctx.createBuffer(1, 1, 22050);
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    source.start(0);
+  } catch {
+    // Gracefully ignore audio unlock errors
+  }
+}
+
 /**
  * Synthesizes a calming, resonant Tibetan singing bowl chime (528Hz fundamental + 1056Hz overtone)
  * using the Web Audio API. 100% offline, zero audio assets, pure harmonic synthesis.
  */
 export function playRestTimerCompleteSound(): void {
   try {
-    if (typeof window === 'undefined') return;
-    const AudioContextClass =
-      window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioContextClass) return;
+    const ctx = getSharedAudioContext();
+    if (!ctx) return;
 
-    const ctx = new AudioContextClass();
     const now = ctx.currentTime;
 
     // Fundamental Tone: 528 Hz (Harmonic Love / Restoration tone)
@@ -49,12 +85,9 @@ export function playBreathworkTone(
   type: 'inhale' | 'exhale' | 'hold'
 ): void {
   try {
-    if (typeof window === 'undefined') return;
-    const AudioContextClass =
-      window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioContextClass) return;
+    const ctx = getSharedAudioContext();
+    if (!ctx) return;
 
-    const ctx = new AudioContextClass();
     const now = ctx.currentTime;
 
     const osc = ctx.createOscillator();

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { FitnessProvider, useFitness } from './context/FitnessContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Header } from './components/Header';
@@ -17,7 +17,6 @@ import { InstallPwaModal } from './components/pwa/InstallPwaModal';
 import { ProfileModal } from './components/profile/ProfileModal';
 import { AuthModal } from './components/auth/AuthModal';
 import { SleepModal } from './components/recovery/SleepModal';
-import { ReflectionModal } from './components/mind/ReflectionModal';
 import { MoodCheckInModal } from './components/mind/MoodCheckInModal';
 import { FrictionFeedbackModal } from './components/feedback/FrictionFeedbackModal';
 import { checkUrlForHealthSync } from './services/healthSync';
@@ -55,7 +54,6 @@ function AppContent() {
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showSleepModal, setShowSleepModal] = useState(false);
-  const [showReflectionModal, setShowReflectionModal] = useState(false);
   const [showMoodCheckInModal, setShowMoodCheckInModal] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [healthSyncToast, setHealthSyncToast] = useState<string | null>(null);
@@ -65,6 +63,8 @@ function AppContent() {
   const isLight = state.profile.theme === 'light';
   const hasHydratedFromCloud = useRef(false);
   const latestGarminSyncRef = useRef<GarminCloudSyncDoc | null>(null);
+  const latestStateRef = useRef(state);
+  latestStateRef.current = state;
 
   // Synchronize theme to document root and body to prevent viewport/overscroll color mismatches
   useEffect(() => {
@@ -85,22 +85,28 @@ function AppContent() {
 
   // Cloud Sync Hydration upon login
   useEffect(() => {
-    if (!currentUser?.uid || hasHydratedFromCloud.current) return;
+    if (!currentUser?.uid) {
+      hasHydratedFromCloud.current = false;
+      return;
+    }
+    if (hasHydratedFromCloud.current) return;
     let isMounted = true;
+    const uid = currentUser.uid;
 
     async function checkCloudData() {
       try {
-        const cloudState = await loadUserFitnessState(currentUser!.uid);
+        const cloudState = await loadUserFitnessState(uid);
         if (cloudState && isMounted) {
           hasHydratedFromCloud.current = true;
+          const localState = latestStateRef.current;
           const cloudWeightsCount = Array.isArray(cloudState.weights) ? cloudState.weights.length : 0;
-          const localWeightsCount = state.weights.length;
+          const localWeightsCount = localState.weights.length;
           const cloudFoodsCount = Array.isArray(cloudState.loggedFoods) ? cloudState.loggedFoods.length : 0;
-          const localFoodsCount = state.loggedFoods.length;
+          const localFoodsCount = localState.loggedFoods.length;
           const cloudCardioCount = Array.isArray(cloudState.cardioSessions) ? cloudState.cardioSessions.length : 0;
-          const localCardioCount = state.cardioSessions.length;
+          const localCardioCount = localState.cardioSessions.length;
           const cloudSleepCount = Array.isArray(cloudState.sleepRecords) ? cloudState.sleepRecords.length : 0;
-          const localSleepCount = state.sleepRecords.length;
+          const localSleepCount = localState.sleepRecords.length;
 
           // If cloud has more data or local has empty records, hydrate from cloud
           if (
@@ -128,14 +134,7 @@ function AppContent() {
     return () => {
       isMounted = false;
     };
-  }, [
-    currentUser?.uid,
-    replaceFitnessState,
-    state.weights.length,
-    state.loggedFoods.length,
-    state.cardioSessions.length,
-    state.sleepRecords.length,
-  ]);
+  }, [currentUser?.uid, replaceFitnessState, importHealthBatch]);
 
   // Debounced Auto-sync to Firebase Firestore whenever state changes
   useEffect(() => {
@@ -230,8 +229,6 @@ function AppContent() {
         onOpenSettings={() => setShowSettingsModal(true)}
         onOpenProfile={() => setShowProfileModal(true)}
         onOpenFeedback={() => setShowFeedbackModal(true)}
-        onOpenHealthSync={() => setShowHealthSyncModal(true)}
-        onOpenInstallPwa={() => setShowInstallPwaModal(true)}
       />
 
       {/* Health Sync Auto Toast */}
@@ -243,7 +240,7 @@ function AppContent() {
       )}
 
       {/* Main Viewport Container */}
-      <main className="flex-1 pb-32 px-4 pt-3.5 max-w-md mx-auto w-full overflow-x-hidden">
+      <main className="flex-1 pb-32 px-4 pt-3.5 max-w-md mx-auto w-full overflow-x-clip">
         {activeTab === 'progress' && (
           <ProgressView
             onOpenWeeklyReview={() => setShowWeeklyReviewModal(true)}
@@ -259,10 +256,8 @@ function AppContent() {
             onOpenFoodModal={() => handleOpenAddFood('breakfast')}
             onOpenWeighInModal={() => setShowWeighInModal(true)}
             onOpenWeeklyReview={() => setShowWeeklyReviewModal(true)}
-            onOpenProfile={() => setShowProfileModal(true)}
             onNavigateTab={(tab) => setActiveTab(tab)}
             onOpenSleepModal={() => setShowSleepModal(true)}
-            onOpenReflectionModal={() => setShowReflectionModal(true)}
             onOpenMoodCheckIn={() => setShowMoodCheckInModal(true)}
           />
         )}
@@ -270,8 +265,6 @@ function AppContent() {
         {activeTab === 'body' && (
           <BodyView
             onOpenAddFoodModal={(mealType, targetDate) => handleOpenAddFood(mealType, targetDate)}
-            onOpenWeighInModal={() => setShowWeighInModal(true)}
-            onOpenWeeklyReview={() => setShowWeeklyReviewModal(true)}
           />
         )}
 
@@ -380,10 +373,6 @@ function AppContent() {
 
       {showSleepModal && (
         <SleepModal onClose={() => setShowSleepModal(false)} />
-      )}
-
-      {showReflectionModal && (
-        <ReflectionModal initialType="morning" onClose={() => setShowReflectionModal(false)} />
       )}
 
       {showMoodCheckInModal && (

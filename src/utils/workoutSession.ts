@@ -262,11 +262,6 @@ export function sanitizeLoadedActiveWorkout(
   return { session, changed };
 }
 
-/** Snapshot of the data a finished workout summarizes, for pure reuse/tests. */
-export function hasMeaningfulContent(session: ActiveWorkoutSession): boolean {
-  return session.exercises.some((ex) => ex.sets.some((s) => s.isCompleted));
-}
-
 function toClampedNumber(value: unknown, min: number, max: number): number {
   const n = typeof value === 'number' ? value : Number(value);
   if (!isFiniteNumber(n)) return min;

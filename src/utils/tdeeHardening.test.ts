@@ -158,3 +158,36 @@ test('weekly adjustment proposal: guardrails and invalid inputs', () => {
   assert.equal(corrupt2.adjustmentDelta, 0);
   assert.ok(Number.isFinite(corrupt2.proposedTarget));
 });
+
+test('partial/forgotten low-calorie food days are excluded from dragging down adaptive TDEE', () => {
+  const nowMs = Date.now();
+  const weights = steadyScale(nowMs, 14, 80.0, 0); // weight completely steady
+  const foods: LoggedFood[] = [];
+  for (let i = 0; i < 14; i++) {
+    // Days 3 and 9 are forgotten partial logs (only 350 kcal and 1100 kcal vs 2600 typical)
+    if (i === 3) foods.push(dayLog(i, 350));
+    else if (i === 9) foods.push(dayLog(i, 1100));
+    else foods.push(dayLog(i, 2600));
+  }
+
+  const result = calculateAdaptiveTDEE(weights, foods, 21);
+  assert.equal(result.excludedPartialDaysCount, 2);
+  assert.equal(result.loggedDaysCount, 12);
+  assert.equal(result.avgDailyIntake, 2600);
+  assert.ok(
+    result.estimatedTdee >= 2500,
+    `Partial days must not drag steady-weight TDEE down, got ${result.estimatedTdee}`
+  );
+});
+
+test('all-partial food days (< 1000 kcal) anchor TDEE at baseline with zero complete days', () => {
+  const nowMs = Date.now();
+  const weights = steadyScale(nowMs, 10, 80.0, 0);
+  const foods: LoggedFood[] = [dayLog(0, 450), dayLog(2, 700), dayLog(5, 600)];
+
+  const result = calculateAdaptiveTDEE(weights, foods, 21);
+  assert.equal(result.loggedDaysCount, 0);
+  assert.equal(result.excludedPartialDaysCount, 3);
+  assert.equal(result.estimatedTdee, 2400);
+  assert.equal(result.isConfident, false);
+});

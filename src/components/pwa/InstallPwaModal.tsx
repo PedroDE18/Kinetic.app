@@ -1,5 +1,4 @@
-import React from 'react';
-import { X, Share, PlusSquare, Smartphone, CheckCircle, Sparkles } from 'lucide-react';
+import { X, Share, PlusSquare, Smartphone, Sparkles } from 'lucide-react';
 
 interface InstallPwaModalProps {
   isOpen: boolean;

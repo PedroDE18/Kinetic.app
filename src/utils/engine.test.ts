@@ -14,6 +14,8 @@ import {
   calculateCardioStats,
   calculateConsecutiveStreak,
   calculateWeightTrendProjection,
+  calculateEffectiveLoadKg,
+  calculateWeeklyInferredIntake,
 } from './engine';
 import { WeightRecord, LoggedFood, CompletedWorkout, CardioSession } from '../types';
 
@@ -176,6 +178,12 @@ test('routine volume history groups volume correctly by routine', () => {
 test('formatPace and calculateCardioStats compute records accurately', () => {
   assert.equal(formatPace(30, 5), '6:00');
   assert.equal(formatPace(25, 5), '5:00');
+  assert.equal(formatPace(29.995, 5), '6:00');
+  assert.equal(formatPace(359.7, 'metric'), '6:00 /km');
+  assert.equal(formatPace(223.5, 'imperial'), '6:00 /mi');
+  assert.equal(formatPace(26.5, 5), '5:18');
+  assert.equal(formatPace(0, 5), '--:--');
+  assert.equal(formatPace(NaN, 'metric'), '--:--');
   assert.equal(formatSpeed(30, 'metric'), '30.0 km/h');
   assert.equal(formatSpeed(30, 'imperial'), '18.6 mph');
 
@@ -320,4 +328,87 @@ test('calculateWeightTrendProjection models 12-week forward trajectory and goal 
   const safeProj = calculateWeightTrendProjection(NaN, -500, -999, 1000000);
   assert.ok(safeProj.currentTrendWeightKg > 0);
   assert.ok(Math.abs(safeProj.weeklyRateKg) <= 1.5, 'Weekly rate must clamp to biological bounds');
+});
+
+test('calculateEffectiveLoadKg computes BW minus assistance with boundary clamping', () => {
+  assert.equal(calculateEffectiveLoadKg(80, 20), 60);
+  assert.equal(calculateEffectiveLoadKg(75.5, 12.25), 63.25);
+  assert.equal(calculateEffectiveLoadKg(75, 95), 0);
+  assert.equal(calculateEffectiveLoadKg(80, -15), 80);
+  assert.equal(calculateEffectiveLoadKg(undefined, 20), 0);
+  assert.equal(calculateEffectiveLoadKg(0, 20), 0);
+  assert.equal(calculateEffectiveLoadKg(NaN, 20), 0);
+});
+
+test('calculateWorkoutVolume applies effective load for machine-assisted exercises', () => {
+  const exercises = [
+    {
+      exerciseId: 'ex-mach-11',
+      sets: [
+        { actualWeightKg: 25, actualReps: 10, isCompleted: true, setType: 'normal' as const }, // (80 - 25) * 10 = 550
+        { actualWeightKg: 40, actualReps: 8, isCompleted: true, setType: 'warmup' as const },  // excluded by default
+      ],
+    },
+    {
+      exerciseId: 'ex-bb-01',
+      sets: [
+        { actualWeightKg: 100, actualReps: 5, isCompleted: true, setType: 'normal' as const }, // 500
+      ],
+    },
+  ];
+
+  const volume = calculateWorkoutVolume(exercises, false, {
+    userBodyWeightKg: 80,
+    exercisesById: {
+      'ex-mach-11': { isBodyweightAssisted: true, assistanceMode: 'bodyweight_minus_load' },
+      'ex-bb-01': { isBodyweightAssisted: false },
+    },
+  });
+  assert.equal(volume, 1050);
+
+  const inlineAssisted = calculateWorkoutVolume(
+    [{ isBodyweightAssisted: true, sets: [{ actualWeightKg: 90, actualReps: 8, isCompleted: true }] }],
+    false,
+    { userBodyWeightKg: 75 }
+  );
+  assert.equal(inlineAssisted, 0);
+});
+
+test('calculateWeeklyInferredIntake derives weekly intake, balance, and mismatch from 7d MA weight', () => {
+  const weights: WeightRecord[] = [];
+  const foods: LoggedFood[] = [];
+  // Week 1: Oct 1..7 at 80.0 kg
+  // Week 2: Oct 8..14 at 79.5 kg (-0.5 kg/wk => -550 kcal/day deficit => 2400 - 550 = 1850 kcal inferred)
+  for (let d = 1; d <= 14; d++) {
+    const date = `2026-10-${String(d).padStart(2, '0')}`;
+    weights.push({ date, weightKg: d <= 7 ? 80.0 : 79.5 });
+    foods.push({
+      id: `wf-${d}`,
+      foodId: 'f1',
+      mealType: 'lunch',
+      name: 'Meal',
+      servingCount: 1,
+      servingSize: 100,
+      servingUnit: 'g',
+      calories: d <= 7 ? 2400 : 1600,
+      protein: 150,
+      carbs: 180,
+      fat: 55,
+      loggedAt: `${date}T12:00:00.000Z`,
+    });
+  }
+
+  const weeks = calculateWeeklyInferredIntake(weights, foods, 2400, 4);
+  assert.equal(weeks.length, 1);
+  assert.equal(weeks[0].weekStart, '2026-10-08');
+  assert.equal(weeks[0].weekEnd, '2026-10-14');
+  assert.equal(weeks[0].smaStartKg, 80.0);
+  assert.equal(weeks[0].smaEndKg, 79.5);
+  assert.equal(weeks[0].weeklyWeightDeltaKg, -0.5);
+  assert.equal(weeks[0].dailyBalanceKcal, -550);
+  assert.equal(weeks[0].inferredDailyIntakeKcal, 1850);
+  assert.equal(weeks[0].loggedAvgKcal, 1600);
+  assert.equal(weeks[0].mismatchKcal, 250);
+
+  assert.deepEqual(calculateWeeklyInferredIntake([], [], 2400), []);
 });

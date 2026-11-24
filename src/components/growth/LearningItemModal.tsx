@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { X, BookOpen } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
-import { LearningItem, LifeArea } from '../../types';
+import { LIFE_AREAS, LearningItem, LifeArea } from '../../types';
 import { getLocalDateString } from '../../utils/engine';
-import { LIFE_AREAS } from '../systems/HabitModal';
 
 interface LearningItemModalProps {
   itemToEdit?: LearningItem | null;

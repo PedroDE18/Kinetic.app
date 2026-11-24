@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Mail, Lock, User, Eye, EyeOff, Loader2, AlertCircle, CheckCircle2, ShieldCheck, Flame } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, Loader2, AlertCircle, CheckCircle2, ShieldCheck } from 'lucide-react';
 
 interface AuthScreenProps {
   onSuccess?: () => void;
@@ -142,7 +142,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
 
           {/* Reset Success Message */}
           {resetSuccessMessage && (
-            <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs flex items-start gap-2.5 animate-in fade-in">
+            <div className="p-3 rounded-2xl bg-[var(--color-success-soft)] border border-[var(--color-border)] text-[var(--color-success)] text-xs flex items-start gap-2.5 animate-in fade-in">
               <CheckCircle2 className="w-4 h-4 text-[var(--color-success)] shrink-0 mt-0.5" />
               <span>{resetSuccessMessage}</span>
             </div>
@@ -264,7 +264,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
 
           {/* Privacy & Free Guarantee */}
           <div className="pt-3 border-t border-[var(--color-border)] flex items-center justify-center gap-2 text-[11px] text-[var(--color-text-subtle)]">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[var(--color-success)]" />
             <span>Encrypted per-user data on Firebase • Free tier</span>
           </div>
         </div>

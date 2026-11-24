@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { X, Dumbbell, Plus, Minus, Check } from 'lucide-react';
 import { calculateBarbellPlates } from '../../utils/plateCalculator';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';

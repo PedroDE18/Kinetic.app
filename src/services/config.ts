@@ -2,20 +2,48 @@
 // Prioritizes environment variables (VITE_FIREBASE_*).
 // No secrets are hardcoded in source; provide values via .env.local or build env.
 
-let fallbackConfig: Record<string, string> = {};
+let matchedConfig: { default?: Record<string, string> } | Record<string, string> | undefined;
 try {
-  // @ts-ignore
-  fallbackConfig = await import('../../firebase-applet-config.json').then((m) => m.default || m).catch(() => ({}));
+  const globConfigs = import.meta.glob<{ default?: Record<string, string> }>(
+    '../../firebase-applet-config.json',
+    { eager: true }
+  );
+  matchedConfig = globConfigs['../../firebase-applet-config.json'];
 } catch {
-  fallbackConfig = {};
+  matchedConfig = undefined;
 }
 
+let nodeConfig: Record<string, string> = {};
+if (!matchedConfig && typeof window === 'undefined') {
+  try {
+    const fsMod = 'node:fs';
+    const pathMod = 'node:path';
+    const { existsSync, readFileSync } = await import(/* @vite-ignore */ fsMod);
+    const { resolve } = await import(/* @vite-ignore */ pathMod);
+    const proc = (globalThis as { process?: { cwd?: () => string } }).process;
+    const cwd = proc?.cwd?.();
+    if (cwd) {
+      const configPath = resolve(cwd, 'firebase-applet-config.json');
+      if (existsSync(configPath)) {
+        nodeConfig = JSON.parse(readFileSync(configPath, 'utf-8')) as Record<string, string>;
+      }
+    }
+  } catch {
+    nodeConfig = {};
+  }
+}
+
+const fallbackConfig: Record<string, string> =
+  (matchedConfig && (matchedConfig.default || (matchedConfig as Record<string, string>))) ||
+  nodeConfig;
+const env = (import.meta.env || {}) as Record<string, string | undefined>;
+
 export const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || fallbackConfig.apiKey || '',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || fallbackConfig.projectId || '',
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || fallbackConfig.appId || '',
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || fallbackConfig.authDomain || '',
-  firestoreDatabaseId: import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || fallbackConfig.firestoreDatabaseId || '',
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || fallbackConfig.storageBucket || '',
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || fallbackConfig.messagingSenderId || '',
+  apiKey: env.VITE_FIREBASE_API_KEY || fallbackConfig.apiKey || '',
+  projectId: env.VITE_FIREBASE_PROJECT_ID || fallbackConfig.projectId || '',
+  appId: env.VITE_FIREBASE_APP_ID || fallbackConfig.appId || '',
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || fallbackConfig.authDomain || '',
+  firestoreDatabaseId: env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || fallbackConfig.firestoreDatabaseId || '',
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || fallbackConfig.storageBucket || '',
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || fallbackConfig.messagingSenderId || '',
 };

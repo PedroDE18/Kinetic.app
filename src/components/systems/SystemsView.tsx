@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Layers,
   Repeat,
@@ -9,17 +9,15 @@ import {
   Sparkles,
   CheckCircle2,
   Check,
-  Clock,
-  Zap,
 } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
-import { EunoiaHabit, FrictionIntervention, LifeTask, LifeArea, FrictionCategory, LifeGoal, LifeProject } from '../../types';
-import { HabitModal, LIFE_AREAS } from './HabitModal';
+import { EunoiaHabit, FrictionIntervention, LifeTask, LIFE_AREAS, LifeArea, FrictionCategory, LifeGoal, LifeProject } from '../../types';
+import { HabitModal } from './HabitModal';
 import { FrictionEngineModal } from './FrictionEngineModal';
 import { TaskModal } from './TaskModal';
 import { GoalModal } from './GoalModal';
 import { ProjectModal } from './ProjectModal';
-import { getLocalDateString, calculateConsecutiveStreak } from '../../utils/engine';
+import { getLocalDateString, calculateConsecutiveStreak, formatDisplayDate } from '../../utils/engine';
 import { getTranslations, resolveInitialLanguage } from '../../utils/i18n';
 
 type SystemsSubTab = 'habits' | 'friction' | 'organization';
@@ -39,6 +37,7 @@ export function SystemsView() {
 
   const { habits, frictionInterventions, tasks, projects, goals } = state;
   const todayStr = useMemo(() => getLocalDateString(), []);
+  const [selectedHabitDate, setSelectedHabitDate] = useState<string>(todayStr);
 
   const [activeSubTab, setActiveSubTab] = useState<SystemsSubTab>('habits');
 
@@ -74,6 +73,8 @@ export function SystemsView() {
     return days;
   }, []);
 
+  const recent7Days = useMemo(() => recent28Days.slice(-7), [recent28Days]);
+
   // Habits calculations
   const filteredHabits = useMemo(() => {
     return habits.filter((h) => {
@@ -83,9 +84,9 @@ export function SystemsView() {
     });
   }, [habits, areaFilter, timeFilter]);
 
-  const completedHabitsToday = useMemo(() => {
-    return habits.filter((h) => h.completedDates.includes(todayStr)).length;
-  }, [habits, todayStr]);
+  const completedHabitsOnSelectedDate = useMemo(() => {
+    return habits.filter((h) => h.completedDates.includes(selectedHabitDate)).length;
+  }, [habits, selectedHabitDate]);
 
   // Friction calculations
   const filteredFriction = useMemo(() => {
@@ -164,7 +165,8 @@ export function SystemsView() {
                 Behavioral Cadence
               </div>
               <div className="text-base font-bold text-[var(--color-text)]">
-                {completedHabitsToday} of {habits.length} Anchored Today
+                {completedHabitsOnSelectedDate} of {habits.length}{' '}
+                {selectedHabitDate === todayStr ? 'Anchored Today' : `Anchored (${formatDisplayDate(selectedHabitDate)})`}
               </div>
             </div>
             <button
@@ -177,6 +179,36 @@ export function SystemsView() {
               <Plus className="w-3.5 h-3.5 stroke-[3]" />
               <span>Design Habit</span>
             </button>
+          </div>
+
+          {/* 7-Day Retroactive Logging Date Strip */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar" role="group" aria-label="Select habit logging date">
+            {recent7Days.map((d) => {
+              const isSelected = d === selectedHabitDate;
+              const isToday = d === todayStr;
+              const parsed = new Date(`${d}T12:00:00`);
+              const weekdayLabel = isToday
+                ? 'Today'
+                : parsed.toLocaleDateString('en-US', { weekday: 'short' });
+              const dayNum = d.slice(-2);
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setSelectedHabitDate(d)}
+                  aria-pressed={isSelected}
+                  aria-label={`Log habits for ${d}`}
+                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold shrink-0 transition-all border ${
+                    isSelected
+                      ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-transparent shadow-xs'
+                      : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  <span>{weekdayLabel}</span>
+                  {!isToday && <span className="ml-1 opacity-75">{dayNum}</span>}
+                </button>
+              );
+            })}
           </div>
 
           {/* Area & Time Filter Chips */}
@@ -232,11 +264,11 @@ export function SystemsView() {
               </div>
             ) : (
               filteredHabits.map((habit) => {
-                const isCompletedToday = habit.completedDates.includes(todayStr);
+                const isCompletedSelected = habit.completedDates.includes(selectedHabitDate);
                 const streak = calculateConsecutiveStreak(habit.completedDates);
-                const dayOfWeek = new Date().getDay();
+                const dayOfWeek = new Date(`${selectedHabitDate}T12:00:00`).getDay();
                 const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-                const isScheduledToday =
+                const isScheduledDay =
                   habit.frequency === 'daily'
                     ? true
                     : habit.frequency === 'weekdays'
@@ -251,43 +283,43 @@ export function SystemsView() {
                   <div
                     key={habit.id}
                     className={`p-4 rounded-3xl border transition-all ${
-                      isCompletedToday
+                      isCompletedSelected
                         ? 'bg-[var(--color-surface)] border-[var(--color-accent)]/40 shadow-xs'
                         : 'bg-[var(--color-surface)] border-[var(--color-border)]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <button
-                        onClick={() => toggleHabitDate(habit.id, todayStr)}
+                        onClick={() => toggleHabitDate(habit.id, selectedHabitDate)}
                         className="flex items-start gap-3 text-left flex-1"
                       >
                         <div
                           className={`mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-all ${
-                            isCompletedToday
+                            isCompletedSelected
                               ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)]'
                               : 'border-2 border-[var(--color-border)] hover:border-[var(--color-accent)]'
                           }`}
                         >
-                          {isCompletedToday && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+                          {isCompletedSelected && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
                         </div>
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
                             <span
                               className={`text-sm font-bold tracking-tight ${
-                                isCompletedToday
+                                isCompletedSelected
                                   ? 'text-[var(--color-text)] line-through opacity-70'
                                   : 'text-[var(--color-text)]'
                               }`}
                             >
                               {habit.title}
                             </span>
-                            {!isScheduledToday && (
+                            {!isScheduledDay && (
                               <span className="px-1.5 py-0.5 bg-[var(--color-surface-raised)] text-[var(--color-text-subtle)] rounded-md text-[9px] font-semibold">
                                 Off Day ({habit.frequency})
                               </span>
                             )}
                             {habit.isNonNegotiable && (
-                              <span className="px-1.5 py-0.5 bg-rose-500/10 text-rose-500 border border-rose-500/20 rounded-md text-[9px] font-bold uppercase tracking-wider">
+                              <span className="px-1.5 py-0.5 bg-[var(--color-danger-soft)] text-[var(--color-danger)] border border-[var(--color-danger)]/20 rounded-md text-[9px] font-bold uppercase tracking-wider">
                                 Non-Negotiable
                               </span>
                             )}
@@ -333,23 +365,38 @@ export function SystemsView() {
                       </div>
                     </div>
 
-                    {/* 28-Day Consistency Dot Matrix / Heatmap */}
+                    {/* 28-Day Consistency Dot Matrix / Heatmap (last 7 days retroactively toggleable) */}
                     <div className="pt-2.5 mt-2.5 border-t border-[var(--color-border)] flex items-center justify-between">
                       <div className="flex items-center gap-1">
-                        {recent28Days.map((d) => {
+                        {recent28Days.map((d, idx) => {
                           const done = habit.completedDates.includes(d);
-                          const isToday = d === todayStr;
+                          const isSelected = d === selectedHabitDate;
+                          const isEditable = idx >= recent28Days.length - 7;
+                          const baseClass = `w-2 h-2 rounded-[2px] transition-colors ${
+                            done
+                              ? 'bg-[var(--color-accent)]'
+                              : isSelected
+                              ? 'bg-transparent border border-[var(--color-accent)]'
+                              : 'bg-[var(--color-surface-raised)] border border-[var(--color-border)]'
+                          }`;
+                          if (isEditable) {
+                            return (
+                              <button
+                                key={d}
+                                type="button"
+                                onClick={() => toggleHabitDate(habit.id, d)}
+                                aria-label={`Toggle ${habit.title} for ${d}`}
+                                aria-pressed={done}
+                                title={`${d}: ${done ? 'Completed' : 'Missed'} (click to toggle)`}
+                                className={`${baseClass} cursor-pointer hover:ring-1 hover:ring-[var(--color-accent)]`}
+                              />
+                            );
+                          }
                           return (
                             <div
                               key={d}
                               title={`${d}: ${done ? 'Completed' : 'Missed'}`}
-                              className={`w-2 h-2 rounded-[2px] transition-colors ${
-                                done
-                                  ? 'bg-[var(--color-accent)]'
-                                  : isToday
-                                  ? 'bg-transparent border border-[var(--color-accent)]'
-                                  : 'bg-[var(--color-surface-raised)] border border-[var(--color-border)]'
-                              }`}
+                              className={baseClass}
                             />
                           );
                         })}
@@ -428,7 +475,7 @@ export function SystemsView() {
                           <span
                             className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${
                               isAdd
-                                ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
+                                ? 'bg-[var(--color-warning-soft)] text-[var(--color-warning)] border border-[var(--color-border)]'
                                 : 'bg-[var(--color-accent)]/15 text-[var(--color-accent)] border border-[var(--color-accent)]/30'
                             }`}
                           >

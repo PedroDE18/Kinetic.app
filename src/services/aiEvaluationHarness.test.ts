@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { estimateMealOffline, sanitizeAiFoodItem } from './aiFoodEstimation';
+import { estimateMealOffline } from './aiFoodEstimation';
 import { parseQuickLog } from './quickLogParser';
 import { generateRoutineDraftOffline } from './routineGenerator';
 import { mockExercises } from '../utils/mockData';

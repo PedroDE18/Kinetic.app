@@ -35,7 +35,6 @@ export function FrictionEngineModal({ interventionToEdit, onClose }: FrictionEng
   const [perceivedEffectiveness, setPerceivedEffectiveness] = useState<number>(
     interventionToEdit?.perceivedEffectiveness || 4
   );
-  const [outcomeNotes, setOutcomeNotes] = useState(interventionToEdit?.outcomeNotes || '');
   const [error, setError] = useState('');
 
   const handleSave = (e: React.FormEvent) => {
@@ -66,7 +65,6 @@ export function FrictionEngineModal({ interventionToEdit, onClose }: FrictionEng
         implementationSteps: steps.length > 0 ? steps : [mechanism.trim()],
         status,
         perceivedEffectiveness,
-        outcomeNotes: outcomeNotes.trim() || undefined,
       });
     } else {
       addFrictionIntervention({
@@ -81,7 +79,6 @@ export function FrictionEngineModal({ interventionToEdit, onClose }: FrictionEng
         perceivedEffectiveness,
         startDate: todayStr,
         reviewDate: reviewStr,
-        outcomeNotes: outcomeNotes.trim() || undefined,
       });
     }
 

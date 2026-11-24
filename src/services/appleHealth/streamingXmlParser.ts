@@ -3,7 +3,7 @@ import {
   AppleHealthWorkoutRecord,
   AppleHealthActivitySummaryRecord,
 } from './types';
-import { normalizeDistanceToKm, normalizeEnergyToKcal, parseAppleHealthDate } from './normalization';
+import { normalizeDistanceToKm, normalizeEnergyToKcal } from './normalization';
 
 export interface StreamingXmlParserCallbacks {
   onRecord?: (record: AppleHealthRawRecord) => void;

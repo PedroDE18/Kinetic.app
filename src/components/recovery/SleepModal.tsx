@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Moon, Sparkles, Check, Clock, BatteryCharging } from 'lucide-react';
+import { X, Moon, Check, Clock } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { SleepRecord } from '../../types';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';

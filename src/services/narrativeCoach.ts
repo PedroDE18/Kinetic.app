@@ -1,5 +1,6 @@
-import { GoogleGenAI, Type } from '@google/genai';
+import { Type } from '@google/genai';
 import { UserProfile, WeeklyReviewRecord } from '../types';
+import { generateGeminiJson, resolveGeminiApiKey } from './geminiClient';
 
 export interface NarrativeInsight {
   headline: string;
@@ -117,24 +118,15 @@ export async function generateNarrativeInsight(
   ctx: NarrativeCoachContext,
   apiKeyOverride?: string
 ): Promise<NarrativeInsight> {
-  const apiKey =
-    (apiKeyOverride && apiKeyOverride.trim()) ||
-    (typeof import.meta !== 'undefined' &&
-      import.meta.env &&
-      import.meta.env.VITE_GEMINI_API_KEY &&
-      import.meta.env.VITE_GEMINI_API_KEY.trim()) ||
-    '';
+  const apiKey = resolveGeminiApiKey(apiKeyOverride);
 
   // If no API key configured, use free offline engine immediately
   if (!apiKey) {
     return generateNarrativeInsightOffline(ctx);
   }
 
-  try {
-    const ai = new GoogleGenAI({ apiKey });
-    const { profile, review, completedWorkoutsCount, avgDailyWaterMl = 2500 } = ctx;
-
-    const promptText = `
+  const { profile, review, completedWorkoutsCount, avgDailyWaterMl = 2500 } = ctx;
+  const promptText = `
 User: ${profile.name || 'Athlete'}
 Goal: ${profile.goal} (Target rate: ${profile.targetRateKgPerWeek} kg/week)
 Current Calorie Target: ${review.currentCalorieTarget} kcal
@@ -146,54 +138,38 @@ Avg Protein Intake: ${review.avgProteinIntake} g/day
 Confidence Score: ${Math.round(review.confidenceScore * 100)}%
 Completed Workouts: ${completedWorkoutsCount} this week
 Avg Daily Hydration: ${Math.round(avgDailyWaterMl)} ml/day
-    `.trim();
+  `.trim();
 
-    let responseText = '';
-    for (const model of ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-pro', 'gemini-1.5-flash-latest']) {
-      try {
-        const res = await ai.models.generateContent({
-          model,
-          contents: promptText,
-          config: {
-            systemInstruction:
-              'You are an elite, evidence-based strength and conditioning coach and sports dietitian. Synthesize the athlete’s weekly metrics into a supportive, concise 3-sentence narrative story, a clear headline, and 1 specific actionable coaching recommendation. Explain the rationale without fluff.',
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                headline: { type: Type.STRING, description: 'Punchy 3-5 word athletic headline' },
-                story: { type: Type.STRING, description: '2-3 sentence evidence-based story summarizing the week' },
-                recommendation: { type: Type.STRING, description: '1 clear, actionable coaching recommendation' },
-              },
-              required: ['headline', 'story', 'recommendation'],
-            },
-          },
-        });
-        if (res.text) {
-          responseText = res.text;
-          break;
-        }
-      } catch (err: any) {
-        if (String(err?.message || '').includes('API_KEY_INVALID')) break;
-      }
-    }
+  const parsed = await generateGeminiJson<{
+    headline?: string;
+    story?: string;
+    recommendation?: string;
+  }>({
+    apiKey,
+    contents: promptText,
+    systemInstruction:
+      'You are an elite, evidence-based strength and conditioning coach and sports dietitian. Synthesize the athlete’s weekly metrics into a supportive, concise 3-sentence narrative story, a clear headline, and 1 specific actionable coaching recommendation. Explain the rationale without fluff.',
+    responseSchema: {
+      type: Type.OBJECT,
+      properties: {
+        headline: { type: Type.STRING, description: 'Punchy 3-5 word athletic headline' },
+        story: { type: Type.STRING, description: '2-3 sentence evidence-based story summarizing the week' },
+        recommendation: { type: Type.STRING, description: '1 clear, actionable coaching recommendation' },
+      },
+      required: ['headline', 'story', 'recommendation'],
+    },
+  });
 
-    if (!responseText) {
-      throw new Error('Empty model response');
-    }
-
-    const parsed = JSON.parse(responseText);
-    const offlineBase = generateNarrativeInsightOffline(ctx);
-
-    return {
-      headline: parsed.headline || offlineBase.headline,
-      story: parsed.story || offlineBase.story,
-      recommendation: parsed.recommendation || offlineBase.recommendation,
-      confidenceBreakdown: offlineBase.confidenceBreakdown,
-      source: 'model',
-    };
-  } catch (err) {
-    // Graceful offline fallback
+  if (!parsed) {
     return generateNarrativeInsightOffline(ctx);
   }
+
+  const offlineBase = generateNarrativeInsightOffline(ctx);
+  return {
+    headline: parsed.headline || offlineBase.headline,
+    story: parsed.story || offlineBase.story,
+    recommendation: parsed.recommendation || offlineBase.recommendation,
+    confidenceBreakdown: offlineBase.confidenceBreakdown,
+    source: 'model',
+  };
 }

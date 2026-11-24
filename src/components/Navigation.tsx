@@ -66,7 +66,7 @@ export function Navigation({
           label={t.nav.body}
           icon={<Activity className="w-4 h-4" />}
           badge={hasActiveWorkout ? '•' : undefined}
-          badgeColor="bg-emerald-500 text-white"
+          badgeColor="bg-[var(--color-accent)] text-[var(--color-on-accent)]"
         />
 
         {/* 5. Progress (Rightmost tab) */}

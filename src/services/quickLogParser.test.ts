@@ -58,3 +58,24 @@ test('parseQuickLog handles empty and blank input gracefully without crashing', 
   const res = parseQuickLog('   ');
   assert.equal(res.actions.length, 0);
 });
+
+test('parseQuickLog parses PT-BR cardio 6km em 32 min without truncating km or leaking food tokens', () => {
+  const res = parseQuickLog('bebi 750 ml de agua, me pesei 81,2 kg, corri 6km em 32 min', 'metric');
+  assert.equal(res.actions.length, 3);
+
+  const water = res.actions.find((a) => a.type === 'water') as any;
+  const weight = res.actions.find((a) => a.type === 'weight') as any;
+  const cardio = res.actions.find((a) => a.type === 'cardio') as any;
+
+  assert.equal(water?.amountMl, 750);
+  assert.equal(weight?.weightKg, 81.2);
+  assert.equal(cardio?.activityType, 'running');
+  assert.equal(cardio?.distanceKm, 6);
+  assert.equal(cardio?.durationMinutes, 32);
+  assert.equal(res.actions.some((a) => a.type === 'food'), false);
+
+  const minutosRes = parseQuickLog('corri 6km em 32 minutos', 'metric');
+  assert.equal(minutosRes.actions.length, 1);
+  assert.equal((minutosRes.actions[0] as any).distanceKm, 6);
+  assert.equal((minutosRes.actions[0] as any).durationMinutes, 32);
+});

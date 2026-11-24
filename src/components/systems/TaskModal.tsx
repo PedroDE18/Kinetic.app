@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X, CheckSquare } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
-import { LifeTask, LifeArea } from '../../types';
+import { LIFE_AREAS, LifeTask, LifeArea } from '../../types';
 import { getLocalDateString } from '../../utils/engine';
 import { GoalModal } from './GoalModal';
 import { ProjectModal } from './ProjectModal';
@@ -11,15 +11,6 @@ interface TaskModalProps {
   initialArea?: LifeArea;
   onClose: () => void;
 }
-
-const LIFE_AREAS: { id: LifeArea; label: string }[] = [
-  { id: 'health', label: 'Health' },
-  { id: 'mind_growth', label: 'Mind & Growth' },
-  { id: 'craft_creativity', label: 'Craft' },
-  { id: 'relationships', label: 'Relationships' },
-  { id: 'career', label: 'Career' },
-  { id: 'finances', label: 'Finances' },
-];
 
 export function TaskModal({ taskToEdit, initialArea, onClose }: TaskModalProps) {
   const { state, addTask, updateTask } = useFitness();

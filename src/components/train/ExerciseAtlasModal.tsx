@@ -1,8 +1,8 @@
-import React, { useState, useMemo } from 'react';
-import { X, Search, Award, Dumbbell, Sparkles, TrendingUp, ChevronDown, ChevronUp } from 'lucide-react';
+import { useState } from 'react';
+import { X, Search, Award, Dumbbell, TrendingUp, ChevronDown, ChevronUp } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
-import { calculate1RM } from '../../utils/engine';
+import { calculate1RM, calculateEffectiveLoadKg } from '../../utils/engine';
 
 interface ExerciseAtlasModalProps {
   onClose: () => void;
@@ -19,7 +19,19 @@ export function ExerciseAtlasModal({ onClose }: ExerciseAtlasModalProps) {
 
   const muscles = ['all', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms'];
 
+  const latestLoggedWeightKg =
+    state.weights.length > 0
+      ? [...state.weights].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]?.weightKg
+      : undefined;
+  const userBodyWeightKg =
+    state.profile.weightKg && state.profile.weightKg > 0
+      ? state.profile.weightKg
+      : latestLoggedWeightKg && latestLoggedWeightKg > 0
+        ? latestLoggedWeightKg
+        : 0;
+
   const getProgression = (exId: string, exName: string) => {
+    const def = exercises.find((x) => x.id === exId || x.name.toLowerCase() === exName.toLowerCase());
     const points: { date: string; max1RM: number; volumeKg: number; bestSet: string }[] = [];
     const sorted = [...state.completedWorkouts].sort(
       (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
@@ -30,19 +42,27 @@ export function ExerciseAtlasModal({ onClose }: ExerciseAtlasModalProps) {
         (e) => e.exerciseId === exId || e.exerciseName.toLowerCase() === exName.toLowerCase()
       );
       if (foundEx) {
+        const isAssisted = Boolean(
+          foundEx.isBodyweightAssisted ||
+            def?.isBodyweightAssisted ||
+            def?.assistanceMode === 'bodyweight_minus_load'
+        );
         let max1RM = 0;
         let volume = 0;
         let bestWeight = 0;
         let bestReps = 0;
         for (const s of foundEx.sets) {
-          if (s.isCompleted && s.actualReps > 0 && s.actualWeightKg > 0) {
+          const effectiveWeight = isAssisted
+            ? calculateEffectiveLoadKg(userBodyWeightKg, s.actualWeightKg)
+            : s.actualWeightKg;
+          if (s.isCompleted && s.actualReps > 0 && effectiveWeight > 0) {
             if (s.setType !== 'warmup') {
-              volume += s.actualWeightKg * s.actualReps;
+              volume += effectiveWeight * s.actualReps;
             }
-            const e1rm = calculate1RM(s.actualWeightKg, s.actualReps);
+            const e1rm = calculate1RM(effectiveWeight, s.actualReps);
             if (e1rm > max1RM) {
               max1RM = e1rm;
-              bestWeight = s.actualWeightKg;
+              bestWeight = effectiveWeight;
               bestReps = s.actualReps;
             }
           }

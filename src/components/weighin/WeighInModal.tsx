@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { X, Check, Calendar } from 'lucide-react';
+import { X, Check } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { convertKgToLb, convertLbToKg, getLocalDateString } from '../../utils/engine';
+import { parseNumericInput, numericInputError } from '../../utils/parseNutrition';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 
 interface WeighInModalProps {
@@ -28,15 +29,41 @@ export function WeighInModal({ onClose }: WeighInModalProps) {
     latestRec?.bodyFatPct ? latestRec.bodyFatPct.toString() : ''
   );
   const [notesInput, setNotesInput] = useState('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    const rawVal = parseFloat(weightInput);
-    if (!rawVal || isNaN(rawVal)) return;
+    const weightBounds = { min: isImperial ? 44 : 20, max: isImperial ? 770 : 350 };
+    const weightRes = parseNumericInput(weightInput, weightBounds);
+    if (weightRes.value === undefined) {
+      setErrorMsg(`Weight: ${numericInputError(weightInput, weightBounds) || 'Invalid weight.'}`);
+      return;
+    }
 
-    const finalWeightKg = isImperial ? convertLbToKg(rawVal) : rawVal;
-    const finalWaistCm = waistInput ? parseFloat(waistInput) : undefined;
-    const finalBf = bodyFatInput ? parseFloat(bodyFatInput) : undefined;
+    let finalWaistCm: number | undefined;
+    if (waistInput.trim()) {
+      const waistBounds = { min: 30, max: 250 };
+      const waistRes = parseNumericInput(waistInput, waistBounds);
+      if (waistRes.value === undefined) {
+        setErrorMsg(`Waist: ${numericInputError(waistInput, waistBounds) || 'Invalid waist.'}`);
+        return;
+      }
+      finalWaistCm = waistRes.value;
+    }
+
+    let finalBf: number | undefined;
+    if (bodyFatInput.trim()) {
+      const bfBounds = { min: 2, max: 70 };
+      const bfRes = parseNumericInput(bodyFatInput, bfBounds);
+      if (bfRes.value === undefined) {
+        setErrorMsg(`Body fat %: ${numericInputError(bodyFatInput, bfBounds) || 'Invalid body fat %.'}`);
+        return;
+      }
+      finalBf = bfRes.value;
+    }
+
+    setErrorMsg(null);
+    const finalWeightKg = isImperial ? convertLbToKg(weightRes.value) : weightRes.value;
 
     addWeightRecord({
       date: entryDate,
@@ -92,8 +119,8 @@ export function WeighInModal({ onClose }: WeighInModalProps) {
               Scale Weight ({isImperial ? 'lb' : 'kg'}) *
             </label>
             <input
-              type="number"
-              step="0.1"
+              type="text"
+              inputMode="decimal"
               required
               value={weightInput}
               onChange={(e) => setWeightInput(e.target.value)}
@@ -107,8 +134,8 @@ export function WeighInModal({ onClose }: WeighInModalProps) {
               Waist Circumference (cm - optional)
             </label>
             <input
-              type="number"
-              step="0.5"
+              type="text"
+              inputMode="decimal"
               placeholder="e.g. 84.5"
               value={waistInput}
               onChange={(e) => setWaistInput(e.target.value)}
@@ -120,8 +147,8 @@ export function WeighInModal({ onClose }: WeighInModalProps) {
           <div>
             <label className="text-xs text-[var(--color-text-muted)] block mb-1">Body Fat % (optional)</label>
             <input
-              type="number"
-              step="0.1"
+              type="text"
+              inputMode="decimal"
               placeholder="e.g. 15.2"
               value={bodyFatInput}
               onChange={(e) => setBodyFatInput(e.target.value)}
@@ -140,6 +167,10 @@ export function WeighInModal({ onClose }: WeighInModalProps) {
               className="min-h-[44px] w-full bg-[var(--color-surface-sunken)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-xs text-[var(--color-text)] focus:outline-none focus:border-[var(--color-accent)]"
             />
           </div>
+
+          {errorMsg && (
+            <p className="text-[11px] font-medium text-[var(--color-danger)] text-center">{errorMsg}</p>
+          )}
 
           <div className="grid grid-cols-2 gap-2 pt-2">
             <button

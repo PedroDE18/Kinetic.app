@@ -1,4 +1,3 @@
-import React from 'react';
 import { X } from 'lucide-react';
 import { AuthScreen } from './AuthScreen';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';

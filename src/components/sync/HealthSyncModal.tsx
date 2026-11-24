@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { 
   X, 
   Watch, 
@@ -13,7 +13,6 @@ import {
   Moon,
   Heart,
   Flame,
-  Calendar,
   Layers,
   ShieldCheck,
   RefreshCw,
@@ -48,7 +47,6 @@ export function HealthSyncModal({ isOpen, onClose }: HealthSyncModalProps) {
   const { state, importHealthBatch } = useFitness();
   const { currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState<'upload' | 'shortcut' | 'simulate'>('upload');
-  const [isLoading, setIsLoading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   
   // Streaming progress state for Apple Health
@@ -87,12 +85,10 @@ export function HealthSyncModal({ isOpen, onClose }: HealthSyncModalProps) {
       abortControllerRef.current = null;
     }
     setStreamProgress(null);
-    setIsLoading(false);
     setErrorMsg('Import cancelled by user.');
   };
 
   const handleFileUpload = async (file: File) => {
-    setIsLoading(true);
     setErrorMsg(null);
     setSuccessMessage(null);
     setNormalizedData(null);
@@ -126,7 +122,6 @@ export function HealthSyncModal({ isOpen, onClose }: HealthSyncModalProps) {
 
         if (normalized.totalRecordsProcessed === 0) {
           setErrorMsg(`No recognized health records found in ${file.name}. Ensure it is an uncorrupted Apple Health export.zip or export.xml.`);
-          setIsLoading(false);
           return;
         }
 
@@ -143,8 +138,6 @@ export function HealthSyncModal({ isOpen, onClose }: HealthSyncModalProps) {
       } catch (err: any) {
         setStreamProgress(null);
         setErrorMsg(err.message || 'Failed to process Apple Health archive.');
-      } finally {
-        setIsLoading(false);
       }
       return;
     }
@@ -165,8 +158,6 @@ export function HealthSyncModal({ isOpen, onClose }: HealthSyncModalProps) {
       }
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to parse file. Supported formats: Apple Health (.ZIP, .XML), Garmin TCX/GPX, CSV, JSON.');
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -281,13 +272,13 @@ export function HealthSyncModal({ isOpen, onClose }: HealthSyncModalProps) {
       case 'workouts':
         return <Activity className="w-3.5 h-3.5 text-blue-400" />;
       case 'activity':
-        return <Flame className="w-3.5 h-3.5 text-amber-500" />;
+        return <Flame className="w-3.5 h-3.5 text-[var(--color-warning)]" />;
       case 'sleep':
         return <Moon className="w-3.5 h-3.5 text-indigo-400" />;
       case 'cardiovascular':
-        return <Heart className="w-3.5 h-3.5 text-rose-500" />;
+        return <Heart className="w-3.5 h-3.5 text-[var(--color-danger)]" />;
       case 'nutrition':
-        return <Sparkles className="w-3.5 h-3.5 text-emerald-500" />;
+        return <Sparkles className="w-3.5 h-3.5 text-[var(--color-success)]" />;
       default:
         return <Layers className="w-3.5 h-3.5" />;
     }
@@ -457,7 +448,7 @@ export function HealthSyncModal({ isOpen, onClose }: HealthSyncModalProps) {
                   Apple Health (.ZIP, export.xml), Garmin (.TCX, .GPX, .CSV), or JSON logs
                 </p>
                 <div className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-[var(--color-text-subtle)]">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-[var(--color-success)]" />
                   <span>100% Client-Side Ingestion • Streams multi-GB files without crash</span>
                 </div>
               </div>
@@ -619,7 +610,7 @@ export function HealthSyncModal({ isOpen, onClose }: HealthSyncModalProps) {
 
               {/* Deduplication Guarantee Banner */}
               <div className="p-2.5 rounded-2xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)] flex items-center gap-2 text-[11px] text-[var(--color-text-subtle)]">
-                <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+                <ShieldCheck className="w-4 h-4 text-[var(--color-success)] shrink-0" />
                 <span>
                   Deterministic deduplication active: existing workouts, cardio, and weights are preserved idempotently.
                 </span>

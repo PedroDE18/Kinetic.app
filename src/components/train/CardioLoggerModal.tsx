@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { X, Check, Flame, Heart, Timer, MapPin, Gauge } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { CardioActivityType, CardioSession } from '../../types';
-import { formatPace, convertKmToMiles, convertMilesToKm } from '../../utils/engine';
+import { formatPace, convertMilesToKm, getLocalDateString } from '../../utils/engine';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 
 interface CardioLoggerModalProps {
@@ -20,6 +20,10 @@ const ACTIVITIES: { type: CardioActivityType; label: string; icon: string; defau
   { type: 'elliptical', label: 'Elliptical', icon: '⚡', defaultMet: 6.5 },
 ];
 
+export function getActivityIcon(type: string): string {
+  return ACTIVITIES.find((a) => a.type === type)?.icon || '🏅';
+}
+
 export function CardioLoggerModal({ onClose }: CardioLoggerModalProps) {
   useBodyScrollLock(true);
   const { state, addCardioSession } = useFitness();
@@ -32,7 +36,7 @@ export function CardioLoggerModal({ onClose }: CardioLoggerModalProps) {
   const [avgHeartRate, setAvgHeartRate] = useState('148');
   const [caloriesInput, setCaloriesInput] = useState('');
   const [notes, setNotes] = useState('');
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(() => getLocalDateString());
 
   // Compute live duration and pace
   const totalDurationSecs = useMemo(() => {
@@ -76,7 +80,7 @@ export function CardioLoggerModal({ onClose }: CardioLoggerModalProps) {
       durationSeconds: totalDurationSecs,
       distanceKm: Number(distanceKm.toFixed(2)),
       avgPaceSecPerKm: livePaceSecPerKm,
-      avgPaceMinPerKm: formatPace(Math.round(totalDurationSecs / 60), Number(distanceKm.toFixed(2))),
+      avgPaceMinPerKm: formatPace(totalDurationSecs / 60, Number(distanceKm.toFixed(2))),
       caloriesBurned: estimatedCalories,
       avgHeartRateBpm: avgHeartRate ? parseInt(avgHeartRate, 10) : undefined,
       notes: notes.trim() || undefined,

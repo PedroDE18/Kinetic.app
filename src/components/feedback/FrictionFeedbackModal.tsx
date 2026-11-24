@@ -28,6 +28,60 @@ async function tryFetchFeedbackJson(init?: RequestInit): Promise<{ ok: boolean; 
   return { ok: false };
 }
 
+function findMatchingBacklogItem(
+  item: FrictionReport,
+  backlogItems: FrictionReport[]
+): FrictionReport | undefined {
+  const itemTitle = item.title?.trim().toLowerCase() || '';
+  const itemDescPrefix = item.description?.trim().toLowerCase().slice(0, 25) || '';
+  return backlogItems.find((b) => {
+    if (b.id === item.id) return true;
+    const bTitle = b.title?.trim().toLowerCase() || '';
+    if (bTitle && itemTitle && bTitle === itemTitle) return true;
+    const bDesc = b.description?.toLowerCase() || '';
+    const itemDesc = item.description?.toLowerCase() || '';
+    if (bDesc && itemDesc && itemDescPrefix.length > 0 && bDesc.includes(itemDescPrefix)) return true;
+    const bDescPrefix = bDesc.slice(0, 25);
+    if (bDesc && itemDesc && bDescPrefix.length > 0 && itemDesc.includes(bDescPrefix)) return true;
+    return false;
+  });
+}
+
+/**
+ * Separates unresolved device recommendations (`myRecommendations`) from resolved
+ * or backlog-tracked items (`roadmapItems`) so completed suggestions move to Roadmap.
+ */
+export function partitionFrictionReports(
+  savedReports: FrictionReport[],
+  backlogItems: FrictionReport[]
+): { myRecommendations: FrictionReport[]; roadmapItems: FrictionReport[] } {
+  const myRecommendations: FrictionReport[] = [];
+  const roadmapMap = new Map<string, FrictionReport>();
+
+  for (const item of backlogItems) {
+    roadmapMap.set(item.id, item);
+  }
+
+  for (const report of savedReports) {
+    const match = findMatchingBacklogItem(report, backlogItems);
+    const isResolved = match ? match.status === 'resolved' : report.status === 'resolved';
+    if (isResolved) {
+      if (match) {
+        roadmapMap.set(match.id, { ...match, status: 'resolved' });
+      } else if (!roadmapMap.has(report.id)) {
+        roadmapMap.set(report.id, { ...report, status: 'resolved' });
+      }
+    } else {
+      myRecommendations.push(report);
+    }
+  }
+
+  return {
+    myRecommendations,
+    roadmapItems: Array.from(roadmapMap.values()),
+  };
+}
+
 export function FrictionFeedbackModal({ onClose }: FrictionFeedbackModalProps) {
   useBodyScrollLock(true);
   const { state } = useFitness();
@@ -149,17 +203,9 @@ export function FrictionFeedbackModal({ onClose }: FrictionFeedbackModalProps) {
     loadBacklog();
   }, []);
 
-  const matchBacklogItem = (item: FrictionReport) => {
-    return backlogItems.find(
-      (b) =>
-        b.id === item.id ||
-        b.title?.trim().toLowerCase() === item.title?.trim().toLowerCase() ||
-        (b.description && item.description && (
-          b.description.toLowerCase().includes(item.description.toLowerCase().slice(0, 25)) ||
-          item.description.toLowerCase().includes(b.description.toLowerCase().slice(0, 25))
-        ))
-    );
-  };
+  const { myRecommendations, roadmapItems } = partitionFrictionReports(savedReports, backlogItems);
+  const resolvedRoadmapCount = roadmapItems.filter((b) => b.status === 'resolved').length;
+  const openRoadmapCount = roadmapItems.filter((b) => b.status !== 'resolved').length;
 
   const categories: { id: FeedbackCategory; label: string }[] = [
     { id: 'feature_request', label: 'Feature Request' },
@@ -288,7 +334,7 @@ export function FrictionFeedbackModal({ onClose }: FrictionFeedbackModalProps) {
               ) : isDiskConnected === false ? (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--color-surface-sunken)] border border-[var(--color-border)] text-[var(--color-text-muted)]">
                   <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-text)]" />
-                  <span>Cloud & Local Roadmap Active ({backlogItems.filter((b) => b.status === 'resolved').length} Resolved)</span>
+                  <span>Cloud & Local Roadmap Active ({resolvedRoadmapCount} Resolved)</span>
                 </span>
               ) : (
                 <span className="text-[10px] text-[var(--color-text-subtle)]">Checking sync status...</span>
@@ -327,7 +373,7 @@ export function FrictionFeedbackModal({ onClose }: FrictionFeedbackModalProps) {
             }`}
           >
             <List className="w-3.5 h-3.5" />
-            <span>My Recommendations ({savedReports.length})</span>
+            <span>My Recommendations ({myRecommendations.length})</span>
           </button>
           <button
             type="button"
@@ -340,7 +386,7 @@ export function FrictionFeedbackModal({ onClose }: FrictionFeedbackModalProps) {
           >
             <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-success)]" />
             <span>
-              Roadmap ({backlogItems.filter((b) => b.status === 'resolved').length} Ticked Off)
+              Roadmap ({resolvedRoadmapCount} Ticked Off)
             </span>
           </button>
         </div>
@@ -355,8 +401,8 @@ export function FrictionFeedbackModal({ onClose }: FrictionFeedbackModalProps) {
                     Engineering Squad Roadmap & Ticked-Off Work
                   </span>
                   <span className="text-[11px] text-[var(--color-text-muted)]">
-                    {backlogItems.filter((b) => b.status === 'resolved').length} resolved •{' '}
-                    {backlogItems.filter((b) => b.status === 'open').length} in progress
+                    {resolvedRoadmapCount} resolved •{' '}
+                    {openRoadmapCount} in progress
                   </span>
                 </div>
                 <button
@@ -371,7 +417,7 @@ export function FrictionFeedbackModal({ onClose }: FrictionFeedbackModalProps) {
               </div>
 
               <div className="space-y-2.5">
-                {backlogItems.map((item) => {
+                {roadmapItems.map((item) => {
                   const isResolved = item.status === 'resolved';
                   return (
                     <div
@@ -422,7 +468,7 @@ export function FrictionFeedbackModal({ onClose }: FrictionFeedbackModalProps) {
               {/* History Toolbar */}
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--color-border)]">
                 <span className="text-xs font-semibold text-[var(--color-text-muted)]">
-                  {savedReports.length} recommendations on this device
+                  {myRecommendations.length} active recommendations on this device
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -452,24 +498,34 @@ export function FrictionFeedbackModal({ onClose }: FrictionFeedbackModalProps) {
                 </div>
               )}
 
-              {savedReports.length === 0 ? (
-                <div className="py-12 text-center text-xs text-[var(--color-text-muted)] border border-dashed border-[var(--color-border)] rounded-2xl p-4">
-                  No recommendations or friction submitted yet from this device.
+              {myRecommendations.length === 0 ? (
+                <div className="py-10 text-center text-xs text-[var(--color-text-muted)] border border-dashed border-[var(--color-border)] rounded-2xl p-4 space-y-2.5">
+                  {savedReports.length > 0 ? (
+                    <>
+                      <p>All submitted recommendations are resolved — view them in Roadmap.</p>
+                      <button
+                        type="button"
+                        onClick={() => setActiveView('roadmap')}
+                        className="px-3 py-1.5 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-semibold"
+                      >
+                        View Roadmap
+                      </button>
+                    </>
+                  ) : (
+                    <p>No recommendations or friction submitted yet from this device.</p>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-2.5">
-                  {savedReports.map((item) => {
-                    const match = matchBacklogItem(item);
-                    const isResolved = match ? match.status === 'resolved' : item.status === 'resolved';
+                  {myRecommendations.map((item) => {
+                    const match = findMatchingBacklogItem(item, backlogItems);
                     const isInRoadmap = Boolean(match);
 
                     return (
                       <div
                         key={item.id}
                         className={`p-3.5 rounded-2xl border space-y-1.5 transition-all ${
-                          isResolved
-                            ? 'bg-[var(--color-surface-sunken)] border-[var(--color-success)]/30'
-                            : isInRoadmap
+                          isInRoadmap
                             ? 'bg-[var(--color-surface-sunken)] border-[var(--color-accent)]/30'
                             : 'bg-[var(--color-surface-sunken)] border-[var(--color-border)]'
                         }`}
@@ -477,12 +533,7 @@ export function FrictionFeedbackModal({ onClose }: FrictionFeedbackModalProps) {
                         <div className="flex items-start justify-between gap-2">
                           <div className="space-y-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              {isResolved ? (
-                                <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-[var(--color-success)]/15 border border-[var(--color-success)]/40 text-[var(--color-success)] font-bold shrink-0">
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-success)]" />
-                                  <span>✓ Ticked Off & Resolved</span>
-                                </span>
-                              ) : isInRoadmap ? (
+                              {isInRoadmap ? (
                                 <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-[var(--color-accent-soft)] border border-[var(--color-accent)]/40 text-[var(--color-accent)] font-bold shrink-0">
                                   <Check className="w-3 h-3 text-[var(--color-accent)] stroke-[2.5]" />
                                   <span>✓ In Squad Consideration</span>
@@ -509,13 +560,6 @@ export function FrictionFeedbackModal({ onClose }: FrictionFeedbackModalProps) {
                         {item.suggestedSolution && (
                           <div className="text-[11px] text-[var(--color-accent)] font-medium pt-1 border-t border-[var(--color-border)]">
                             Suggestion: {item.suggestedSolution}
-                          </div>
-                        )}
-
-                        {match?.resolutionCommit && (
-                          <div className="text-[10px] text-[var(--color-success)] font-medium pt-1 border-t border-[var(--color-border)] flex items-center gap-1.5">
-                            <Check className="w-3 h-3 shrink-0" />
-                            <span className="truncate">Ticked off in {match.resolutionCommit}</span>
                           </div>
                         )}
 
@@ -555,7 +599,7 @@ export function FrictionFeedbackModal({ onClose }: FrictionFeedbackModalProps) {
                       : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
                   }`}
                 >
-                  <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
+                  <Lightbulb className="w-3.5 h-3.5 text-[var(--color-accent)]" />
                   <span>Recommendation</span>
                 </button>
 
@@ -572,7 +616,7 @@ export function FrictionFeedbackModal({ onClose }: FrictionFeedbackModalProps) {
                       : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
                   }`}
                 >
-                  <AlertCircle className="w-3.5 h-3.5 text-rose-400" />
+                  <AlertCircle className="w-3.5 h-3.5 text-[var(--color-danger)]" />
                   <span>Friction / Bug</span>
                 </button>
               </div>

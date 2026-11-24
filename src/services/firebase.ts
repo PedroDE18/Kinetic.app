@@ -10,11 +10,14 @@ import {
   query,
   orderBy,
   limit,
-  getDocFromServer,
   onSnapshot,
 } from 'firebase/firestore';
 import { firebaseConfig } from './config';
+import { prepareFitnessStatePayload } from './firebasePayload';
 import type { GarminNormalizedSyncPayload } from './garminSync';
+
+export const FIRESTORE_PAYLOAD_MAX_BYTES = 750_000;
+export { prepareFitnessStatePayload };
 
 // Initialize Firebase App
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
@@ -76,22 +79,7 @@ export async function syncUserProfile(user: {
 export async function saveUserFitnessState(userId: string, state: any): Promise<boolean> {
   if (!userId) return false;
   try {
-    let payload = state;
-    let payloadJson = JSON.stringify(payload);
-
-    // Guard against Firestore 1,048,576 bytes document limit
-    if (payloadJson.length > 900_000) {
-      console.warn(`State payload is ${payloadJson.length} bytes, safely pruning history to stay under Firestore 1MB limit...`);
-      payload = {
-        ...state,
-        weights: Array.isArray(state.weights) ? state.weights.slice(-1500) : state.weights,
-        cardioSessions: Array.isArray(state.cardioSessions) ? state.cardioSessions.slice(-600) : state.cardioSessions,
-        completedWorkouts: Array.isArray(state.completedWorkouts) ? state.completedWorkouts.slice(-400) : state.completedWorkouts,
-        loggedFoods: Array.isArray(state.loggedFoods) ? state.loggedFoods.slice(-800) : state.loggedFoods,
-        dailyAggregates: Array.isArray(state.dailyAggregates) ? state.dailyAggregates.slice(-400) : state.dailyAggregates,
-      };
-      payloadJson = JSON.stringify(payload);
-    }
+    const payloadJson = prepareFitnessStatePayload(state, FIRESTORE_PAYLOAD_MAX_BYTES);
 
     const stateRef = doc(db, 'users', userId, 'fitnessData', 'state');
     await setDoc(stateRef, {
@@ -233,21 +221,5 @@ export async function fetchFeedbackIssues(): Promise<FeedbackIssue[]> {
   } catch (err) {
     console.error('Failed to fetch issues from Firestore:', err);
     return [];
-  }
-}
-
-/**
- * Test connectivity to Firestore instance
- */
-export async function testFirebaseConnection(): Promise<boolean> {
-  try {
-    await getDocFromServer(doc(db, 'feedback_issues', 'health-check-probe'));
-    return true;
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.warn('Firebase client appears offline.');
-      return false;
-    }
-    return true;
   }
 }

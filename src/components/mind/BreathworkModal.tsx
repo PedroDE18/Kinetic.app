@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { X, Play, Square, Wind } from 'lucide-react';
-import { BreathworkPatternType, BreathworkPhase } from '../../types';
+import { BreathworkPatternType } from '../../types';
 import { playBreathworkTone, triggerHapticFeedback } from '../../utils/audioHaptics';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 

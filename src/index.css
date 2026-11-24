@@ -95,7 +95,7 @@
     --safe-bottom: env(safe-area-inset-bottom, 16px);
   }
 
-  /* Light theme overrides (Stoic. Monochromatic Ink Black & Warm Paper) */
+  /* Light theme overrides (Monochromatic Ink Black & Warm Paper) */
   .theme-light {
     --color-bg: #F5F5F3;
     --color-bg-elevated: #FFFFFF;
@@ -228,49 +228,6 @@
   line-height: 1.15;
 }
 
-.stoic-capsule-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  background-color: var(--color-accent);
-  color: var(--color-on-accent);
-  font-weight: 600;
-  font-size: var(--text-xs);
-  padding: 0.625rem 1.25rem;
-  transition: transform var(--duration-fast) var(--ease-standard),
-    background-color var(--duration-base) var(--ease-standard),
-    opacity var(--duration-base) var(--ease-standard);
-}
-
-.stoic-capsule-btn:active {
-  transform: scale(0.97);
-}
-
-.stoic-pill-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  background-color: var(--color-surface-raised);
-  border: 1px solid var(--color-border);
-  color: var(--color-text);
-  font-weight: 600;
-  font-size: var(--text-xs);
-  padding: 0.5rem 1rem;
-  transition: all var(--duration-fast) var(--ease-standard);
-}
-
-.stoic-pill-btn:active {
-  transform: scale(0.97);
-}
-
-.k-divider {
-  height: 1px;
-  background-color: var(--color-border);
-  border: none;
-}
-
 .k-section-title {
   font-size: var(--text-xs);
   font-weight: 600;
@@ -292,26 +249,12 @@
   font-weight: 700;
 }
 
-.eunoia-quote {
-  font-family: var(--font-serif);
-  letter-spacing: -0.01em;
-  line-height: 1.5;
-}
-
-.k-numeric {
-  font-variant-numeric: tabular-nums;
-}
-
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
 .notch-header-padding {
   padding-top: calc(max(env(safe-area-inset-top, 0px), 16px) + 8px);
-}
-
-.nav-safe-bottom {
-  padding-bottom: max(env(safe-area-inset-bottom, 16px), 24px);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -322,132 +265,6 @@
   scrollbar-width: none;
 }
 
-/* ==========================================================
-   THEME BRIDGE FOR EXISTING TAILWIND CLASSES
-   Maps legacy zinc/teal utilities to tokens per theme.
-   ========================================================== */
-
-/* Dark (default) */
-body {
-  background-color: var(--color-bg);
-}
-
-/* Light theme overrides for legacy classes */
-.theme-light {
-  background-color: var(--color-bg) !important;
-  color: var(--color-text) !important;
-}
-
-/* Map zinc backgrounds */
-.theme-light .bg-zinc-950,
-.theme-light .bg-zinc-950\/70,
-.theme-light .bg-zinc-950\/60,
-.theme-light .bg-zinc-950\/85,
-.theme-light .bg-zinc-950\/80 {
-  background-color: var(--color-bg) !important;
-}
-
-.theme-light .bg-zinc-900,
-.theme-light .bg-zinc-900\/90,
-.theme-light .bg-zinc-900\/60,
-.theme-light .bg-zinc-900\/80 {
-  background-color: var(--color-surface) !important;
-  border-color: var(--color-border) !important;
-  box-shadow: var(--shadow-xs);
-}
-
-.theme-light .bg-zinc-800,
-.theme-light .bg-zinc-800\/80,
-.theme-light .bg-zinc-800\/60,
-.theme-light .bg-zinc-800\/50 {
-  background-color: var(--color-surface-raised) !important;
-  border-color: var(--color-border) !important;
-}
-
-/* In light mode, map light zinc text to dark, but preserve explicit white text on dark buttons */
-.theme-light .text-zinc-100 {
-  color: var(--color-text) !important;
-}
-
-.theme-light .text-zinc-200,
-.theme-light .text-zinc-300 {
-  color: var(--color-text-muted) !important;
-}
-
-.theme-light .text-zinc-400 {
-  color: var(--color-text-subtle) !important;
-}
-
-.theme-light .text-zinc-500 {
-  color: var(--color-text-subtle) !important;
-}
-
-.theme-light .border-zinc-800,
-.theme-light .border-zinc-800\/80,
-.theme-light .border-zinc-800\/60,
-.theme-light .border-zinc-700 {
-  border-color: var(--color-border) !important;
-}
-
-/* Accent remap (teal -> warm terracotta in light) */
-.theme-light .text-teal-400,
-.theme-light .text-teal-300 {
-  color: var(--color-accent) !important;
-}
-
-.theme-light .bg-teal-500\/20,
-.theme-light .bg-teal-500\/10,
-.theme-light .bg-teal-950\/40 {
-  background-color: var(--color-accent-soft) !important;
-  border-color: var(--color-accent) !important;
-}
-
-.theme-light .bg-teal-500 {
-  background-color: var(--color-accent) !important;
-}
-
-.theme-light .border-teal-500,
-.theme-light .border-teal-500\/60 {
-  border-color: var(--color-accent) !important;
-}
-
-/* Dark theme legacy class overrides */
-:not(.theme-light) {
-  background-color: var(--color-bg);
-  color: var(--color-text);
-}
-
-:not(.theme-light) .bg-zinc-950 {
-  background-color: var(--color-bg) !important;
-}
-
-:not(.theme-light) .bg-zinc-900 {
-  background-color: var(--color-surface) !important;
-  border-color: var(--color-border) !important;
-}
-
-:not(.theme-light) .bg-zinc-800 {
-  background-color: var(--color-surface-raised) !important;
-  border-color: var(--color-border) !important;
-}
-
-:not(.theme-light) .border-zinc-800 {
-  border-color: var(--color-border) !important;
-}
-
-:not(.theme-light) .text-teal-400 {
-  color: var(--color-accent) !important;
-}
-
-:not(.theme-light) .bg-teal-500 {
-  background-color: var(--color-accent) !important;
-}
-
-:not(.theme-light) .bg-teal-500\/20 {
-  background-color: var(--color-accent-soft) !important;
-}
-
-/* Cozy pastel cards remain, but borders use tokens where possible */
 /* Friendly smooth tap transitions */
 button, a {
   transition: transform var(--duration-fast) var(--ease-standard),

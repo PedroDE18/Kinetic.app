@@ -4,15 +4,6 @@ import { DailyAggregatedMetrics } from './types';
 const DB_NAME = 'eunoia_health_db';
 const DB_VERSION = 1;
 
-interface HealthDbSchema {
-  dailyMetrics: DailyAggregatedMetrics;
-  cardio: CardioSession;
-  workouts: CompletedWorkout;
-  weights: WeightRecord;
-  sleep: SleepRecord;
-  metadata: { key: string; value: any };
-}
-
 let dbInstance: IDBDatabase | null = null;
 
 /**
@@ -24,7 +15,7 @@ export async function getHealthDb(): Promise<IDBDatabase | null> {
   }
   if (dbInstance) return dbInstance;
 
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
 
     request.onupgradeneeded = (e) => {
@@ -192,44 +183,4 @@ export async function saveSleepBatch(sleep: SleepRecord[]): Promise<void> {
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
-}
-
-/**
- * Fetches storage counts and overview from IndexedDB.
- */
-export async function getHealthStorageStats(): Promise<{
-  daysRecorded: number;
-  cardioCount: number;
-  workoutsCount: number;
-  weightsCount: number;
-  sleepCount: number;
-}> {
-  const db = await getHealthDb();
-  if (!db) {
-    return { daysRecorded: 0, cardioCount: 0, workoutsCount: 0, weightsCount: 0, sleepCount: 0 };
-  }
-
-  const countStore = (storeName: string): Promise<number> => {
-    return new Promise((resolve) => {
-      try {
-        const tx = db.transaction(storeName, 'readonly');
-        const store = tx.objectStore(storeName);
-        const req = store.count();
-        req.onsuccess = () => resolve(req.result || 0);
-        req.onerror = () => resolve(0);
-      } catch {
-        resolve(0);
-      }
-    });
-  };
-
-  const [daysRecorded, cardioCount, workoutsCount, weightsCount, sleepCount] = await Promise.all([
-    countStore('dailyMetrics'),
-    countStore('cardio'),
-    countStore('workouts'),
-    countStore('weights'),
-    countStore('sleep'),
-  ]);
-
-  return { daysRecorded, cardioCount, workoutsCount, weightsCount, sleepCount };
 }

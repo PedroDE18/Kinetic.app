@@ -20,6 +20,10 @@ import {
   ReflectionEntry,
   RelationshipTouchpoint,
   LearningItem,
+  FastingConfig,
+  ActiveFastSession,
+  FastingLogRecord,
+  FastingProtocolId,
 } from '../types';
 import {
   initialProfile,
@@ -27,7 +31,6 @@ import {
   mockExercises,
   mockTemplates,
   defaultWeeklySchedule,
-  initialCardioSessions,
   generateMockHistory,
   buildInitialWeeklyReview,
 } from '../utils/mockData';
@@ -40,8 +43,22 @@ import {
   defaultStarterRelationships,
   defaultStarterLearning,
 } from '../utils/eunoiaDefaults';
-import { calculateWorkoutVolume, calculate1RM, getLocalDateString, getPreferredTheme } from '../utils/engine';
+import {
+  calculateWorkoutVolume,
+  calculate1RM,
+  calculateEffectiveLoadKg,
+  getLocalDateString,
+  getPreferredTheme,
+} from '../utils/engine';
 import { sanitizeLoadedActiveWorkout } from '../utils/workoutSession';
+import {
+  sanitizeFastingConfig,
+  sanitizeActiveFast,
+  sanitizeFastingLogs,
+  createActiveFastSession,
+  completeFastSession,
+} from '../utils/fasting';
+import { buildMlExportBundle, sanitizeStateForExport } from '../utils/mlExport';
 
 export const STORAGE_KEY = 'eunoia_os_v1';
 export const LEGACY_STORAGE_KEYS = [
@@ -58,10 +75,15 @@ export const LEGACY_STORAGE_KEYS = [
  * - Preserves any user modifications to existing items.
  * - Appends any newly introduced system default items that the user doesn't already have.
  */
-export function mergeLibraries<T extends { id: string; name: string; aliases?: string[] }>(
-  userItems: T[] | undefined,
-  defaultItems: T[]
-): T[] {
+export function mergeLibraries<
+  T extends {
+    id: string;
+    name: string;
+    aliases?: string[];
+    isBodyweightAssisted?: boolean;
+    assistanceMode?: 'bodyweight_minus_load';
+  },
+>(userItems: T[] | undefined, defaultItems: T[]): T[] {
   if (!userItems || !Array.isArray(userItems) || userItems.length === 0) {
     return [...defaultItems];
   }
@@ -70,14 +92,25 @@ export function mergeLibraries<T extends { id: string; name: string; aliases?: s
   const existingIds = new Set(userItems.map((item) => item.id));
   const existingNames = new Set(userItems.map((item) => item.name.trim().toLowerCase()));
 
-  // For existing items that match a system default, sync system aliases so corrections propagate
+  // For existing items that match a system default, sync system aliases and assisted flags so updates propagate
   const syncedUserItems = userItems.map((userItem) => {
     const sysDefault = defaultMap.get(userItem.id);
-    if (sysDefault && sysDefault.aliases && sysDefault.aliases.length > 0) {
-      return {
-        ...userItem,
-        aliases: sysDefault.aliases,
-      };
+    if (sysDefault) {
+      const hasAliases = Boolean(sysDefault.aliases && sysDefault.aliases.length > 0);
+      const hasAssisted =
+        sysDefault.isBodyweightAssisted !== undefined || sysDefault.assistanceMode !== undefined;
+      if (hasAliases || hasAssisted) {
+        return {
+          ...userItem,
+          ...(hasAliases ? { aliases: sysDefault.aliases } : {}),
+          ...(sysDefault.isBodyweightAssisted !== undefined
+            ? { isBodyweightAssisted: sysDefault.isBodyweightAssisted }
+            : {}),
+          ...(sysDefault.assistanceMode !== undefined
+            ? { assistanceMode: sysDefault.assistanceMode }
+            : {}),
+        };
+      }
     }
     return userItem;
   });
@@ -114,6 +147,11 @@ export interface FitnessState {
   reflections: ReflectionEntry[];
   relationships: RelationshipTouchpoint[];
   learningItems: LearningItem[];
+
+  // Intermittent Fasting
+  fastingConfig: FastingConfig;
+  activeFast: ActiveFastSession | null;
+  fastingLogs: FastingLogRecord[];
 }
 
 export interface FitnessContextType {
@@ -156,7 +194,7 @@ export interface FitnessContextType {
   replaceFitnessState: (newState: FitnessState) => void;
   exportAllJson: () => void;
   importAllJson: (payload: string) => { ok: boolean; error?: string };
-  exportCsv: (type: 'weights' | 'foods' | 'workouts' | 'cardio') => void;
+  exportCsv: (type: 'weights' | 'foods' | 'workouts' | 'cardio' | 'fasting') => void;
 
   // Eunoia Domain Operations
   addGoal: (goal: LifeGoal) => void;
@@ -187,12 +225,114 @@ export interface FitnessContextType {
   addLearningItem: (item: LearningItem) => void;
   updateLearningItem: (item: LearningItem) => void;
   deleteLearningItem: (id: string) => void;
+
+  // Intermittent Fasting Operations
+  updateFastingConfig: (config: Partial<FastingConfig>) => void;
+  startFast: (opts?: {
+    protocol?: FastingProtocolId;
+    fastingHours?: number;
+    eatingHours?: number;
+    startedAt?: string;
+    notes?: string;
+  }) => void;
+  updateActiveFastStart: (startedAtIso: string) => void;
+  endFast: (endedAtIso?: string, notes?: string) => FastingLogRecord | null;
+  cancelActiveFast: () => void;
+  deleteFastingLog: (id: string) => void;
 }
 
 const FitnessContext = createContext<FitnessContextType | null>(null);
 
-function loadInitialFitnessState(): FitnessState {
+type IdListKey = {
+  [K in keyof FitnessState]: FitnessState[K] extends Array<{ id: string }> ? K : never;
+}[keyof FitnessState];
+
+function makeListCrud<K extends IdListKey>(
+  key: K,
+  setState: React.Dispatch<React.SetStateAction<FitnessState>>
+) {
+  type Item = FitnessState[K][number];
+  return {
+    add: (item: Item) =>
+      setState((prev) => ({ ...prev, [key]: [item, ...(prev[key] as Item[])] })),
+    update: (item: Item) =>
+      setState((prev) => ({
+        ...prev,
+        [key]: (prev[key] as Item[]).map((x) => (x.id === item.id ? item : x)),
+      })),
+    remove: (id: string) =>
+      setState((prev) => ({
+        ...prev,
+        [key]: (prev[key] as Item[]).filter((x) => x.id !== id),
+      })),
+  };
+}
+
+/**
+ * Normalizes a partial or legacy FitnessState into a complete, non-destructively migrated state.
+ * Empty arrays (`[]`) are preserved verbatim so user-cleared domains do not resurrect starter defaults.
+ */
+export function normalizeFitnessState(partial?: Partial<FitnessState> | null): FitnessState {
   const todayStr = getLocalDateString();
+  const baseProfile: UserProfile = {
+    ...initialProfile,
+    ...(partial?.profile ?? {}),
+    theme: partial?.profile?.theme || getPreferredTheme(),
+    targets: {
+      ...initialProfile.targets,
+      ...(partial?.profile?.targets ?? {}),
+    },
+    ...(initialProfile.macroCycling || partial?.profile?.macroCycling
+      ? {
+          macroCycling: {
+            enabled: false,
+            trainingDaysOffsetCalories: 0,
+            restDaysOffsetCalories: 0,
+            ...(initialProfile.macroCycling ?? {}),
+            ...(partial?.profile?.macroCycling ?? {}),
+          },
+        }
+      : {}),
+  };
+  const fallbackWater = typeof partial?.waterMlToday === 'number' ? partial.waterMlToday : 0;
+  const hydrationLogs =
+    partial?.hydrationLogs && typeof partial.hydrationLogs === 'object'
+      ? partial.hydrationLogs
+      : { [todayStr]: fallbackWater };
+  const waterMlToday = hydrationLogs[todayStr] ?? fallbackWater;
+
+  return {
+    profile: baseProfile,
+    weights: Array.isArray(partial?.weights) ? partial.weights : [],
+    loggedFoods: Array.isArray(partial?.loggedFoods) ? partial.loggedFoods : [],
+    foodLibrary: mergeLibraries(partial?.foodLibrary, mockFoodLibrary),
+    exercises: mergeLibraries(partial?.exercises, mockExercises),
+    templates: Array.isArray(partial?.templates) ? partial.templates : mockTemplates,
+    completedWorkouts: Array.isArray(partial?.completedWorkouts) ? partial.completedWorkouts : [],
+    cardioSessions: Array.isArray(partial?.cardioSessions) ? partial.cardioSessions : [],
+    activeWorkout: sanitizeLoadedActiveWorkout(partial?.activeWorkout).session,
+    reviews: Array.isArray(partial?.reviews) ? partial.reviews : [],
+    waterMlToday,
+    hydrationLogs,
+    weeklySchedule: Array.isArray(partial?.weeklySchedule) ? partial.weeklySchedule : defaultWeeklySchedule,
+    goals: Array.isArray(partial?.goals) ? partial.goals : defaultStarterGoals,
+    projects: Array.isArray(partial?.projects) ? partial.projects : defaultStarterProjects,
+    tasks: Array.isArray(partial?.tasks) ? partial.tasks : defaultStarterTasks,
+    habits: Array.isArray(partial?.habits) ? partial.habits : defaultStarterHabits,
+    frictionInterventions: Array.isArray(partial?.frictionInterventions)
+      ? partial.frictionInterventions
+      : defaultStarterFrictionInterventions,
+    sleepRecords: Array.isArray(partial?.sleepRecords) ? partial.sleepRecords : [],
+    reflections: Array.isArray(partial?.reflections) ? partial.reflections : [],
+    relationships: Array.isArray(partial?.relationships) ? partial.relationships : defaultStarterRelationships,
+    learningItems: Array.isArray(partial?.learningItems) ? partial.learningItems : defaultStarterLearning,
+    fastingConfig: sanitizeFastingConfig(partial?.fastingConfig),
+    activeFast: sanitizeActiveFast(partial?.activeFast),
+    fastingLogs: sanitizeFastingLogs(partial?.fastingLogs),
+  };
+}
+
+function loadInitialFitnessState(): FitnessState {
   try {
     let raw: string | null = null;
     let foundKey: string | null = null;
@@ -209,35 +349,7 @@ function loadInitialFitnessState(): FitnessState {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && parsed.profile && Array.isArray(parsed.weights)) {
-        const hydration = parsed.hydrationLogs || { [todayStr]: parsed.waterMlToday || 0 };
-        const migratedState: FitnessState = {
-          ...parsed,
-          foodLibrary: mergeLibraries(parsed.foodLibrary, mockFoodLibrary),
-          exercises: mergeLibraries(parsed.exercises, mockExercises),
-          templates: Array.isArray(parsed.templates) && parsed.templates.length >= 3 ? parsed.templates : mockTemplates,
-          cardioSessions: Array.isArray(parsed.cardioSessions) ? parsed.cardioSessions : [],
-          hydrationLogs: hydration,
-          waterMlToday: hydration[todayStr] ?? (parsed.waterMlToday || 0),
-          weeklySchedule: parsed.weeklySchedule || defaultWeeklySchedule,
-          activeWorkout: sanitizeLoadedActiveWorkout(parsed.activeWorkout).session,
-
-          // Ensure Eunoia domains exist while strictly preserving any existing user records
-          goals: Array.isArray(parsed.goals) && parsed.goals.length > 0 ? parsed.goals : defaultStarterGoals,
-          projects: Array.isArray(parsed.projects) && parsed.projects.length > 0 ? parsed.projects : defaultStarterProjects,
-          tasks: Array.isArray(parsed.tasks) && parsed.tasks.length > 0 ? parsed.tasks : defaultStarterTasks,
-          habits: Array.isArray(parsed.habits) && parsed.habits.length > 0 ? parsed.habits : defaultStarterHabits,
-          frictionInterventions: Array.isArray(parsed.frictionInterventions) && parsed.frictionInterventions.length > 0
-            ? parsed.frictionInterventions
-            : defaultStarterFrictionInterventions,
-          sleepRecords: Array.isArray(parsed.sleepRecords) ? parsed.sleepRecords : [],
-          reflections: Array.isArray(parsed.reflections) ? parsed.reflections : [],
-          relationships: Array.isArray(parsed.relationships) && parsed.relationships.length > 0
-            ? parsed.relationships
-            : defaultStarterRelationships,
-          learningItems: Array.isArray(parsed.learningItems) && parsed.learningItems.length > 0
-            ? parsed.learningItems
-            : defaultStarterLearning,
-        };
+        const migratedState = normalizeFitnessState(parsed);
 
         // If data was loaded from a legacy key, migrate to the current key
         if (foundKey && foundKey !== STORAGE_KEY) {
@@ -256,32 +368,7 @@ function loadInitialFitnessState(): FitnessState {
   }
 
   // CLEAN INITIAL STATE: Real user first-run with zero artificial mock history
-  const freshState: FitnessState = {
-    profile: { ...initialProfile, theme: getPreferredTheme() },
-    weights: [],
-    loggedFoods: [],
-    foodLibrary: mockFoodLibrary,
-    exercises: mockExercises,
-    templates: mockTemplates,
-    completedWorkouts: [],
-    cardioSessions: [],
-    activeWorkout: null,
-    reviews: [],
-    waterMlToday: 0,
-    hydrationLogs: { [todayStr]: 0 },
-    weeklySchedule: defaultWeeklySchedule,
-
-    // Eunoia Starter Domains
-    goals: defaultStarterGoals,
-    projects: defaultStarterProjects,
-    tasks: defaultStarterTasks,
-    habits: defaultStarterHabits,
-    frictionInterventions: defaultStarterFrictionInterventions,
-    sleepRecords: [],
-    reflections: [],
-    relationships: defaultStarterRelationships,
-    learningItems: defaultStarterLearning,
-  };
+  const freshState = normalizeFitnessState();
 
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(freshState));
@@ -428,14 +515,48 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(id);
   }, []);
 
-  // Persist state changes to localStorage
-  useEffect(() => {
+  const persistTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isFirstMountRef = useRef(true);
+
+  const flushStorage = useCallback(() => {
+    if (persistTimeoutRef.current !== null) {
+      clearTimeout(persistTimeoutRef.current);
+      persistTimeoutRef.current = null;
+    }
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(stateRef.current));
     } catch (e) {
       console.warn('Failed caching to localStorage:', e);
     }
-  }, [state]);
+  }, []);
+
+  // Debounced persist of state changes to localStorage
+  useEffect(() => {
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
+      return;
+    }
+    if (persistTimeoutRef.current !== null) {
+      clearTimeout(persistTimeoutRef.current);
+    }
+    persistTimeoutRef.current = setTimeout(flushStorage, 250);
+  }, [state, flushStorage]);
+
+  // Flush pending localStorage writes on unload or backgrounding (e.g. mobile Safari)
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushStorage();
+      }
+    };
+    window.addEventListener('beforeunload', flushStorage);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('beforeunload', flushStorage);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      flushStorage();
+    };
+  }, [flushStorage]);
 
   const updateProfile = (updater: Partial<UserProfile> | ((prev: UserProfile) => UserProfile)) => {
     setState((prev) => {
@@ -456,26 +577,10 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const addLoggedFood = (food: LoggedFood) => {
-    setState((prev) => ({
-      ...prev,
-      loggedFoods: [food, ...prev.loggedFoods],
-    }));
-  };
-
-  const updateLoggedFood = (food: LoggedFood) => {
-    setState((prev) => ({
-      ...prev,
-      loggedFoods: prev.loggedFoods.map((f) => (f.id === food.id ? food : f)),
-    }));
-  };
-
-  const removeLoggedFood = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      loggedFoods: prev.loggedFoods.filter((f) => f.id !== id),
-    }));
-  };
+  const loggedFoodsCrud = makeListCrud('loggedFoods', setState);
+  const addLoggedFood = loggedFoodsCrud.add;
+  const updateLoggedFood = loggedFoodsCrud.update;
+  const removeLoggedFood = loggedFoodsCrud.remove;
 
   const duplicateLoggedFood = (id: string) => {
     setState((prev) => {
@@ -562,6 +667,9 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
           return {
             exerciseId: e.exerciseId,
             exerciseName: exDef?.name || 'Exercise',
+            ...(exDef?.isBodyweightAssisted || exDef?.assistanceMode === 'bodyweight_minus_load'
+              ? { isBodyweightAssisted: true }
+              : {}),
             sets: Array.from({ length: e.defaultSets }).map((_, idx) => ({
               id: `set-${Date.now()}-${e.exerciseId}-${idx}`,
               setNumber: idx + 1,
@@ -590,7 +698,21 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
     const current = state.activeWorkout;
     const startTime = new Date(current.startTime).getTime();
     const durationSeconds = Math.max(60, Math.round((Date.now() - startTime) / 1000));
-    const totalVolumeKg = calculateWorkoutVolume(current.exercises);
+    const latestLoggedWeightKg =
+      state.weights.length > 0
+        ? [...state.weights].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]?.weightKg
+        : undefined;
+    const userBodyWeightKg =
+      state.profile.weightKg && state.profile.weightKg > 0
+        ? state.profile.weightKg
+        : latestLoggedWeightKg && latestLoggedWeightKg > 0
+          ? latestLoggedWeightKg
+          : 0;
+    const exercisesById = Object.fromEntries(state.exercises.map((e) => [e.id, e]));
+    const totalVolumeKg = calculateWorkoutVolume(current.exercises, false, {
+      userBodyWeightKg,
+      exercisesById,
+    });
 
     // Track any new personal records
     const prsAchieved: string[] = [];
@@ -600,17 +722,25 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
       const exIndex = updatedExercises.findIndex((def) => def.id === ex.exerciseId);
       if (exIndex !== -1) {
         const def = updatedExercises[exIndex];
+        const isAssisted = Boolean(
+          ex.isBodyweightAssisted ||
+            def.isBodyweightAssisted ||
+            def.assistanceMode === 'bodyweight_minus_load'
+        );
         ex.sets
           .filter((s) => s.isCompleted)
           .forEach((s) => {
-            const set1RM = calculate1RM(s.actualWeightKg, s.actualReps);
+            const effectiveWeight = isAssisted
+              ? calculateEffectiveLoadKg(userBodyWeightKg, s.actualWeightKg)
+              : s.actualWeightKg;
+            const set1RM = calculate1RM(effectiveWeight, s.actualReps);
             const currentRecord1RM = def.personalRecord?.estimated1RMKg || 0;
             if (set1RM > currentRecord1RM) {
-              prsAchieved.push(`${def.name}: ${s.actualWeightKg} kg × ${s.actualReps} reps`);
+              prsAchieved.push(`${def.name}: ${effectiveWeight} kg × ${s.actualReps} reps`);
               updatedExercises[exIndex] = {
                 ...def,
                 personalRecord: {
-                  weightKg: s.actualWeightKg,
+                  weightKg: effectiveWeight,
                   reps: s.actualReps,
                   estimated1RMKg: set1RM,
                   date: new Date().toISOString().split('T')[0],
@@ -665,19 +795,9 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  const addCardioSession = (session: CardioSession) => {
-    setState((prev) => ({
-      ...prev,
-      cardioSessions: [session, ...prev.cardioSessions],
-    }));
-  };
-
-  const removeCardioSession = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      cardioSessions: prev.cardioSessions.filter((s) => s.id !== id),
-    }));
-  };
+  const cardioCrud = makeListCrud('cardioSessions', setState);
+  const addCardioSession = cardioCrud.add;
+  const removeCardioSession = cardioCrud.remove;
 
   const importHealthBatch = useCallback((batch: HealthBatchInput) => {
     const preview = mergeHealthBatchIntoState(stateRef.current, batch);
@@ -734,35 +854,8 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
 
   const resetAllData = () => {
     localStorage.removeItem(STORAGE_KEY);
-    const todayStr = getLocalDateString();
-    const freshState: FitnessState = {
-      profile: {
-        ...initialProfile,
-        theme: getPreferredTheme(),
-        name: 'Athlete',
-      },
-      weights: [],
-      loggedFoods: [],
-      foodLibrary: mockFoodLibrary,
-      exercises: mockExercises,
-      templates: mockTemplates,
-      completedWorkouts: [],
-      cardioSessions: [],
-      activeWorkout: null,
-      reviews: [],
-      waterMlToday: 0,
-      hydrationLogs: { [todayStr]: 0 },
-      weeklySchedule: defaultWeeklySchedule,
-      goals: defaultStarterGoals,
-      projects: defaultStarterProjects,
-      tasks: defaultStarterTasks,
-      habits: defaultStarterHabits,
-      frictionInterventions: defaultStarterFrictionInterventions,
-      sleepRecords: [],
-      reflections: [],
-      relationships: defaultStarterRelationships,
-      learningItems: defaultStarterLearning,
-    };
+    const freshState = normalizeFitnessState();
+    stateRef.current = freshState;
     setState(freshState);
   };
 
@@ -798,70 +891,49 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
       reviews: [],
       waterMlToday: 0,
       hydrationLogs: { [todayStr]: 0 },
+      activeFast: null,
+      fastingLogs: [],
     }));
   };
 
   const replaceFitnessState = useCallback((newState: FitnessState) => {
     if (!newState || !newState.profile) return;
-    stateRef.current = newState;
-    setState(newState);
+    const normalized = normalizeFitnessState(newState);
+    stateRef.current = normalized;
+    setState(normalized);
   }, []);
 
-  const exportAllJson = () => {
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(state, null, 2));
+  const triggerBlobDownload = (content: string, mimeType: string, filename: string) => {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
     const dlAnchor = document.createElement('a');
-    dlAnchor.setAttribute('href', dataStr);
-    dlAnchor.setAttribute(
-      'download',
-      `kinetic_export_${new Date().toISOString().split('T')[0]}.json`
-    );
+    dlAnchor.href = url;
+    dlAnchor.download = filename;
     dlAnchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const exportCsv = (type: 'weights' | 'foods' | 'workouts' | 'cardio') => {
-    let csvContent = '';
-    let filename = '';
+  const exportAllJson = () => {
+    const sanitized = sanitizeStateForExport(state);
+    triggerBlobDownload(
+      JSON.stringify(sanitized, null, 2),
+      'application/json;charset=utf-8',
+      `eunoia_export_${new Date().toISOString().split('T')[0]}.json`
+    );
+  };
 
-    if (type === 'weights') {
-      csvContent = 'Date,WeightKg,WaistCm,BodyFatPct,Notes\n' +
-        state.weights
-          .map((w) => `${w.date},${w.weightKg},${w.waistCm || ''},${w.bodyFatPct || ''},"${w.notes || ''}"`)
-          .join('\n');
-      filename = `kinetic_weights_${new Date().toISOString().split('T')[0]}.csv`;
-    } else if (type === 'foods') {
-      csvContent = 'Date,MealType,Name,ServingCount,ServingSize,ServingUnit,Calories,Protein,Carbs,Fat\n' +
-        state.loggedFoods
-          .map(
-            (f) =>
-              `${f.loggedAt},${f.mealType},"${f.name}",${f.servingCount},${f.servingSize},${f.servingUnit},${f.calories},${f.protein},${f.carbs},${f.fat}`
-          )
-          .join('\n');
-      filename = `kinetic_foods_${new Date().toISOString().split('T')[0]}.csv`;
-    } else if (type === 'workouts') {
-      csvContent = 'Date,Name,DurationMinutes,TotalVolumeKg\n' +
-        state.completedWorkouts
-          .map(
-            (w) =>
-              `${w.startTime},"${w.name}",${Math.round(w.durationSeconds / 60)},${w.totalVolumeKg}`
-          )
-          .join('\n');
-      filename = `kinetic_workouts_${new Date().toISOString().split('T')[0]}.csv`;
-    } else if (type === 'cardio') {
-      csvContent = 'Date,ActivityType,Name,DurationMinutes,DistanceKm,PaceMinPerKm,CaloriesBurned,HeartRateBpm\n' +
-        state.cardioSessions
-          .map(
-            (c) =>
-              `${c.date},${c.type},"${c.name}",${c.durationMinutes},${c.distanceKm || ''},${c.avgPaceMinPerKm || ''},${c.caloriesBurned},${c.avgHeartRateBpm || ''}`
-          )
-          .join('\n');
-      filename = `kinetic_cardio_${new Date().toISOString().split('T')[0]}.csv`;
-    }
-
-    const encodedUri = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csvContent);
-    const dlAnchor = document.createElement('a');
-    dlAnchor.setAttribute('href', encodedUri);
-    dlAnchor.setAttribute('download', filename);
-    dlAnchor.click();
+  const exportCsv = (type: 'weights' | 'foods' | 'workouts' | 'cardio' | 'fasting') => {
+    const bundle = buildMlExportBundle(state);
+    const fileMap: Record<typeof type, string> = {
+      weights: 'weights.csv',
+      foods: 'nutrition_logs.csv',
+      workouts: 'workouts.csv',
+      cardio: 'cardio_sessions.csv',
+      fasting: 'fasting_logs.csv',
+    };
+    const csvContent = bundle.files[fileMap[type]] || '';
+    const filename = `eunoia_${type}_${new Date().toISOString().split('T')[0]}.csv`;
+    triggerBlobDownload(csvContent, 'text/csv;charset=utf-8', filename);
   };
 
   const importAllJson = (payload: string): { ok: boolean; error?: string } => {
@@ -869,34 +941,8 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
       const parsed = JSON.parse(payload);
       if (!parsed || typeof parsed !== 'object') return { ok: false, error: 'Invalid JSON' };
       if (!parsed.profile || !Array.isArray(parsed.weights)) return { ok: false, error: 'Missing profile or weights' };
-      // Normalize
-      const todayStr = getLocalDateString();
-      const next: FitnessState = {
-        profile: parsed.profile,
-        weights: parsed.weights,
-        loggedFoods: Array.isArray(parsed.loggedFoods) ? parsed.loggedFoods : [],
-        foodLibrary: mergeLibraries(parsed.foodLibrary, mockFoodLibrary),
-        exercises: mergeLibraries(parsed.exercises, mockExercises),
-        templates: Array.isArray(parsed.templates) && parsed.templates.length ? parsed.templates : mockTemplates,
-        completedWorkouts: Array.isArray(parsed.completedWorkouts) ? parsed.completedWorkouts : [],
-        cardioSessions: Array.isArray(parsed.cardioSessions) ? parsed.cardioSessions : [],
-        activeWorkout: sanitizeLoadedActiveWorkout(parsed.activeWorkout).session,
-        reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
-        waterMlToday: typeof parsed.waterMlToday === 'number' ? parsed.waterMlToday : 0,
-        hydrationLogs: parsed.hydrationLogs && typeof parsed.hydrationLogs === 'object' ? parsed.hydrationLogs : { [todayStr]: parsed.waterMlToday || 0 },
-        weeklySchedule: Array.isArray(parsed.weeklySchedule) ? parsed.weeklySchedule : defaultWeeklySchedule,
-        goals: Array.isArray(parsed.goals) ? parsed.goals : defaultStarterGoals,
-        projects: Array.isArray(parsed.projects) ? parsed.projects : defaultStarterProjects,
-        tasks: Array.isArray(parsed.tasks) ? parsed.tasks : defaultStarterTasks,
-        habits: Array.isArray(parsed.habits) ? parsed.habits : defaultStarterHabits,
-        frictionInterventions: Array.isArray(parsed.frictionInterventions)
-          ? parsed.frictionInterventions
-          : defaultStarterFrictionInterventions,
-        sleepRecords: Array.isArray(parsed.sleepRecords) ? parsed.sleepRecords : [],
-        reflections: Array.isArray(parsed.reflections) ? parsed.reflections : [],
-        relationships: Array.isArray(parsed.relationships) ? parsed.relationships : defaultStarterRelationships,
-        learningItems: Array.isArray(parsed.learningItems) ? parsed.learningItems : defaultStarterLearning,
-      };
+      const next = normalizeFitnessState(parsed);
+      stateRef.current = next;
       setState(next);
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
       return { ok: true };
@@ -909,44 +955,21 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
     updateProfile({ dailyIntention: intention });
   };
 
-  // --- Eunoia Goals ---
-  const addGoal = (goal: LifeGoal) => {
-    setState((prev) => ({ ...prev, goals: [goal, ...prev.goals] }));
-  };
-  const updateGoal = (goal: LifeGoal) => {
-    setState((prev) => ({
-      ...prev,
-      goals: prev.goals.map((g) => (g.id === goal.id ? goal : g)),
-    }));
-  };
-  const deleteGoal = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      goals: prev.goals.filter((g) => g.id !== id),
-    }));
-  };
+  // --- Eunoia Domain CRUD ---
+  const goalsCrud = makeListCrud('goals', setState);
+  const addGoal = goalsCrud.add;
+  const updateGoal = goalsCrud.update;
+  const deleteGoal = goalsCrud.remove;
 
-  // --- Eunoia Projects ---
-  const addProject = (project: LifeProject) => {
-    setState((prev) => ({ ...prev, projects: [project, ...prev.projects] }));
-  };
-  const updateProject = (project: LifeProject) => {
-    setState((prev) => ({
-      ...prev,
-      projects: prev.projects.map((p) => (p.id === project.id ? project : p)),
-    }));
-  };
-  const deleteProject = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      projects: prev.projects.filter((p) => p.id !== id),
-    }));
-  };
+  const projectsCrud = makeListCrud('projects', setState);
+  const addProject = projectsCrud.add;
+  const updateProject = projectsCrud.update;
+  const deleteProject = projectsCrud.remove;
 
-  // --- Eunoia Tasks ---
-  const addTask = (task: LifeTask) => {
-    setState((prev) => ({ ...prev, tasks: [task, ...prev.tasks] }));
-  };
+  const tasksCrud = makeListCrud('tasks', setState);
+  const addTask = tasksCrud.add;
+  const updateTask = tasksCrud.update;
+  const deleteTask = tasksCrud.remove;
   const toggleTaskCompleted = (id: string) => {
     setState((prev) => ({
       ...prev,
@@ -961,23 +984,11 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
       ),
     }));
   };
-  const updateTask = (task: LifeTask) => {
-    setState((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((t) => (t.id === task.id ? task : t)),
-    }));
-  };
-  const deleteTask = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      tasks: prev.tasks.filter((t) => t.id !== id),
-    }));
-  };
 
-  // --- Eunoia Habits ---
-  const addHabit = (habit: EunoiaHabit) => {
-    setState((prev) => ({ ...prev, habits: [habit, ...prev.habits] }));
-  };
+  const habitsCrud = makeListCrud('habits', setState);
+  const addHabit = habitsCrud.add;
+  const updateHabit = habitsCrud.update;
+  const deleteHabit = habitsCrud.remove;
   const toggleHabitDate = (id: string, dateStr?: string) => {
     const targetDate = dateStr || getLocalDateString();
     setState((prev) => ({
@@ -994,42 +1005,14 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
       }),
     }));
   };
-  const updateHabit = (habit: EunoiaHabit) => {
-    setState((prev) => ({
-      ...prev,
-      habits: prev.habits.map((h) => (h.id === habit.id ? habit : h)),
-    }));
-  };
-  const deleteHabit = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      habits: prev.habits.filter((h) => h.id !== id),
-    }));
-  };
 
-  // --- Eunoia Friction Interventions ---
-  const addFrictionIntervention = (intervention: FrictionIntervention) => {
-    setState((prev) => ({
-      ...prev,
-      frictionInterventions: [intervention, ...prev.frictionInterventions],
-    }));
-  };
-  const updateFrictionIntervention = (intervention: FrictionIntervention) => {
-    setState((prev) => ({
-      ...prev,
-      frictionInterventions: prev.frictionInterventions.map((f) =>
-        f.id === intervention.id ? intervention : f
-      ),
-    }));
-  };
-  const deleteFrictionIntervention = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      frictionInterventions: prev.frictionInterventions.filter((f) => f.id !== id),
-    }));
-  };
+  const frictionCrud = makeListCrud('frictionInterventions', setState);
+  const addFrictionIntervention = frictionCrud.add;
+  const updateFrictionIntervention = frictionCrud.update;
+  const deleteFrictionIntervention = frictionCrud.remove;
 
-  // --- Eunoia Sleep Records ---
+  const sleepCrud = makeListCrud('sleepRecords', setState);
+  const deleteSleepRecord = sleepCrud.remove;
   const addSleepRecord = (record: SleepRecord) => {
     setState((prev) => {
       const filtered = prev.sleepRecords.filter((s) => s.date !== record.date);
@@ -1041,42 +1024,15 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
       };
     });
   };
-  const deleteSleepRecord = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      sleepRecords: prev.sleepRecords.filter((s) => s.id !== id),
-    }));
-  };
 
-  // --- Eunoia Reflection Journal ---
-  const addReflectionEntry = (entry: ReflectionEntry) => {
-    setState((prev) => ({
-      ...prev,
-      reflections: [entry, ...prev.reflections],
-    }));
-  };
-  const deleteReflectionEntry = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      reflections: prev.reflections.filter((r) => r.id !== id),
-    }));
-  };
+  const reflectionsCrud = makeListCrud('reflections', setState);
+  const addReflectionEntry = reflectionsCrud.add;
+  const deleteReflectionEntry = reflectionsCrud.remove;
 
-  // --- Eunoia Relationships ---
-  const addRelationshipTouchpoint = (touchpoint: RelationshipTouchpoint) => {
-    setState((prev) => ({
-      ...prev,
-      relationships: [touchpoint, ...prev.relationships],
-    }));
-  };
-  const updateRelationshipTouchpoint = (touchpoint: RelationshipTouchpoint) => {
-    setState((prev) => ({
-      ...prev,
-      relationships: prev.relationships.map((r) =>
-        r.id === touchpoint.id ? touchpoint : r
-      ),
-    }));
-  };
+  const relationshipsCrud = makeListCrud('relationships', setState);
+  const addRelationshipTouchpoint = relationshipsCrud.add;
+  const updateRelationshipTouchpoint = relationshipsCrud.update;
+  const deleteRelationshipTouchpoint = relationshipsCrud.remove;
   const logRelationshipContact = (id: string, dateStr?: string) => {
     const contactDate = dateStr || getLocalDateString();
     setState((prev) => ({
@@ -1086,30 +1042,77 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
       ),
     }));
   };
-  const deleteRelationshipTouchpoint = (id: string) => {
+
+  const learningCrud = makeListCrud('learningItems', setState);
+  const addLearningItem = learningCrud.add;
+  const updateLearningItem = learningCrud.update;
+  const deleteLearningItem = learningCrud.remove;
+
+  // --- Intermittent Fasting Operations ---
+  const updateFastingConfig = (config: Partial<FastingConfig>) => {
     setState((prev) => ({
       ...prev,
-      relationships: prev.relationships.filter((r) => r.id !== id),
+      fastingConfig: sanitizeFastingConfig({ ...prev.fastingConfig, ...config }),
     }));
   };
 
-  // --- Eunoia Learning ---
-  const addLearningItem = (item: LearningItem) => {
-    setState((prev) => ({
-      ...prev,
-      learningItems: [item, ...prev.learningItems],
-    }));
+  const startFast = (opts?: {
+    protocol?: FastingProtocolId;
+    fastingHours?: number;
+    eatingHours?: number;
+    startedAt?: string;
+    notes?: string;
+  }) => {
+    setState((prev) => {
+      const nextConfig =
+        opts?.protocol || opts?.fastingHours || opts?.eatingHours
+          ? sanitizeFastingConfig({
+              ...prev.fastingConfig,
+              ...(opts.protocol ? { protocol: opts.protocol } : {}),
+              ...(opts.fastingHours !== undefined ? { fastingHours: opts.fastingHours } : {}),
+              ...(opts.eatingHours !== undefined ? { eatingHours: opts.eatingHours } : {}),
+            })
+          : prev.fastingConfig;
+      return {
+        ...prev,
+        fastingConfig: nextConfig,
+        activeFast: createActiveFastSession(nextConfig, {
+          startedAt: opts?.startedAt,
+          notes: opts?.notes,
+        }),
+      };
+    });
   };
-  const updateLearningItem = (item: LearningItem) => {
-    setState((prev) => ({
-      ...prev,
-      learningItems: prev.learningItems.map((l) => (l.id === item.id ? item : l)),
-    }));
+
+  const updateActiveFastStart = (startedAtIso: string) => {
+    setState((prev) => {
+      if (!prev.activeFast) return prev;
+      const sanitized = sanitizeActiveFast({ ...prev.activeFast, startedAt: startedAtIso });
+      if (!sanitized) return prev;
+      return { ...prev, activeFast: sanitized };
+    });
   };
-  const deleteLearningItem = (id: string) => {
+
+  const endFast = (endedAtIso?: string, notes?: string): FastingLogRecord | null => {
+    const active = stateRef.current.activeFast;
+    if (!active) return null;
+    const record = completeFastSession(active, endedAtIso, notes);
     setState((prev) => ({
       ...prev,
-      learningItems: prev.learningItems.filter((l) => l.id !== id),
+      activeFast: null,
+      fastingLogs: [record, ...prev.fastingLogs].slice(0, 500),
+    }));
+    return record;
+  };
+
+  const cancelActiveFast = () => {
+    setState((prev) => ({ ...prev, activeFast: null }));
+  };
+
+  const deleteFastingLog = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      fastingLogs: prev.fastingLogs.filter((l) => l.id !== id),
     }));
   };
 
@@ -1177,6 +1180,14 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
         addLearningItem,
         updateLearningItem,
         deleteLearningItem,
+
+        // Intermittent Fasting Operations
+        updateFastingConfig,
+        startFast,
+        updateActiveFastStart,
+        endFast,
+        cancelActiveFast,
+        deleteFastingLog,
       }}
     >
       {children}

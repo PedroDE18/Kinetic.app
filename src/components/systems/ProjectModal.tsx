@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { X, FolderGit2, Check } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
-import { LifeProject, LifeArea } from '../../types';
+import { LIFE_AREAS, LifeProject, LifeArea } from '../../types';
 import { getLocalDateString } from '../../utils/engine';
-import { LIFE_AREAS } from './HabitModal';
 
 interface ProjectModalProps {
   projectToEdit?: LifeProject | null;

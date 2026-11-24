@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { X, Sun, Moon, Sparkles, Check, Heart, Feather, BookOpen } from 'lucide-react';
+import { X, Sun, Moon, Check, Feather, BookOpen } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
-import { ReflectionEntry, ReflectionType, EmotionalState, AffectiveWeather, AffectiveTag } from '../../types';
+import { ReflectionEntry, ReflectionType, AffectiveWeather, AffectiveTag } from '../../types';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { getLocalDateString } from '../../utils/engine';
 import { AffectiveWeatherSelector } from './AffectiveWeatherSelector';
@@ -23,7 +23,6 @@ export function ReflectionModal({
   const isPortuguese = state.profile.language === 'pt-BR';
 
   const [reflectionType, setReflectionType] = useState<ReflectionType>(initialType);
-  const [emotionalState, setEmotionalState] = useState<EmotionalState>('calm');
   const [selectedEmotion, setSelectedEmotion] = useState<string>('calm');
   const [affectiveWeather, setAffectiveWeather] = useState<AffectiveWeather>('clear');
   const [affectiveTags, setAffectiveTags] = useState<AffectiveTag[]>([]);
@@ -67,7 +66,6 @@ export function ReflectionModal({
       type: reflectionType,
       promptAnswers,
       freeformContent: freeformText.trim() || undefined,
-      emotionalState,
       specificEmotion: selectedEmotion,
       affectiveWeather,
       affectiveTags,
@@ -77,15 +75,6 @@ export function ReflectionModal({
     addReflectionEntry(newEntry);
     onClose();
   };
-
-  const emotions: { key: EmotionalState; label: string }[] = [
-    { key: 'centered', label: 'Centered' },
-    { key: 'calm', label: 'Calm' },
-    { key: 'anxious', label: 'Anxious' },
-    { key: 'scattered', label: 'Scattered' },
-    { key: 'fatigued', label: 'Fatigued' },
-    { key: 'energized', label: 'Energized' },
-  ];
 
   return (
     <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in">
@@ -150,7 +139,7 @@ export function ReflectionModal({
           </button>
         </div>
 
-        {/* Affective Weather & Contributing Factors (How We Feel inspired) */}
+        {/* Affective Weather & Contributing Factors */}
         <div className="pt-1">
           <AffectiveWeatherSelector
             selectedWeather={affectiveWeather}

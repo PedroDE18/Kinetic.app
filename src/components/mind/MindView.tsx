@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Sun,
   Moon,
@@ -6,7 +6,6 @@ import {
   BookOpen,
   Plus,
   Trash2,
-  Calendar,
   Feather,
   Quote,
   CheckCircle2,
@@ -18,7 +17,7 @@ import {
   Search,
 } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
-import { ReflectionEntry, ReflectionType, LearningItem, RelationshipTouchpoint } from '../../types';
+import { ReflectionType, LearningItem, RelationshipTouchpoint } from '../../types';
 import { ReflectionModal } from './ReflectionModal';
 import { BreathworkModal } from './BreathworkModal';
 import { DichotomyModal } from './DichotomyModal';
@@ -379,7 +378,7 @@ export function MindView() {
                 onClick={() => setShowDichotomyModal(true)}
                 className="p-3.5 bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-accent)]/50 rounded-2xl text-left transition-all active:scale-[0.98] shadow-xs flex items-center gap-3"
               >
-                <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-[var(--color-accent-soft)] text-[var(--color-accent)] flex items-center justify-center shrink-0">
                   <Compass className="w-4 h-4" />
                 </div>
                 <div>
@@ -665,7 +664,7 @@ export function MindView() {
                     key={person.id}
                     className={`p-4 rounded-3xl border transition-all ${
                       isOverdue
-                        ? 'bg-[var(--color-surface)] border-amber-500/30 shadow-xs'
+                        ? 'bg-[var(--color-surface)] border-[var(--color-warning)]/40 shadow-xs'
                         : 'bg-[var(--color-surface)] border-[var(--color-border)] shadow-xs'
                     }`}
                   >
@@ -677,7 +676,7 @@ export function MindView() {
                             {person.relationshipType}
                           </span>
                           {isOverdue && (
-                            <span className="px-2 py-0.5 bg-amber-500/10 text-amber-500 border border-amber-500/20 rounded-md text-[9px] font-bold uppercase tracking-wider">
+                            <span className="px-2 py-0.5 bg-[var(--color-warning-soft)] text-[var(--color-warning)] border border-[var(--color-border)] rounded-md text-[9px] font-bold uppercase tracking-wider">
                               Due for touchpoint
                             </span>
                           )}
@@ -781,7 +780,7 @@ export function MindView() {
               </div>
               <div className="p-2.5 bg-[var(--color-surface-sunken)] rounded-xl border border-[var(--color-border)]">
                 <span className="text-[10px] text-[var(--color-text-subtle)] block">Biological State</span>
-                <span className={`font-bold ${advisorAnalysis.sleepDebt ? 'text-amber-500' : 'text-emerald-500'}`}>
+                <span className={`font-bold ${advisorAnalysis.sleepDebt ? 'text-[var(--color-warning)]' : 'text-[var(--color-success)]'}`}>
                   {advisorAnalysis.sleepDebt ? 'Deficit' : 'Restored'}
                 </span>
               </div>
