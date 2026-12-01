@@ -82,3 +82,77 @@ export function scaleIngredientFromFood(
     fat: Number((food.fat * ratio).toFixed(1)),
   };
 }
+
+export interface PortionOption {
+  id: string;
+  label: string;
+  servingSize: number;
+  servingUnit: string;
+  scaleFromBase: number;
+}
+
+/**
+ * Generates selectable serving size presets for a FoodItem (default serving, 1g/1ml precision,
+ * and standard plate/household portions when measured in g or ml).
+ */
+export function getPortionOptions(food: {
+  servingSize: number;
+  servingUnit: string;
+}): PortionOption[] {
+  const baseSize = food.servingSize > 0 ? food.servingSize : 100;
+  const rawUnit = (food.servingUnit || 'g').trim();
+  const lowerUnit = rawUnit.toLowerCase();
+
+  const options: PortionOption[] = [
+    {
+      id: 'default',
+      label: `${baseSize} ${rawUnit}`,
+      servingSize: baseSize,
+      servingUnit: rawUnit,
+      scaleFromBase: 1,
+    },
+  ];
+
+  const isGram = lowerUnit === 'g' || lowerUnit.startsWith('g ') || lowerUnit.startsWith('g(');
+  const isMl = lowerUnit === 'ml' || lowerUnit.startsWith('ml ') || lowerUnit.startsWith('ml(');
+
+  if (!isGram && !isMl) return options;
+
+  const baseToken = isGram ? 'g' : 'ml';
+  const presets: Array<{ size: number; label: string }> = isGram
+    ? baseSize < 80
+      ? [
+          { size: 1, label: '1 g' },
+          { size: 15, label: '15 g (1 tbsp)' },
+          { size: 50, label: '50 g' },
+          { size: 100, label: '100 g' },
+        ]
+      : [
+          { size: 1, label: '1 g' },
+          { size: 100, label: '100 g' },
+          { size: 150, label: '150 g (medium portion)' },
+          { size: 200, label: '200 g (large portion)' },
+          { size: 250, label: '250 g (full plate)' },
+        ]
+    : [
+        { size: 1, label: '1 ml' },
+        { size: 15, label: '15 ml (1 tbsp)' },
+        { size: 100, label: '100 ml' },
+        { size: 150, label: '150 ml (1 small glass)' },
+        { size: 200, label: '200 ml (1 glass)' },
+        { size: 250, label: '250 ml (1 cup)' },
+      ];
+
+  for (const preset of presets) {
+    if (Math.abs(preset.size - baseSize) < 0.01) continue;
+    options.push({
+      id: `${baseToken}-${preset.size}`,
+      label: preset.label,
+      servingSize: preset.size,
+      servingUnit: baseToken,
+      scaleFromBase: preset.size / baseSize,
+    });
+  }
+
+  return options;
+}

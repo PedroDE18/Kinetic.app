@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateRecipeTotals, scaleIngredientFromFood } from './recipeCalculator';
+import { calculateRecipeTotals, scaleIngredientFromFood, getPortionOptions } from './recipeCalculator';
 
 describe('recipeCalculator - Composite Recipe & Serving Yields', () => {
   it('correctly calculates total and per-serving nutrition for 1 serving', () => {
@@ -77,5 +77,24 @@ describe('recipeCalculator - Composite Recipe & Serving Yields', () => {
     assert.equal(scaled.protein, 77.5);
     // 3.6 * 2.5 = 9
     assert.equal(scaled.fat, 9);
+  });
+
+  it('getPortionOptions generates default, 1g/1ml precision, and household presets', () => {
+    const riceOpts = getPortionOptions({
+      servingSize: 180,
+      servingUnit: 'g (1 escumadeira cheia)',
+    });
+    assert.equal(riceOpts[0].id, 'default');
+    assert.equal(riceOpts[0].scaleFromBase, 1);
+    assert.ok(riceOpts.some((o) => o.servingSize === 1 && o.servingUnit === 'g'));
+    assert.ok(riceOpts.some((o) => o.servingSize === 100 && o.servingUnit === 'g'));
+    assert.ok(riceOpts.some((o) => o.servingSize === 250 && o.servingUnit === 'g'));
+
+    const milkOpts = getPortionOptions({ servingSize: 200, servingUnit: 'ml' });
+    assert.ok(milkOpts.some((o) => o.servingSize === 1 && o.servingUnit === 'ml'));
+    assert.ok(milkOpts.some((o) => o.servingSize === 150 && o.servingUnit === 'ml'));
+
+    const eggOpts = getPortionOptions({ servingSize: 50, servingUnit: 'unit (1 large)' });
+    assert.equal(eggOpts.length, 1);
   });
 });

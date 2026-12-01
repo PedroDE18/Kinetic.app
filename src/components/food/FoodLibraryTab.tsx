@@ -4,6 +4,7 @@ import { useFitness } from '../../context/FitnessContext';
 import { FoodItem, LoggedFood, MealType } from '../../types';
 import { triggerHapticFeedback } from '../../utils/audioHaptics';
 import { normalizeSearchText } from '../../services/aiFoodEstimation';
+import { getPortionOptions } from '../../utils/recipeCalculator';
 import { BarcodeFoodItem, searchFoodsOpenFoodFacts } from '../../services/barcodeService';
 import { MacroSummaryGrid } from './MacroSummaryGrid';
 
@@ -28,6 +29,7 @@ export function FoodLibraryTab({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [servingMultiplier, setServingMultiplier] = useState<number>(1);
+  const [selectedPortionId, setSelectedPortionId] = useState<string>('default');
   const [quickAddedMsg, setQuickAddedMsg] = useState<string | null>(null);
   const [openFoodFactsResults, setOpenFoodFactsResults] = useState<BarcodeFoodItem[]>([]);
   const [isSearchingOff, setIsSearchingOff] = useState(false);
@@ -132,25 +134,34 @@ export function FoodLibraryTab({
     });
   }, [state.foodLibrary, searchQuery, selectedCategory]);
 
+  const portionOptions = useMemo(
+    () => (selectedFood ? getPortionOptions(selectedFood) : []),
+    [selectedFood]
+  );
+  const activePortion =
+    portionOptions.find((p) => p.id === selectedPortionId) ?? portionOptions[0];
+
   const handleConfirmAddSelectedFood = () => {
     if (!selectedFood) return;
+    triggerHapticFeedback([40]);
     if (selectedFood.id.startsWith('off-') && !state.foodLibrary.some((f) => f.id === selectedFood.id)) {
       addFoodToLibrary(selectedFood);
     }
     const count = Math.max(0.1, servingMultiplier);
+    const scale = (activePortion?.scaleFromBase ?? 1) * count;
     const newEntry: LoggedFood = {
       id: `food-log-${Date.now()}`,
       foodId: selectedFood.id,
       mealType: selectedMeal,
       name: selectedFood.name,
       servingCount: count,
-      servingSize: selectedFood.servingSize,
-      servingUnit: selectedFood.servingUnit,
-      calories: Math.round(selectedFood.calories * count),
-      protein: Number((selectedFood.protein * count).toFixed(1)),
-      carbs: Number((selectedFood.carbs * count).toFixed(1)),
-      fat: Number((selectedFood.fat * count).toFixed(1)),
-      fiber: selectedFood.fiber ? Number((selectedFood.fiber * count).toFixed(1)) : undefined,
+      servingSize: activePortion?.servingSize ?? selectedFood.servingSize,
+      servingUnit: activePortion?.servingUnit ?? selectedFood.servingUnit,
+      calories: Math.round(selectedFood.calories * scale),
+      protein: Number((selectedFood.protein * scale).toFixed(1)),
+      carbs: Number((selectedFood.carbs * scale).toFixed(1)),
+      fat: Number((selectedFood.fat * scale).toFixed(1)),
+      fiber: selectedFood.fiber ? Number((selectedFood.fiber * scale).toFixed(1)) : undefined,
       loggedAt: logTimestamp,
     };
     addLoggedFood(newEntry);
@@ -158,6 +169,9 @@ export function FoodLibraryTab({
   };
 
   if (selectedFood) {
+    const previewScale = (activePortion?.scaleFromBase ?? 1) * servingMultiplier;
+    const displaySize = Number(((activePortion?.servingSize ?? selectedFood.servingSize) * servingMultiplier).toFixed(1));
+    const displayUnit = activePortion?.servingUnit ?? selectedFood.servingUnit;
     return (
       <div className="space-y-4 animate-in fade-in">
         <button
@@ -203,6 +217,37 @@ export function FoodLibraryTab({
 
         {/* Serving Size Adjuster */}
         <div className="bg-[var(--color-surface-sunken)] p-4 rounded-2xl border border-[var(--color-border)] space-y-3">
+          {portionOptions.length > 1 && (
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="serving-size-select"
+                className="text-xs font-semibold text-[var(--color-text-muted)] shrink-0"
+              >
+                Serving Size:
+              </label>
+              <select
+                id="serving-size-select"
+                value={activePortion?.id || 'default'}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setSelectedPortionId(nextId);
+                  if (nextId.endsWith('-1') && servingMultiplier === 1) {
+                    setServingMultiplier(selectedFood.servingSize);
+                  } else if (!nextId.endsWith('-1') && servingMultiplier > 20) {
+                    setServingMultiplier(1);
+                  }
+                }}
+                className="flex-1 max-w-[210px] bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--color-text)] focus:outline-none focus:border-[var(--color-accent)]"
+              >
+                {portionOptions.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div className="flex items-center justify-between">
             <label className="text-xs font-semibold text-[var(--color-text-muted)]">
               Number of Servings:
@@ -212,7 +257,7 @@ export function FoodLibraryTab({
                 type="number"
                 step="0.1"
                 min="0.1"
-                max="20"
+                max="2000"
                 value={servingMultiplier}
                 onChange={(e) =>
                   setServingMultiplier(Math.max(0.1, parseFloat(e.target.value) || 0.1))
@@ -220,8 +265,7 @@ export function FoodLibraryTab({
                 className="w-18 bg-[var(--color-surface)] border border-[var(--color-border)] text-center py-1.5 rounded-lg text-sm font-bold text-[var(--color-text)] focus:outline-none focus:border-[var(--color-accent)]"
               />
               <span className="text-xs text-[var(--color-text-muted)]">
-                = {Math.round(selectedFood.servingSize * servingMultiplier)}{' '}
-                {selectedFood.servingUnit}
+                = {displaySize} {displayUnit}
               </span>
             </div>
           </div>
@@ -245,10 +289,10 @@ export function FoodLibraryTab({
 
           <div className="pt-3 border-t border-[var(--color-border)]">
             <MacroSummaryGrid
-              calories={selectedFood.calories * servingMultiplier}
-              protein={selectedFood.protein * servingMultiplier}
-              carbs={selectedFood.carbs * servingMultiplier}
-              fat={selectedFood.fat * servingMultiplier}
+              calories={selectedFood.calories * previewScale}
+              protein={selectedFood.protein * previewScale}
+              carbs={selectedFood.carbs * previewScale}
+              fat={selectedFood.fat * previewScale}
             />
           </div>
         </div>
@@ -378,6 +422,7 @@ export function FoodLibraryTab({
                 onClick={() => {
                   onSelectFood(item);
                   setServingMultiplier(1);
+                  setSelectedPortionId('default');
                 }}
                 className="flex-1 min-w-0 min-h-[48px] flex items-center justify-between gap-2 text-left"
               >
@@ -452,6 +497,7 @@ export function FoodLibraryTab({
                     onClick={() => {
                       onSelectFood(asFoodItem);
                       setServingMultiplier(1);
+                      setSelectedPortionId('default');
                     }}
                     className="flex-1 min-w-0 min-h-[48px] flex items-center justify-between gap-2 text-left"
                   >

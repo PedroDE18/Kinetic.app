@@ -92,16 +92,35 @@ export function mergeLibraries<
   const existingIds = new Set(userItems.map((item) => item.id));
   const existingNames = new Set(userItems.map((item) => item.name.trim().toLowerCase()));
 
-  // For existing items that match a system default, sync system aliases and assisted flags so updates propagate
+  // For existing items that match a system default, sync system aliases, assisted flags,
+  // and unmodified food portion defaults so library updates propagate cleanly.
   const syncedUserItems = userItems.map((userItem) => {
     const sysDefault = defaultMap.get(userItem.id);
     if (sysDefault) {
       const hasAliases = Boolean(sysDefault.aliases && sysDefault.aliases.length > 0);
       const hasAssisted =
         sysDefault.isBodyweightAssisted !== undefined || sysDefault.assistanceMode !== undefined;
-      if (hasAliases || hasAssisted) {
+      const isUnmodifiedSystemFood =
+        'calories' in sysDefault &&
+        'servingSize' in sysDefault &&
+        userItem.name === sysDefault.name &&
+        (userItem as any).source === (sysDefault as any).source;
+      if (hasAliases || hasAssisted || isUnmodifiedSystemFood) {
         return {
           ...userItem,
+          ...(isUnmodifiedSystemFood
+            ? {
+                servingSize: (sysDefault as any).servingSize,
+                servingUnit: (sysDefault as any).servingUnit,
+                calories: (sysDefault as any).calories,
+                protein: (sysDefault as any).protein,
+                carbs: (sysDefault as any).carbs,
+                fat: (sysDefault as any).fat,
+                ...((sysDefault as any).fiber !== undefined
+                  ? { fiber: (sysDefault as any).fiber }
+                  : {}),
+              }
+            : {}),
           ...(hasAliases ? { aliases: sysDefault.aliases } : {}),
           ...(sysDefault.isBodyweightAssisted !== undefined
             ? { isBodyweightAssisted: sysDefault.isBodyweightAssisted }
