@@ -431,7 +431,7 @@ test('buildWeightTimelineWithProjection appends blank unlogged days and dashed i
     { date: '2026-10-01', actualWeightKg: 80.0, trendWeightKg: 80.0 },
     { date: '2026-10-03', actualWeightKg: 79.6, trendWeightKg: 79.8 },
   ];
-  const timeline = buildWeightTimelineWithProjection(trend, -770, '2026-10-05');
+  const timeline = buildWeightTimelineWithProjection(trend, -770, '2026-10-05', 30);
   assert.equal(timeline.length, 5);
   assert.equal(timeline[0].actualWeightKg, 80.0);
   assert.equal(timeline[1].date, '2026-10-02');
@@ -445,4 +445,23 @@ test('buildWeightTimelineWithProjection appends blank unlogged days and dashed i
   assert.equal(timeline[4].date, '2026-10-05');
   assert.equal(timeline[4].isProjected, true);
   assert.equal(timeline[4].trendWeightKg, 79.6);
+
+  // Multi-year history (e.g. 2015 -> 2026) must not truncate the recent window or projected tail
+  const multiYearTrend = [
+    { date: '2015-04-23', actualWeightKg: 55.0, trendWeightKg: 55.0 },
+    { date: '2026-11-03', actualWeightKg: 75.3, trendWeightKg: 75.2 },
+    { date: '2026-11-16', actualWeightKg: 75.5, trendWeightKg: 75.4 },
+  ];
+  const recent30 = buildWeightTimelineWithProjection(multiYearTrend, -770, '2026-12-01', 30);
+  assert.equal(recent30.length, 30);
+  assert.equal(recent30[0].date, '2026-11-02');
+  assert.equal(recent30[recent30.length - 1].date, '2026-12-01');
+  assert.equal(recent30[recent30.length - 1].isProjected, true);
+  assert.equal(recent30[recent30.length - 1].actualWeightKg, undefined);
+  assert.equal(recent30[recent30.length - 1].trendWeightKg, 73.9);
+
+  const allTimeline = buildWeightTimelineWithProjection(multiYearTrend, -770, '2026-12-01', undefined);
+  assert.equal(allTimeline[0].date, '2015-04-23');
+  assert.equal(allTimeline[allTimeline.length - 1].date, '2026-12-01');
+  assert.equal(allTimeline[allTimeline.length - 1].isProjected, true);
 });

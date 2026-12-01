@@ -981,14 +981,16 @@ export interface WeightTimelinePoint {
 export function buildWeightTimelineWithProjection(
   trendPoints: ReadonlyArray<{ date: string; actualWeightKg: number; trendWeightKg: number }>,
   inferredDailyDeltaKcal = 0,
-  todayStr: string = getLocalDateString()
+  todayStr: string = getLocalDateString(),
+  lookbackDays?: number
 ): WeightTimelinePoint[] {
   if (!trendPoints || trendPoints.length === 0) return [];
 
   const byDate = new Map<string, { actualWeightKg: number; trendWeightKg: number }>();
   for (const pt of trendPoints) {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(pt.date)) {
-      byDate.set(pt.date, { actualWeightKg: pt.actualWeightKg, trendWeightKg: pt.trendWeightKg });
+    const dateKey = typeof pt.date === 'string' ? pt.date.slice(0, 10) : '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+      byDate.set(dateKey, { actualWeightKg: pt.actualWeightKg, trendWeightKg: pt.trendWeightKg });
     }
   }
   const loggedDates = Array.from(byDate.keys()).sort();
@@ -997,13 +999,61 @@ export function buildWeightTimelineWithProjection(
   const firstDate = loggedDates[0];
   const lastLoggedDate = loggedDates[loggedDates.length - 1];
   const endDate = todayStr > lastLoggedDate ? todayStr : lastLoggedDate;
+  const safeDailyDelta = Number.isFinite(inferredDailyDeltaKcal)
+    ? Math.max(-1650, Math.min(1650, inferredDailyDeltaKcal))
+    : 0;
+  const lastTrend = byDate.get(lastLoggedDate)!.trendWeightKg;
+
+  const projectAfterLast = (cursor: string): WeightTimelinePoint => {
+    const daysSinceLast = Math.max(
+      1,
+      Math.round(
+        (new Date(`${cursor}T12:00:00Z`).getTime() - new Date(`${lastLoggedDate}T12:00:00Z`).getTime()) /
+          86400000
+      )
+    );
+    const projectedKg = Math.max(
+      25,
+      Math.min(350, lastTrend + (safeDailyDelta / 7700) * daysSinceLast)
+    );
+    return {
+      date: cursor,
+      trendWeightKg: Number(projectedKg.toFixed(2)),
+      isProjected: true,
+    };
+  };
+
+  // For 'All' (no lookbackDays), keep all logged weigh-ins as-is without expanding multi-year gaps,
+  // then append daily projected points from lastLoggedDate + 1 through endDate.
+  if (lookbackDays === undefined) {
+    const out: WeightTimelinePoint[] = loggedDates.map((d) => ({
+      date: d,
+      trendWeightKg: byDate.get(d)!.trendWeightKg,
+      actualWeightKg: byDate.get(d)!.actualWeightKg,
+      isProjected: false,
+    }));
+    let cursor = shiftIsoDate(lastLoggedDate, 1);
+    let guard = 0;
+    while (cursor <= endDate && guard < 365) {
+      out.push(projectAfterLast(cursor));
+      cursor = shiftIsoDate(cursor, 1);
+      guard++;
+    }
+    return out;
+  }
+
+  const safeLookback = Math.max(2, Math.min(365, Math.round(lookbackDays)));
+  const windowStart = shiftIsoDate(endDate, -(safeLookback - 1));
+  const startDate = windowStart > firstDate ? windowStart : firstDate;
 
   const out: WeightTimelinePoint[] = [];
   let loggedIdx = 0;
-  let cursor = firstDate;
-  const maxDays = 730;
+  while (loggedIdx < loggedDates.length && loggedDates[loggedIdx] < startDate) {
+    loggedIdx++;
+  }
 
-  while (cursor <= endDate && out.length < maxDays) {
+  let cursor = startDate;
+  while (cursor <= endDate && out.length < safeLookback) {
     const exact = byDate.get(cursor);
     if (exact) {
       out.push({
@@ -1029,26 +1079,7 @@ export function buildWeightTimelineWithProjection(
         isProjected: false,
       });
     } else {
-      const lastTrend = byDate.get(lastLoggedDate)!.trendWeightKg;
-      const daysSinceLast = Math.max(
-        1,
-        Math.round(
-          (new Date(`${cursor}T12:00:00Z`).getTime() - new Date(`${lastLoggedDate}T12:00:00Z`).getTime()) /
-            86400000
-        )
-      );
-      const safeDailyDelta = Number.isFinite(inferredDailyDeltaKcal)
-        ? Math.max(-1650, Math.min(1650, inferredDailyDeltaKcal))
-        : 0;
-      const projectedKg = Math.max(
-        25,
-        Math.min(350, lastTrend + (safeDailyDelta / 7700) * daysSinceLast)
-      );
-      out.push({
-        date: cursor,
-        trendWeightKg: Number(projectedKg.toFixed(2)),
-        isProjected: true,
-      });
+      out.push(projectAfterLast(cursor));
     }
     cursor = shiftIsoDate(cursor, 1);
   }

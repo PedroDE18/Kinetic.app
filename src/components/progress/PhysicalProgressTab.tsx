@@ -41,9 +41,22 @@ export function PhysicalProgressTab({
   const inferredDeltaKcal = tdeeData.inferredActualIntake
     ? tdeeData.inferredActualIntake - tdeeData.estimatedTdee
     : 0;
-  const weightTimeline = useMemo(
-    () => buildWeightTimelineWithProjection(weightTrend, inferredDeltaKcal),
-    [weightTrend, inferredDeltaKcal]
+  const lookbackDays =
+    timeRange === '1W'
+      ? 7
+      : timeRange === '2W'
+      ? 14
+      : timeRange === '1M'
+      ? 30
+      : timeRange === '3M'
+      ? 90
+      : timeRange === '6M'
+      ? 180
+      : undefined;
+
+  const filteredPoints = useMemo(
+    () => buildWeightTimelineWithProjection(weightTrend, inferredDeltaKcal, undefined, lookbackDays),
+    [weightTrend, inferredDeltaKcal, lookbackDays]
   );
   const weeklyInferredIntake = useMemo(
     () => calculateWeeklyInferredIntake(weights, loggedFoods, tdeeData.estimatedTdee, 6),
@@ -51,22 +64,6 @@ export function PhysicalProgressTab({
   );
 
   const pendingReview = reviews.find((r) => r.status === 'pending');
-
-  const filteredPoints = useMemo(() => {
-    const days =
-      timeRange === '1W'
-        ? 7
-        : timeRange === '2W'
-        ? 14
-        : timeRange === '1M'
-        ? 30
-        : timeRange === '3M'
-        ? 90
-        : timeRange === '6M'
-        ? 180
-        : weightTimeline.length;
-    return weightTimeline.slice(-days);
-  }, [weightTimeline, timeRange]);
 
   const latestTrend = weightTrend[weightTrend.length - 1];
   const latestTimelinePoint = filteredPoints[filteredPoints.length - 1];
