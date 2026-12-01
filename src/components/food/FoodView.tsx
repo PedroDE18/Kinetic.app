@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { LoggedFood, MealType } from '../../types';
-import { getLocalDateString, formatDisplayDate, getRecentDateStrings } from '../../utils/engine';
+import { getLocalDateString, formatDisplayDate, getRecentDateStrings, sumNutritionTotals } from '../../utils/engine';
 import { getTranslations, resolveInitialLanguage } from '../../utils/i18n';
 import { getEffectiveDailyTargets } from '../../utils/profileCalculator';
 import { RecipeBuilderModal } from './RecipeBuilderModal';
@@ -101,17 +101,7 @@ export function FoodView({ onOpenAddModal }: FoodViewProps) {
     })[mt] || mt;
 
   // Aggregated totals for the selected date
-  const totalNutrition = useMemo(() => {
-    return selectedFoods.reduce(
-      (acc, item) => ({
-        calories: acc.calories + item.calories,
-        protein: acc.protein + item.protein,
-        carbs: acc.carbs + item.carbs,
-        fat: acc.fat + item.fat,
-      }),
-      { calories: 0, protein: 0, carbs: 0, fat: 0 }
-    );
-  }, [selectedFoods]);
+  const totalNutrition = useMemo(() => sumNutritionTotals(selectedFoods), [selectedFoods]);
 
   const isTrainingDay = useMemo(() => {
     return state.completedWorkouts.some((w) => w.startTime.startsWith(selectedDate));
@@ -315,10 +305,12 @@ export function FoodView({ onOpenAddModal }: FoodViewProps) {
       <div className="space-y-3">
         {meals.map(({ key, title }) => {
           const items = selectedFoods.filter((f) => f.mealType === key);
-          const mealCals = items.reduce((sum, item) => sum + item.calories, 0);
-          const mealProtein = items.reduce((sum, item) => sum + item.protein, 0);
-          const mealCarbs = items.reduce((sum, item) => sum + item.carbs, 0);
-          const mealFat = items.reduce((sum, item) => sum + item.fat, 0);
+          const {
+            calories: mealCals,
+            protein: mealProtein,
+            carbs: mealCarbs,
+            fat: mealFat,
+          } = sumNutritionTotals(items);
 
           return (
             <section
@@ -380,7 +372,7 @@ export function FoodView({ onOpenAddModal }: FoodViewProps) {
                         <div className="flex-1 min-w-0">
                           <div className="text-sm font-medium text-[var(--color-text)] truncate">{item.name}</div>
                           <div className="text-[11px] text-[var(--color-text-muted)] mt-0.5 tabular-nums">
-                            {item.servingCount}× {item.servingSize} {item.servingUnit} • P{' '}
+                            {Number(item.servingCount.toFixed(2))}× {item.servingSize} {item.servingUnit} • P{' '}
                             {item.protein.toFixed(0)}g C {item.carbs.toFixed(0)}g F {item.fat.toFixed(0)}g
                           </div>
                         </div>

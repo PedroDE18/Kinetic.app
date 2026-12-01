@@ -276,6 +276,7 @@ export interface UserProfile {
   geminiApiKey?: string;
   onboardingCompleted?: boolean;
   dailyIntention?: string;
+  dailyIntentionDate?: string;
   macroCycling?: MacroCyclingPlan;
 }
 

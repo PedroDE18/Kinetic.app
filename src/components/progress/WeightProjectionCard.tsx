@@ -26,12 +26,14 @@ interface WeightProjectionCardProps {
   estimatedTdee?: number;
   avgDailyIntake?: number;
   loggedDaysCount?: number;
+  inferredActualIntake?: number;
 }
 
 export function WeightProjectionCard({
   estimatedTdee: estimatedTdeeProp,
   avgDailyIntake: avgDailyIntakeProp,
   loggedDaysCount: loggedDaysCountProp,
+  inferredActualIntake: inferredActualIntakeProp,
 }: WeightProjectionCardProps = {}) {
   const { state, updateProfile } = useFitness();
   const { weights, loggedFoods, profile } = state;
@@ -51,6 +53,10 @@ export function WeightProjectionCard({
   );
   const [targetError, setTargetError] = useState<string | null>(null);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
+  const [projectionWeeks, setProjectionWeeks] = useState<4 | 8 | 12 | 24>(12);
+  const [showPlanned, setShowPlanned] = useState(true);
+  const [showLogged, setShowLogged] = useState(true);
+  const [showInferred, setShowInferred] = useState(true);
 
   // Reuse caller's adaptive TDEE metrics if provided; otherwise compute locally
   const computedAdaptiveTdee = useMemo(() => {
@@ -70,6 +76,8 @@ export function WeightProjectionCard({
     avgDailyIntakeProp ?? computedAdaptiveTdee?.avgDailyIntake ?? 2150;
   const effectiveLoggedDaysCount =
     loggedDaysCountProp ?? computedAdaptiveTdee?.loggedDaysCount ?? 0;
+  const effectiveInferredIntake =
+    inferredActualIntakeProp ?? computedAdaptiveTdee?.inferredActualIntake;
 
   const trendPoints = useMemo(() => calculateWeightTrend(weights), [weights]);
   const currentTrendWeightKg = useMemo(() => {
@@ -89,7 +97,7 @@ export function WeightProjectionCard({
       ? profile.targetRateKgPerWeek
       : (dailyEnergyBalance * 7) / 7700;
 
-  // Compute 12-week forward projection cone (Target calories)
+  // Compute forward projection cone (Planned / Target calories)
   const projection = useMemo(() => {
     return calculateWeightTrendProjection(
       currentTrendWeightKg,
@@ -97,11 +105,11 @@ export function WeightProjectionCard({
       weeklyRateKg,
       dailyEnergyBalance,
       new Date(),
-      12
+      projectionWeeks
     );
-  }, [currentTrendWeightKg, profile.targetWeightKg, weeklyRateKg, dailyEnergyBalance]);
+  }, [currentTrendWeightKg, profile.targetWeightKg, weeklyRateKg, dailyEnergyBalance, projectionWeeks]);
 
-  // Compute 12-week secondary trajectory based on current mean logged intake
+  // Compute secondary trajectory based on current mean logged intake
   const intakeProjection = useMemo(() => {
     if (effectiveLoggedDaysCount <= 0) return undefined;
     const intakeBalance = effectiveAvgDailyIntake - effectiveEstimatedTdee;
@@ -111,7 +119,7 @@ export function WeightProjectionCard({
       undefined,
       intakeBalance,
       new Date(),
-      12
+      projectionWeeks
     );
   }, [
     effectiveLoggedDaysCount,
@@ -119,6 +127,27 @@ export function WeightProjectionCard({
     effectiveEstimatedTdee,
     currentTrendWeightKg,
     profile.targetWeightKg,
+    projectionWeeks,
+  ]);
+
+  // Compute trajectory based on inferred actual intake from weight evolution
+  const inferredProjection = useMemo(() => {
+    if (!effectiveInferredIntake || effectiveInferredIntake <= 0) return undefined;
+    const inferredBalance = effectiveInferredIntake - effectiveEstimatedTdee;
+    return calculateWeightTrendProjection(
+      currentTrendWeightKg,
+      profile.targetWeightKg,
+      undefined,
+      inferredBalance,
+      new Date(),
+      projectionWeeks
+    );
+  }, [
+    effectiveInferredIntake,
+    effectiveEstimatedTdee,
+    currentTrendWeightKg,
+    profile.targetWeightKg,
+    projectionWeeks,
   ]);
 
   const displayVal = (kg: number) =>
@@ -140,13 +169,13 @@ export function WeightProjectionCard({
     setTimeout(() => setSaveSuccessMsg(null), 3000);
   };
 
-  const week12Point = projection.projectionPoints[11];
-  const projected12WkWeight = week12Point
-    ? displayVal(week12Point.medianKg)
+  const weekEndPoint = projection.projectionPoints[projection.projectionPoints.length - 1];
+  const projected12WkWeight = weekEndPoint
+    ? displayVal(weekEndPoint.medianKg)
     : displayVal(currentTrendWeightKg);
-  const intakeWeek12Point = intakeProjection?.projectionPoints[11];
-  const intakeProjected12WkWeight = intakeWeek12Point
-    ? displayVal(intakeWeek12Point.medianKg)
+  const intakeWeekEndPoint = intakeProjection?.projectionPoints[intakeProjection.projectionPoints.length - 1];
+  const intakeProjected12WkWeight = intakeWeekEndPoint
+    ? displayVal(intakeWeekEndPoint.medianKg)
     : null;
   const currentDisplayWeight = displayVal(currentTrendWeightKg);
   const net12WkDelta = Number((projected12WkWeight - currentDisplayWeight).toFixed(1));
@@ -159,7 +188,7 @@ export function WeightProjectionCard({
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-[var(--color-accent)] shrink-0" />
             <h3 className="text-xs uppercase font-bold tracking-wider text-[var(--color-text)]">
-              12-Week Weight Projection Cone
+              {projectionWeeks}-Week Weight Projection Cone
             </h3>
           </div>
           <p className="text-[11px] text-[var(--color-text-muted)] mt-1">
@@ -210,7 +239,7 @@ export function WeightProjectionCard({
         {/* 2. Projected 12-Week Weight */}
         <div className="p-3 bg-[var(--color-surface-sunken)] border border-[var(--color-border)] rounded-2xl">
           <span className="text-[10px] uppercase font-semibold text-[var(--color-text-subtle)] block">
-            Projected 12w
+            Projected {projectionWeeks}w
           </span>
           <div className="text-sm font-bold text-[var(--color-text)] mt-0.5 flex items-center gap-1">
             <span>{projected12WkWeight}</span>
@@ -330,11 +359,74 @@ export function WeightProjectionCard({
         </p>
       )}
 
+      {/* Horizon Selector & Toggleable Trajectories */}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setShowPlanned((v) => !v)}
+            className={`px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-all ${
+              showPlanned
+                ? 'bg-[var(--color-accent-soft)] border-[var(--color-accent)] text-[var(--color-accent)]'
+                : 'bg-[var(--color-surface-sunken)] border-[var(--color-border)] text-[var(--color-text-subtle)]'
+            }`}
+          >
+            Planned ({targetCalories})
+          </button>
+          {intakeProjection && (
+            <button
+              type="button"
+              onClick={() => setShowLogged((v) => !v)}
+              className={`px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-all ${
+                showLogged
+                  ? 'bg-[var(--color-surface-raised)] border-[var(--color-text-muted)] text-[var(--color-text)]'
+                  : 'bg-[var(--color-surface-sunken)] border-[var(--color-border)] text-[var(--color-text-subtle)]'
+              }`}
+            >
+              Logged ({effectiveAvgDailyIntake})
+            </button>
+          )}
+          {inferredProjection && effectiveInferredIntake && (
+            <button
+              type="button"
+              onClick={() => setShowInferred((v) => !v)}
+              className={`px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-all ${
+                showInferred
+                  ? 'bg-[var(--color-surface-raised)] border-[var(--color-warning)] text-[var(--color-warning)]'
+                  : 'bg-[var(--color-surface-sunken)] border-[var(--color-border)] text-[var(--color-text-subtle)]'
+              }`}
+            >
+              Inferred ({effectiveInferredIntake})
+            </button>
+          )}
+        </div>
+
+        <div className="flex bg-[var(--color-surface-sunken)] rounded-xl p-0.5 border border-[var(--color-border)] text-[10px] font-bold">
+          {([4, 8, 12, 24] as const).map((w) => (
+            <button
+              key={w}
+              type="button"
+              onClick={() => setProjectionWeeks(w)}
+              className={`px-2 py-0.5 rounded-lg transition-all ${
+                projectionWeeks === w
+                  ? 'bg-[var(--color-surface-raised)] text-[var(--color-accent)] shadow-xs'
+                  : 'text-[var(--color-text-subtle)]'
+              }`}
+            >
+              {w}W
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* SVG Projection Cone Chart */}
       <WeightProjectionConeChart
         projection={projection}
-        secondaryProjection={intakeProjection}
+        showPrimary={showPlanned}
+        secondaryProjection={showLogged ? intakeProjection : undefined}
         secondaryLabel={`Mean Intake (${effectiveAvgDailyIntake} kcal)`}
+        inferredProjection={showInferred ? inferredProjection : undefined}
+        inferredLabel={`Inferred (${effectiveInferredIntake ?? ''} kcal)`}
         unitSystem={profile.unitSystem}
         height={210}
       />

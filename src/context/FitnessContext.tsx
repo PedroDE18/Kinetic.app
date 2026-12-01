@@ -294,6 +294,9 @@ export function normalizeFitnessState(partial?: Partial<FitnessState> | null): F
         }
       : {}),
   };
+  if (baseProfile.dailyIntention && !baseProfile.dailyIntentionDate) {
+    baseProfile.dailyIntentionDate = todayStr;
+  }
   const fallbackWater = typeof partial?.waterMlToday === 'number' ? partial.waterMlToday : 0;
   const hydrationLogs =
     partial?.hydrationLogs && typeof partial.hydrationLogs === 'object'
@@ -952,7 +955,7 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
   };
 
   const setDailyIntention = (intention: string) => {
-    updateProfile({ dailyIntention: intention });
+    updateProfile({ dailyIntention: intention, dailyIntentionDate: getLocalDateString() });
   };
 
   // --- Eunoia Domain CRUD ---

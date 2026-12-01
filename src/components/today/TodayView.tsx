@@ -27,6 +27,7 @@ import {
   getLocalDateString,
   getWeekDates,
   calculateConsecutiveStreak,
+  sumNutritionTotals,
 } from '../../utils/engine';
 import { getTranslations, LOCALE_MAP, resolveInitialLanguage } from '../../utils/i18n';
 import { getEffectiveDailyTargets } from '../../utils/profileCalculator';
@@ -100,9 +101,16 @@ export function TodayView({
   const todayStr = useMemo(() => getLocalDateString(), []);
   const [waterToast, setWaterToast] = useState<{ amount: number; message: string } | null>(null);
 
-  // Daily Intention State
-  const [intentionText, setIntentionText] = useState(profile.dailyIntention || '');
-  const [isEditingIntention, setIsEditingIntention] = useState(!profile.dailyIntention);
+  // Daily Intention State (resets automatically on a new calendar day)
+  const isStaleIntention = Boolean(profile.dailyIntentionDate && profile.dailyIntentionDate !== todayStr);
+  const activeIntention = !isStaleIntention && profile.dailyIntention ? profile.dailyIntention : '';
+  const [intentionText, setIntentionText] = useState(activeIntention);
+  const [isEditingIntention, setIsEditingIntention] = useState(!activeIntention);
+
+  useEffect(() => {
+    setIntentionText(activeIntention);
+    setIsEditingIntention(!activeIntention);
+  }, [activeIntention]);
 
   const handleSaveIntention = (e: React.FormEvent) => {
     e.preventDefault();
@@ -131,17 +139,7 @@ export function TodayView({
     [loggedFoods, todayStr]
   );
 
-  const consumed = useMemo(() => {
-    return todayFoods.reduce(
-      (acc, item) => ({
-        calories: acc.calories + item.calories,
-        protein: acc.protein + item.protein,
-        carbs: acc.carbs + item.carbs,
-        fat: acc.fat + item.fat,
-      }),
-      { calories: 0, protein: 0, carbs: 0, fat: 0 }
-    );
-  }, [todayFoods]);
+  const consumed = useMemo(() => sumNutritionTotals(todayFoods), [todayFoods]);
 
   const weightTrend = useMemo(() => calculateWeightTrend(weights), [weights]);
   const latestWeight = weightTrend[weightTrend.length - 1];
@@ -262,7 +260,7 @@ export function TodayView({
           </form>
         ) : (
           <p className="text-xs font-serif italic text-[var(--color-text)] leading-relaxed pt-0.5">
-            "{profile.dailyIntention || (lang === 'pt-BR' ? 'Viva deliberadamente hoje; diferencie o que está sob seu controle do que não está.' : 'Live deliberately today; differentiate what is in your control from what is not.')}"
+            "{activeIntention || (lang === 'pt-BR' ? 'Viva deliberadamente hoje; diferencie o que está sob seu controle do que não está.' : 'Live deliberately today; differentiate what is in your control from what is not.')}"
           </p>
         )}
       </section>
@@ -858,7 +856,7 @@ function MacroBar({
     <div className="bg-[var(--color-surface-raised)] p-2.5 rounded-xl border border-[var(--color-border)]/60">
       <div className="text-[10px] font-medium text-[var(--color-text-subtle)] uppercase tracking-wider">{label}</div>
       <div className="text-xs font-bold text-[var(--color-text)] mt-0.5 tabular-nums">
-        {current} <span className="text-[10px] font-normal text-[var(--color-text-subtle)]">/ {target}{unit}</span>
+        {Number(current.toFixed(1))} <span className="text-[10px] font-normal text-[var(--color-text-subtle)]">/ {target}{unit}</span>
       </div>
       <div className="w-full bg-[var(--color-border)] rounded-full h-1 mt-1.5 overflow-hidden">
         <div className={`h-full ${barColor} rounded-full transition-all duration-300`} style={{ width: `${pct}%` }} />

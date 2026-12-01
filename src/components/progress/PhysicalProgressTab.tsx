@@ -7,6 +7,7 @@ import {
   calculateRoutineVolumeHistory,
   calculateWeeklyInferredIntake,
   calculateWeightTrend,
+  buildWeightTimelineWithProjection,
   formatWeight,
 } from '../../utils/engine';
 import { TrendChart } from '../common/TrendChart';
@@ -33,10 +34,17 @@ export function PhysicalProgressTab({
   const [physicalCategory, setPhysicalCategory] = useState<
     'metabolic' | 'strength' | 'cardio' | 'biometrics'
   >('metabolic');
-  const [timeRange, setTimeRange] = useState<'1M' | '3M' | '6M' | 'All'>('1M');
+  const [timeRange, setTimeRange] = useState<'1W' | '2W' | '1M' | '3M' | '6M' | 'All'>('1M');
   const [selectedRoutine, setSelectedRoutine] = useState<string>('all');
 
   const weightTrend = useMemo(() => calculateWeightTrend(weights), [weights]);
+  const inferredDeltaKcal = tdeeData.inferredActualIntake
+    ? tdeeData.inferredActualIntake - tdeeData.estimatedTdee
+    : 0;
+  const weightTimeline = useMemo(
+    () => buildWeightTimelineWithProjection(weightTrend, inferredDeltaKcal),
+    [weightTrend, inferredDeltaKcal]
+  );
   const weeklyInferredIntake = useMemo(
     () => calculateWeeklyInferredIntake(weights, loggedFoods, tdeeData.estimatedTdee, 6),
     [weights, loggedFoods, tdeeData.estimatedTdee]
@@ -46,15 +54,26 @@ export function PhysicalProgressTab({
 
   const filteredPoints = useMemo(() => {
     const days =
-      timeRange === '1M' ? 30 : timeRange === '3M' ? 90 : timeRange === '6M' ? 180 : 365;
-    return weightTrend.slice(-days);
-  }, [weightTrend, timeRange]);
+      timeRange === '1W'
+        ? 7
+        : timeRange === '2W'
+        ? 14
+        : timeRange === '1M'
+        ? 30
+        : timeRange === '3M'
+        ? 90
+        : timeRange === '6M'
+        ? 180
+        : weightTimeline.length;
+    return weightTimeline.slice(-days);
+  }, [weightTimeline, timeRange]);
 
   const latestTrend = weightTrend[weightTrend.length - 1];
+  const latestTimelinePoint = filteredPoints[filteredPoints.length - 1];
   const firstFiltered = filteredPoints[0];
   const deltaPeriodKg =
-    latestTrend && firstFiltered
-      ? Number((latestTrend.trendWeightKg - firstFiltered.trendWeightKg).toFixed(2))
+    latestTimelinePoint && firstFiltered
+      ? Number((latestTimelinePoint.trendWeightKg - firstFiltered.trendWeightKg).toFixed(2))
       : 0;
 
   const globalVolumeData = useMemo(
@@ -259,11 +278,11 @@ export function PhysicalProgressTab({
               </div>
 
               <div className="flex bg-[var(--color-surface-sunken)] rounded-xl p-1 border border-[var(--color-border)] text-[10px] font-bold">
-                {(['1M', '3M', '6M', 'All'] as const).map((r) => (
+                {(['1W', '2W', '1M', '3M', '6M', 'All'] as const).map((r) => (
                   <button
                     key={r}
                     onClick={() => setTimeRange(r)}
-                    className={`min-h-[28px] px-2.5 py-0.5 rounded-lg transition-all ${
+                    className={`min-h-[28px] px-2 py-0.5 rounded-lg transition-all ${
                       timeRange === r
                         ? 'bg-[var(--color-surface-raised)] text-[var(--color-accent)] shadow-xs'
                         : 'text-[var(--color-text-subtle)]'
@@ -281,6 +300,7 @@ export function PhysicalProgressTab({
                 xLabel: p.date.length >= 10 ? p.date.slice(5) : p.date,
                 primaryValue: p.trendWeightKg,
                 secondaryValue: p.actualWeightKg,
+                isProjected: p.isProjected,
                 unit: 'kg',
               }))}
               primaryLabel="Trend (EWMA)"
@@ -289,8 +309,8 @@ export function PhysicalProgressTab({
               height={150}
             />
 
-            <div className="flex items-center justify-between pt-2">
-              <div className="flex items-center gap-3 text-[11px] text-[var(--color-text-muted)]">
+            <div className="flex items-center justify-between pt-2 gap-2 flex-wrap">
+              <div className="flex items-center gap-3 text-[11px] text-[var(--color-text-muted)] flex-wrap">
                 <span className="flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-full bg-[var(--color-accent)] inline-block" />
                   EWMA Trend
@@ -299,6 +319,12 @@ export function PhysicalProgressTab({
                   <span className="w-2.5 h-2.5 rounded-full bg-[var(--color-text-muted)] opacity-50 inline-block" />
                   Raw Scale
                 </span>
+                {filteredPoints.some((p) => p.isProjected) && (
+                  <span className="flex items-center gap-1">
+                    <span className="w-3 h-0 border-t-2 border-dashed border-[var(--color-accent)] inline-block" />
+                    Expected
+                  </span>
+                )}
               </div>
 
               <button
@@ -314,6 +340,7 @@ export function PhysicalProgressTab({
             estimatedTdee={tdeeData.estimatedTdee}
             avgDailyIntake={tdeeData.avgDailyIntake}
             loggedDaysCount={tdeeData.loggedDaysCount}
+            inferredActualIntake={tdeeData.inferredActualIntake}
           />
 
           <section className="p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl space-y-3 shadow-xs">

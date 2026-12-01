@@ -477,5 +477,50 @@
     "reporter": "human_user",
     "status": "resolved",
     "resolutionCommit": "feat(progress): render secondary mean-logged-intake trajectory alongside target plan in 12-week projection chart"
+  },
+  {
+    "id": "fric-1796073488921",
+    "timestamp": "2026-11-30T21:18:08.921Z",
+    "category": "performance_bug",
+    "severity": "minor_annoyance",
+    "title": "rounding errors in macros",
+    "description": "sometimes something goes wrong when summing up the macros and i get repeating decimals (ie.: 125.55555555555555555555g of carbs), that blow out the interface...",
+    "suggestedSolution": "cap the number of decimal places...",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "fix(nutrition): round summed macro totals via sumNutritionTotals in TodayView and FoodView"
+  },
+  {
+    "id": "fric-1796073550052",
+    "timestamp": "2026-11-30T21:19:10.052Z",
+    "category": "feature_request",
+    "severity": "enhancement",
+    "title": "daily deliberate intention",
+    "description": "the intention should reset every day... otherwise i just set it and never look at this feature again",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "feat(today): stamp dailyIntentionDate and reset daily deliberate intention each calendar day"
+  },
+  {
+    "id": "fric-1796073653968",
+    "timestamp": "2026-11-30T21:20:53.968Z",
+    "category": "feature_request",
+    "severity": "enhancement",
+    "title": "12-week evolution",
+    "description": "the 12-week evolution should take the inferred calorie delta into account... maybe display more than one line (like: registered intake, inferred intake, planned intake...) thats toggleable... also i should be able to change the time scale...",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "feat(progress): add toggleable planned/logged/inferred trajectories and 4W/8W/12W/24W horizon selector to WeightProjectionCard"
+  },
+  {
+    "id": "fric-1796073801125",
+    "timestamp": "2026-11-30T21:23:21.125Z",
+    "category": "nutrition_diary",
+    "severity": "enhancement",
+    "title": "The BW and trend should keep updating even if i dont log a weight",
+    "description": "the BW and trend graph should keep adding \"blank\" spaces to the right, every day i dont log a weight in, and should continue the trend line using a dashed line to show the expected progression based on the inferred calorie delta (kind of a mix with the 12-week progression graph); there should also be greater granularity to the timescale displayed",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "feat(progress): extend BW trend timeline with blank unlogged days, dashed inferred projection, and 1W/2W/1M/3M/6M/All scales"
   }
 ]

@@ -4,6 +4,7 @@ export interface ChartDataPoint {
   xLabel: string;
   primaryValue: number;
   secondaryValue?: number; // e.g. raw scale weigh-in when primary is smoothed trend
+  isProjected?: boolean;
   unit?: string;
   notes?: string;
 }
@@ -109,6 +110,15 @@ export function TrendChart({
   });
 
   const polylineCoords = points.map((p) => `${p.x},${p.yPrimary}`).join(' ');
+  const solidPoints = points.filter((p) => !p.data.isProjected);
+  const projectedPoints = points.filter((p) => p.data.isProjected);
+  const hasProjectedTail = projectedPoints.length > 0 && solidPoints.length > 0;
+  const solidPolylineCoords = hasProjectedTail
+    ? solidPoints.map((p) => `${p.x},${p.yPrimary}`).join(' ')
+    : polylineCoords;
+  const projectedPolylineCoords = hasProjectedTail
+    ? [solidPoints[solidPoints.length - 1], ...projectedPoints].map((p) => `${p.x},${p.yPrimary}`).join(' ')
+    : '';
   const areaCoords = `${points[0].x},${chartHeight - padBottom} ${polylineCoords} ${
     points[points.length - 1].x
   },${chartHeight - padBottom}`;
@@ -143,6 +153,11 @@ export function TrendChart({
           <span className="font-bold text-[var(--color-accent)]">
             {activePoint.data.primaryValue} {activePoint.data.unit || ''}
           </span>
+          {activePoint.data.isProjected && (
+            <span className="text-[10px] text-[var(--color-text-muted)] italic">
+              (Expected)
+            </span>
+          )}
           {activePoint.data.secondaryValue !== undefined && (
             <span className="text-[10px] text-[var(--color-text-subtle)]">
               ({secondaryLabel}: {activePoint.data.secondaryValue})
@@ -218,8 +233,20 @@ export function TrendChart({
           style={{ stroke: 'var(--color-accent)' }}
           strokeLinecap="round"
           strokeLinejoin="round"
-          points={polylineCoords}
+          points={solidPolylineCoords}
         />
+        {hasProjectedTail && (
+          <polyline
+            fill="none"
+            strokeWidth={compact ? '2' : '2.5'}
+            strokeDasharray="4 4"
+            opacity="0.8"
+            style={{ stroke: 'var(--color-accent)' }}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            points={projectedPolylineCoords}
+          />
+        )}
 
         {/* Active crosshair vertical guideline */}
         {activePoint && (

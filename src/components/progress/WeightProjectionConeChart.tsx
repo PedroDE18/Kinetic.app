@@ -4,16 +4,22 @@ import { convertKgToLb, formatDisplayDate } from '../../utils/engine';
 
 interface WeightProjectionConeChartProps {
   projection: WeightTrendProjection;
+  showPrimary?: boolean;
   secondaryProjection?: WeightTrendProjection;
   secondaryLabel?: string;
+  inferredProjection?: WeightTrendProjection;
+  inferredLabel?: string;
   unitSystem?: UnitSystem;
   height?: number;
 }
 
 export function WeightProjectionConeChart({
   projection,
+  showPrimary = true,
   secondaryProjection,
   secondaryLabel = 'Mean Logged Intake',
+  inferredProjection,
+  inferredLabel = 'Inferred Intake',
   unitSystem = 'metric',
   height = 200,
 }: WeightProjectionConeChartProps) {
@@ -45,15 +51,36 @@ export function WeightProjectionConeChart({
       ]
     : null;
 
-  // Calculate Y min and max across all trajectories and optional target
-  const allValues = points.flatMap((p) => [
-    displayVal(p.medianKg),
-    displayVal(p.conservativeKg),
-    displayVal(p.aggressiveKg),
-  ]);
+  const inferredPoints = inferredProjection
+    ? [
+        {
+          ...todayPoint,
+          medianKg: inferredProjection.currentTrendWeightKg,
+        },
+        ...inferredProjection.projectionPoints,
+      ]
+    : null;
+
+  // Calculate Y min and max across all visible trajectories and optional target
+  const allValues: number[] = [];
+  if (showPrimary || (!secondaryPoints && !inferredPoints)) {
+    points.forEach((p) => {
+      allValues.push(
+        displayVal(p.medianKg),
+        displayVal(p.conservativeKg),
+        displayVal(p.aggressiveKg)
+      );
+    });
+  }
 
   if (secondaryPoints) {
     secondaryPoints.forEach((p) => {
+      allValues.push(displayVal(p.medianKg));
+    });
+  }
+
+  if (inferredPoints) {
+    inferredPoints.forEach((p) => {
       allValues.push(displayVal(p.medianKg));
     });
   }
@@ -98,6 +125,14 @@ export function WeightProjectionConeChart({
       })
     : null;
 
+  const inferredCoordinates = inferredPoints
+    ? inferredPoints.map((p, idx) => {
+        const x = padLeft + (idx / Math.max(1, inferredPoints.length - 1)) * usableWidth;
+        const yMedian = toY(displayVal(p.medianKg));
+        return { x, yMedian, point: p };
+      })
+    : null;
+
   // Build polygon path for the confidence cone (p10 to p90)
   // Forward along conservative/top boundary, backward along aggressive/bottom boundary
   const topCoords = coordinates.map((c) => {
@@ -123,6 +158,10 @@ export function WeightProjectionConeChart({
     ? secondaryCoordinates.map((c) => `${c.x},${c.yMedian}`).join(' ')
     : null;
 
+  const inferredPolyline = inferredCoordinates
+    ? inferredCoordinates.map((c) => `${c.x},${c.yMedian}`).join(' ')
+    : null;
+
   // Target Goal line
   const targetY =
     projection.targetWeightKg !== undefined
@@ -132,6 +171,8 @@ export function WeightProjectionConeChart({
   const activeCoord = activeIdx !== null ? coordinates[activeIdx] : null;
   const activeSecondaryCoord =
     activeIdx !== null && secondaryCoordinates ? secondaryCoordinates[activeIdx] : null;
+  const activeInferredCoord =
+    activeIdx !== null && inferredCoordinates ? inferredCoordinates[activeIdx] : null;
 
   return (
     <div className="space-y-2 select-none">
@@ -193,33 +234,37 @@ export function WeightProjectionConeChart({
           )}
 
           {/* Shaded Confidence Cone (p10 to p90) */}
-          <polygon points={conePolygonPoints} fill="url(#coneGradient)" />
+          {showPrimary && (
+            <>
+              <polygon points={conePolygonPoints} fill="url(#coneGradient)" />
 
-          {/* Confidence Cone Border Edges */}
-          <polyline
-            points={topCoords.join(' ')}
-            fill="none"
-            stroke="var(--color-border)"
-            strokeWidth="1"
-            strokeDasharray="2 2"
-          />
-          <polyline
-            points={[...bottomCoords].reverse().join(' ')}
-            fill="none"
-            stroke="var(--color-border)"
-            strokeWidth="1"
-            strokeDasharray="2 2"
-          />
+              {/* Confidence Cone Border Edges */}
+              <polyline
+                points={topCoords.join(' ')}
+                fill="none"
+                stroke="var(--color-border)"
+                strokeWidth="1"
+                strokeDasharray="2 2"
+              />
+              <polyline
+                points={[...bottomCoords].reverse().join(' ')}
+                fill="none"
+                stroke="var(--color-border)"
+                strokeWidth="1"
+                strokeDasharray="2 2"
+              />
 
-          {/* Median Trajectory Line (Solid Ink) */}
-          <polyline
-            points={medianPolyline}
-            fill="none"
-            stroke="var(--color-accent)"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+              {/* Median Trajectory Line (Solid Ink) */}
+              <polyline
+                points={medianPolyline}
+                fill="none"
+                stroke="var(--color-accent)"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </>
+          )}
 
           {/* Secondary Trajectory Line (Current Mean Logged Intake) */}
           {secondaryPolyline && (
@@ -234,21 +279,38 @@ export function WeightProjectionConeChart({
             />
           )}
 
-          {/* Milestone Key Markers (Today, W4, W8, W12) */}
+          {/* Inferred Trajectory Line (Actual Energy Delta) */}
+          {inferredPolyline && (
+            <polyline
+              points={inferredPolyline}
+              fill="none"
+              stroke="var(--color-warning)"
+              strokeWidth="2"
+              strokeDasharray="2 3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+
+          {/* Milestone Key Markers */}
           {coordinates.map((c, idx) => {
-            const isMilestone = idx === 0 || idx === 4 || idx === 8 || idx === 12;
+            const totalWeeks = points.length - 1;
+            const step = totalWeeks <= 4 ? 2 : totalWeeks <= 12 ? 4 : 8;
+            const isMilestone = idx === 0 || idx === totalWeeks || idx % step === 0;
             if (!isMilestone) return null;
 
             return (
               <g key={`marker-${idx}`}>
-                <circle
-                  cx={c.x}
-                  cy={c.yMedian}
-                  r="3.5"
-                  fill="var(--color-surface)"
-                  stroke="var(--color-accent)"
-                  strokeWidth="2"
-                />
+                {showPrimary && (
+                  <circle
+                    cx={c.x}
+                    cy={c.yMedian}
+                    r="3.5"
+                    fill="var(--color-surface)"
+                    stroke="var(--color-accent)"
+                    strokeWidth="2"
+                  />
+                )}
                 <text
                   x={c.x}
                   y={height - 8}
@@ -284,14 +346,26 @@ export function WeightProjectionConeChart({
                   strokeWidth="1.5"
                 />
               )}
-              <circle
-                cx={activeCoord.x}
-                cy={activeCoord.yMedian}
-                r="5"
-                fill="var(--color-accent)"
-                stroke="var(--color-surface)"
-                strokeWidth="2"
-              />
+              {activeInferredCoord && (
+                <circle
+                  cx={activeInferredCoord.x}
+                  cy={activeInferredCoord.yMedian}
+                  r="4"
+                  fill="var(--color-warning)"
+                  stroke="var(--color-surface)"
+                  strokeWidth="1.5"
+                />
+              )}
+              {showPrimary && (
+                <circle
+                  cx={activeCoord.x}
+                  cy={activeCoord.yMedian}
+                  r="5"
+                  fill="var(--color-accent)"
+                  stroke="var(--color-surface)"
+                  strokeWidth="2"
+                />
+              )}
             </g>
           )}
 
@@ -329,16 +403,23 @@ export function WeightProjectionConeChart({
                     activeCoord.point.date
                   )}`}
             </div>
-            <div className="font-bold text-[var(--color-accent)] text-xs mt-0.5">
-              {secondaryProjection ? 'Target: ' : ''}
-              {displayVal(activeCoord.point.medianKg)} {unit}
-            </div>
+            {showPrimary && (
+              <div className="font-bold text-[var(--color-accent)] text-xs mt-0.5">
+                {secondaryProjection || inferredProjection ? 'Planned: ' : ''}
+                {displayVal(activeCoord.point.medianKg)} {unit}
+              </div>
+            )}
             {activeSecondaryCoord && (
               <div className="text-[10px] font-semibold text-[var(--color-text-muted)] mt-0.5">
                 {secondaryLabel}: {displayVal(activeSecondaryCoord.point.medianKg)} {unit}
               </div>
             )}
-            {activeCoord.point.weeksFromNow > 0 && (
+            {activeInferredCoord && (
+              <div className="text-[10px] font-semibold text-[var(--color-warning)] mt-0.5">
+                {inferredLabel}: {displayVal(activeInferredCoord.point.medianKg)} {unit}
+              </div>
+            )}
+            {showPrimary && activeCoord.point.weeksFromNow > 0 && (
               <div className="text-[9px] text-[var(--color-text-muted)] mt-0.5">
                 Range: {displayVal(activeCoord.point.conservativeKg)} –{' '}
                 {displayVal(activeCoord.point.aggressiveKg)} {unit}
@@ -351,20 +432,30 @@ export function WeightProjectionConeChart({
 
       {/* Chart Legend */}
       <div className="flex items-center justify-center gap-4 text-[10px] text-[var(--color-text-muted)] pt-1 flex-wrap">
-        <div className="flex items-center gap-1.5">
-          <span className="w-3 h-0.5 bg-[var(--color-accent)] rounded-full" />
-          <span>{secondaryProjection ? 'Target Plan (p50)' : 'Expected Median (p50)'}</span>
-        </div>
+        {showPrimary && (
+          <div className="flex items-center gap-1.5">
+            <span className="w-3 h-0.5 bg-[var(--color-accent)] rounded-full" />
+            <span>{secondaryProjection || inferredProjection ? 'Target Plan (p50)' : 'Expected Median (p50)'}</span>
+          </div>
+        )}
         {secondaryProjection && (
           <div className="flex items-center gap-1.5">
             <span className="w-3 h-0 border-t-2 border-dashed border-[var(--color-text-muted)]" />
             <span>{secondaryLabel}</span>
           </div>
         )}
-        <div className="flex items-center gap-1.5">
-          <span className="w-3 h-2 bg-[var(--color-border)] rounded-xs opacity-70" />
-          <span>Confidence Cone (p10–p90)</span>
-        </div>
+        {inferredProjection && (
+          <div className="flex items-center gap-1.5">
+            <span className="w-3 h-0 border-t-2 border-dotted border-[var(--color-warning)]" />
+            <span>{inferredLabel}</span>
+          </div>
+        )}
+        {showPrimary && (
+          <div className="flex items-center gap-1.5">
+            <span className="w-3 h-2 bg-[var(--color-border)] rounded-xs opacity-70" />
+            <span>Confidence Cone (p10–p90)</span>
+          </div>
+        )}
         {projection.targetWeightKg !== undefined && (
           <div className="flex items-center gap-1.5">
             <span className="w-3 h-0 border-t border-dashed border-[var(--color-accent)]" />

@@ -933,3 +933,125 @@ export function calculateConsecutiveStreak(
 
   return streak;
 }
+
+export interface NutritionMacroTotals {
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+/**
+ * Sums food items and rounds totals to avoid IEEE-754 repeating decimals
+ * (calories to integer, macros to at most 1 decimal place).
+ */
+export function sumNutritionTotals(
+  items: ReadonlyArray<{ calories?: number; protein?: number; carbs?: number; fat?: number }>
+): NutritionMacroTotals {
+  let calories = 0;
+  let protein = 0;
+  let carbs = 0;
+  let fat = 0;
+  for (const item of items) {
+    if (Number.isFinite(item.calories)) calories += item.calories!;
+    if (Number.isFinite(item.protein)) protein += item.protein!;
+    if (Number.isFinite(item.carbs)) carbs += item.carbs!;
+    if (Number.isFinite(item.fat)) fat += item.fat!;
+  }
+  return {
+    calories: Math.round(calories),
+    protein: Number(protein.toFixed(1)),
+    carbs: Number(carbs.toFixed(1)),
+    fat: Number(fat.toFixed(1)),
+  };
+}
+
+export interface WeightTimelinePoint {
+  date: string;
+  trendWeightKg: number;
+  actualWeightKg?: number;
+  isProjected?: boolean;
+}
+
+/**
+ * Expands EWMA weight trend points into a continuous daily calendar series up to `todayStr`,
+ * leaving unlogged days blank on raw scale and extending the trend after the last weigh-in
+ * using the inferred daily calorie delta (7700 kcal/kg).
+ */
+export function buildWeightTimelineWithProjection(
+  trendPoints: ReadonlyArray<{ date: string; actualWeightKg: number; trendWeightKg: number }>,
+  inferredDailyDeltaKcal = 0,
+  todayStr: string = getLocalDateString()
+): WeightTimelinePoint[] {
+  if (!trendPoints || trendPoints.length === 0) return [];
+
+  const byDate = new Map<string, { actualWeightKg: number; trendWeightKg: number }>();
+  for (const pt of trendPoints) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(pt.date)) {
+      byDate.set(pt.date, { actualWeightKg: pt.actualWeightKg, trendWeightKg: pt.trendWeightKg });
+    }
+  }
+  const loggedDates = Array.from(byDate.keys()).sort();
+  if (loggedDates.length === 0) return [];
+
+  const firstDate = loggedDates[0];
+  const lastLoggedDate = loggedDates[loggedDates.length - 1];
+  const endDate = todayStr > lastLoggedDate ? todayStr : lastLoggedDate;
+
+  const out: WeightTimelinePoint[] = [];
+  let loggedIdx = 0;
+  let cursor = firstDate;
+  const maxDays = 730;
+
+  while (cursor <= endDate && out.length < maxDays) {
+    const exact = byDate.get(cursor);
+    if (exact) {
+      out.push({
+        date: cursor,
+        trendWeightKg: exact.trendWeightKg,
+        actualWeightKg: exact.actualWeightKg,
+        isProjected: false,
+      });
+      while (loggedIdx < loggedDates.length && loggedDates[loggedIdx] <= cursor) {
+        loggedIdx++;
+      }
+    } else if (cursor < lastLoggedDate) {
+      const prevDate = loggedDates[Math.max(0, loggedIdx - 1)];
+      const nextDate = loggedDates[Math.min(loggedDates.length - 1, loggedIdx)];
+      const prevTrend = byDate.get(prevDate)!.trendWeightKg;
+      const nextTrend = byDate.get(nextDate)!.trendWeightKg;
+      const spanMs = new Date(`${nextDate}T12:00:00Z`).getTime() - new Date(`${prevDate}T12:00:00Z`).getTime();
+      const stepMs = new Date(`${cursor}T12:00:00Z`).getTime() - new Date(`${prevDate}T12:00:00Z`).getTime();
+      const ratio = spanMs > 0 ? Math.max(0, Math.min(1, stepMs / spanMs)) : 0;
+      out.push({
+        date: cursor,
+        trendWeightKg: Number((prevTrend + (nextTrend - prevTrend) * ratio).toFixed(2)),
+        isProjected: false,
+      });
+    } else {
+      const lastTrend = byDate.get(lastLoggedDate)!.trendWeightKg;
+      const daysSinceLast = Math.max(
+        1,
+        Math.round(
+          (new Date(`${cursor}T12:00:00Z`).getTime() - new Date(`${lastLoggedDate}T12:00:00Z`).getTime()) /
+            86400000
+        )
+      );
+      const safeDailyDelta = Number.isFinite(inferredDailyDeltaKcal)
+        ? Math.max(-1650, Math.min(1650, inferredDailyDeltaKcal))
+        : 0;
+      const projectedKg = Math.max(
+        25,
+        Math.min(350, lastTrend + (safeDailyDelta / 7700) * daysSinceLast)
+      );
+      out.push({
+        date: cursor,
+        trendWeightKg: Number(projectedKg.toFixed(2)),
+        isProjected: true,
+      });
+    }
+    cursor = shiftIsoDate(cursor, 1);
+  }
+
+  return out;
+}

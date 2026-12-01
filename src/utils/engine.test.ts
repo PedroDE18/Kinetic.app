@@ -16,6 +16,8 @@ import {
   calculateWeightTrendProjection,
   calculateEffectiveLoadKg,
   calculateWeeklyInferredIntake,
+  sumNutritionTotals,
+  buildWeightTimelineWithProjection,
 } from './engine';
 import { WeightRecord, LoggedFood, CompletedWorkout, CardioSession } from '../types';
 
@@ -411,4 +413,36 @@ test('calculateWeeklyInferredIntake derives weekly intake, balance, and mismatch
   assert.equal(weeks[0].mismatchKcal, 250);
 
   assert.deepEqual(calculateWeeklyInferredIntake([], [], 2400), []);
+});
+
+test('sumNutritionTotals rounds repeating IEEE-754 macro decimals cleanly', () => {
+  const totals = sumNutritionTotals([
+    { calories: 410.4, protein: 30.33333333333333, carbs: 100.55555555555556, fat: 12.11111111111111 },
+    { calories: 250.3, protein: 20.33333333333333, carbs: 25, fat: 8.22222222222222 },
+  ]);
+  assert.equal(totals.calories, 661);
+  assert.equal(totals.protein, 50.7);
+  assert.equal(totals.carbs, 125.6);
+  assert.equal(totals.fat, 20.3);
+});
+
+test('buildWeightTimelineWithProjection appends blank unlogged days and dashed inferred trend', () => {
+  const trend = [
+    { date: '2026-10-01', actualWeightKg: 80.0, trendWeightKg: 80.0 },
+    { date: '2026-10-03', actualWeightKg: 79.6, trendWeightKg: 79.8 },
+  ];
+  const timeline = buildWeightTimelineWithProjection(trend, -770, '2026-10-05');
+  assert.equal(timeline.length, 5);
+  assert.equal(timeline[0].actualWeightKg, 80.0);
+  assert.equal(timeline[1].date, '2026-10-02');
+  assert.equal(timeline[1].actualWeightKg, undefined);
+  assert.equal(timeline[1].isProjected, false);
+  assert.equal(timeline[2].actualWeightKg, 79.6);
+  assert.equal(timeline[3].date, '2026-10-04');
+  assert.equal(timeline[3].actualWeightKg, undefined);
+  assert.equal(timeline[3].isProjected, true);
+  assert.equal(timeline[3].trendWeightKg, 79.7);
+  assert.equal(timeline[4].date, '2026-10-05');
+  assert.equal(timeline[4].isProjected, true);
+  assert.equal(timeline[4].trendWeightKg, 79.6);
 });
