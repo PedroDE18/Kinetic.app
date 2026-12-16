@@ -602,9 +602,9 @@ export function calculateRoutineVolumeHistory(
   workouts: CompletedWorkout[]
 ): Record<string, { date: string; volumeKg: number }[]> {
   const result: Record<string, { date: string; volumeKg: number }[]> = {};
-  const sorted = [...workouts].sort(
-    (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
-  );
+  const sorted = [...workouts]
+    .filter((w) => Number.isFinite(w.totalVolumeKg) && w.totalVolumeKg > 0)
+    .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
 
   sorted.forEach((w) => {
     const key = w.name;
@@ -627,6 +627,7 @@ export function calculateGlobalVolumeHistory(
   workouts: CompletedWorkout[]
 ): { date: string; volumeKg: number; workoutName: string }[] {
   return [...workouts]
+    .filter((w) => Number.isFinite(w.totalVolumeKg) && w.totalVolumeKg > 0)
     .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
     .map((w) => ({
       date: w.startTime.split('T')[0],

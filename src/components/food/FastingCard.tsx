@@ -11,6 +11,7 @@ import {
   formatMinutesCompact,
 } from '../../utils/fasting';
 import { getTranslations, LOCALE_MAP, resolveInitialLanguage } from '../../utils/i18n';
+import { FastingMetabolicChart } from './FastingMetabolicChart';
 
 function toLocalDateTimeInput(iso: string): string {
   const d = new Date(iso);
@@ -220,6 +221,8 @@ export function FastingCard() {
             <span>{formatTimeShort(activeFast.startedAt)}</span>
             <span>→ {formatTimeShort(metrics.targetEndAt)}</span>
           </div>
+
+          <FastingMetabolicChart elapsedMs={metrics.elapsedMs} />
 
           {editingStart && (
             <div className="flex items-center gap-2 pt-1">

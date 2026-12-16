@@ -522,5 +522,27 @@
     "reporter": "human_user",
     "status": "resolved",
     "resolutionCommit": "feat(progress): extend BW trend timeline with blank unlogged days, dashed inferred projection, and 1W/2W/1M/3M/6M/All scales"
+  },
+  {
+    "id": "fric-1797449466595",
+    "timestamp": "2026-12-16T19:31:06.596Z",
+    "category": "workout_logging",
+    "severity": "minor_annoyance",
+    "title": "In the progression view of resistance exercises i cant select a range of time to see my progression...",
+    "description": "The problem makes it so the graph is too weighted to 0 volume imports from other apps, that dont help in anything... i guess you could also remove all 0 volume entries from the graph",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "feat(progress): filter 0-volume workouts and add 1M/3M/6M/All time range selector to Strength progression"
+  },
+  {
+    "id": "fric-1797449360653",
+    "timestamp": "2026-12-16T19:29:20.653Z",
+    "category": "feature_request",
+    "severity": "enhancement",
+    "title": "Add a visualizer of the metabolic state you are on during the fasting",
+    "description": "For example, for the x first hours it could say \"Using Glycogen\", then \"Migrating to Beta-Oxidation\", \"Migrating to Gliconeogenesis\", \"Running on Cetolysis\"... i dont want just a phrase but to be shown on what point of the classic graph of metabolic origins of energy im currently at in a fast",
+    "reporter": "human_user",
+    "status": "resolved",
+    "resolutionCommit": "feat(fasting): add Cahill 5-stage metabolic fuel origin curve visualizer to FastingCard"
   }
 ]

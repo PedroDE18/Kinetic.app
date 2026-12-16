@@ -37,6 +37,7 @@ export function PhysicalProgressTab({
     'metabolic' | 'strength' | 'cardio' | 'biometrics'
   >('metabolic');
   const [timeRange, setTimeRange] = useState<'1W' | '2W' | '1M' | '3M' | '6M' | 'All'>('1M');
+  const [strengthTimeRange, setStrengthTimeRange] = useState<'1M' | '3M' | '6M' | 'All'>('3M');
   const [selectedRoutine, setSelectedRoutine] = useState<string>('all');
 
   const weightTrend = useMemo(() => calculateWeightTrend(weights), [weights]);
@@ -143,7 +144,16 @@ export function PhysicalProgressTab({
     }));
   }, [loggedFoods, profile.targets?.calories, tdeeData.estimatedTdee]);
 
-  const activeVolumeSeries = selectedRoutine === 'all' ? globalVolumeData : activeRoutineData || [];
+  const rawVolumeSeries = selectedRoutine === 'all' ? globalVolumeData : activeRoutineData || [];
+  const activeVolumeSeries = useMemo(() => {
+    const nonZero = rawVolumeSeries.filter((d) => d.volumeKg > 0);
+    if (strengthTimeRange === 'All') return nonZero;
+    const days = strengthTimeRange === '1M' ? 30 : strengthTimeRange === '3M' ? 90 : 180;
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - days);
+    const cutoffStr = getLocalDateString(cutoff);
+    return nonZero.filter((d) => d.date >= cutoffStr);
+  }, [rawVolumeSeries, strengthTimeRange]);
 
   return (
     <div className="space-y-4">
@@ -457,13 +467,32 @@ export function PhysicalProgressTab({
       {physicalCategory === 'strength' && (
         <div className="space-y-4">
           <section className="p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl space-y-3 shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs uppercase font-bold tracking-wider text-[var(--color-text-muted)]">
-                Strength Volume Progression
-              </span>
-              <span className="text-xs font-bold text-[var(--color-accent)]">
-                {totalGlobalVolumeKg.toLocaleString()} kg lifted all-time
-              </span>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <span className="text-xs uppercase font-bold tracking-wider text-[var(--color-text-muted)] block">
+                  Strength Volume Progression
+                </span>
+                <span className="text-xs font-bold text-[var(--color-accent)]">
+                  {totalGlobalVolumeKg.toLocaleString()} kg lifted all-time
+                </span>
+              </div>
+
+              <div className="flex bg-[var(--color-surface-sunken)] rounded-xl p-1 border border-[var(--color-border)] text-[10px] font-bold">
+                {(['1M', '3M', '6M', 'All'] as const).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setStrengthTimeRange(r)}
+                    className={`min-h-[28px] px-2.5 py-0.5 rounded-lg transition-all ${
+                      strengthTimeRange === r
+                        ? 'bg-[var(--color-surface-raised)] text-[var(--color-accent)] shadow-xs'
+                        : 'text-[var(--color-text-subtle)]'
+                    }`}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {availableRoutineNames.length > 0 && (
@@ -476,7 +505,7 @@ export function PhysicalProgressTab({
                       : 'bg-[var(--color-surface-sunken)] text-[var(--color-text-muted)] border border-[var(--color-border)]'
                   }`}
                 >
-                  All Sessions ({completedWorkouts.length})
+                  All Sessions ({globalVolumeData.length})
                 </button>
                 {availableRoutineNames.map((name) => (
                   <button

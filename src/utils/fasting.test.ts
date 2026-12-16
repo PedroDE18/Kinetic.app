@@ -10,6 +10,7 @@ import {
   computeEatingWindow,
   formatFastDuration,
   computeFastingStats,
+  computeFastingMetabolicState,
 } from './fasting';
 
 describe('Intermittent Fasting Engine (fasting.ts)', () => {
@@ -156,5 +157,26 @@ describe('Intermittent Fasting Engine (fasting.ts)', () => {
     assert.strictEqual(stats.completionRatePct, 50);
     assert.strictEqual(stats.avgDurationMinutes, 840);
     assert.strictEqual(stats.longestFastMinutes, 960);
+  });
+
+  it('computeFastingMetabolicState maps elapsed fasting hours across Cahill stages I..V', () => {
+    const s1 = computeFastingMetabolicState(1.5 * 3600_000);
+    assert.strictEqual(s1.stage, 'I');
+    assert.ok(s1.exogenousGph > 0);
+
+    const s2 = computeFastingMetabolicState(10 * 3600_000);
+    assert.strictEqual(s2.stage, 'II');
+    assert.ok(s2.glycogenGph > s2.gluconeogenesisGph);
+
+    const s3 = computeFastingMetabolicState(22 * 3600_000);
+    assert.strictEqual(s3.stage, 'III');
+    assert.ok(s3.gluconeogenesisGph > s3.glycogenGph);
+
+    const s4 = computeFastingMetabolicState(38 * 3600_000);
+    assert.strictEqual(s4.stage, 'IV');
+
+    const s5 = computeFastingMetabolicState(54 * 3600_000);
+    assert.strictEqual(s5.stage, 'V');
+    assert.ok(s5.markerXRatio > s4.markerXRatio);
   });
 });

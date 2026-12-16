@@ -9,6 +9,7 @@ import {
   convertKgToLb,
   convertLbToKg,
   calculateRoutineVolumeHistory,
+  calculateGlobalVolumeHistory,
   formatPace,
   formatSpeed,
   calculateCardioStats,
@@ -175,6 +176,21 @@ test('routine volume history groups volume correctly by routine', () => {
   assert.equal(history['Upper Hypertrophy A'].length, 2);
   assert.equal(history['Upper Hypertrophy A'][1].volumeKg, 9500);
   assert.equal(history['Lower Strength B'].length, 1);
+
+  const withZeroImport: CompletedWorkout[] = [
+    ...workouts,
+    {
+      id: 'w-garmin-0',
+      name: 'Garmin Import',
+      startTime: '2026-10-25T10:00:00Z',
+      endTime: '2026-10-25T11:00:00Z',
+      durationSeconds: 3600,
+      totalVolumeKg: 0,
+      exercises: [],
+    },
+  ];
+  assert.equal(calculateGlobalVolumeHistory(withZeroImport).length, 3);
+  assert.equal(calculateRoutineVolumeHistory(withZeroImport)['Garmin Import'], undefined);
 });
 
 test('formatPace and calculateCardioStats compute records accurately', () => {

@@ -346,3 +346,125 @@ export function computeFastingStats(logs: FastingLogRecord[]): {
     longestFastMinutes,
   };
 }
+
+export interface FastingMetabolicStage {
+  stage: 'I' | 'II' | 'III' | 'IV' | 'V';
+  title: string;
+  glucoseOrigin: string;
+  brainFuel: string;
+  elapsedHours: number;
+  /** Normalized horizontal position [0..1] along Cahill's 5-stage diagram */
+  markerXRatio: number;
+  /** Glucose utilization estimates (g/h) matching Cahill Figure 1 */
+  exogenousGph: number;
+  glycogenGph: number;
+  gluconeogenesisGph: number;
+}
+
+/**
+ * Maps elapsed fasting time onto Cahill's classic 5-stage metabolic fuel diagram:
+ * I (0-4h): Exogenous glucose
+ * II (4-16h): Glycogenolysis + rising Beta-Oxidation
+ * III (16-32h): Gluconeogenesis overtakes Glycogen
+ * IV (32-48h+ / 2-24d): Ketogenesis & Ketone adaptation
+ * V (24d+): Deep Ketolysis steady state
+ */
+export function computeFastingMetabolicState(elapsedMs: number): FastingMetabolicStage {
+  const safeMs = Number.isFinite(elapsedMs) && elapsedMs > 0 ? elapsedMs : 0;
+  const elapsedHours = Number((safeMs / 3600_000).toFixed(2));
+
+  // Piecewise horizontal mapping: 0..32h spans [0, 0.72], 32..72h+ spans [0.72, 1.0]
+  const markerXRatio =
+    elapsedHours <= 32
+      ? (elapsedHours / 32) * 0.72
+      : 0.72 + Math.min(1, (elapsedHours - 32) / 40) * 0.28;
+
+  // Curve values (g/h) approximating Cahill Fig. 1
+  const exogenousGph =
+    elapsedHours <= 4.5 ? Number(Math.max(0, 40 * Math.pow(1 - elapsedHours / 4.5, 2.2)).toFixed(1)) : 0;
+
+  let glycogenGph = 0;
+  if (elapsedHours >= 2.5 && elapsedHours <= 31) {
+    if (elapsedHours <= 7) {
+      glycogenGph = ((elapsedHours - 2.5) / 4.5) * 8.2;
+    } else {
+      glycogenGph = Math.max(0, 8.2 * (1 - (elapsedHours - 7) / 24));
+    }
+  }
+  glycogenGph = Number(glycogenGph.toFixed(1));
+
+  let gluconeogenesisGph = 0;
+  if (elapsedHours >= 4) {
+    if (elapsedHours <= 32) {
+      gluconeogenesisGph = ((elapsedHours - 4) / 28) * 8.0;
+    } else {
+      // Plateaus and tapers gently in prolonged ketolysis (stages IV-V)
+      gluconeogenesisGph = Math.max(3.8, 8.0 - Math.min(1, (elapsedHours - 32) / 48) * 4.2);
+    }
+  }
+  gluconeogenesisGph = Number(gluconeogenesisGph.toFixed(1));
+
+  if (elapsedHours < 4) {
+    return {
+      stage: 'I',
+      title: 'Using Exogenous Glucose',
+      glucoseOrigin: 'Exogenous (dietary)',
+      brainFuel: 'Glucose',
+      elapsedHours,
+      markerXRatio,
+      exogenousGph,
+      glycogenGph,
+      gluconeogenesisGph,
+    };
+  }
+  if (elapsedHours < 16) {
+    return {
+      stage: 'II',
+      title: 'Using Glycogen → Beta-Oxidation',
+      glucoseOrigin: 'Hepatic glycogen + rising gluconeogenesis',
+      brainFuel: 'Glucose (muscle sparing via FFA)',
+      elapsedHours,
+      markerXRatio,
+      exogenousGph,
+      glycogenGph,
+      gluconeogenesisGph,
+    };
+  }
+  if (elapsedHours < 32) {
+    return {
+      stage: 'III',
+      title: 'Migrating to Gluconeogenesis',
+      glucoseOrigin: 'Gluconeogenesis > Glycogen',
+      brainFuel: 'Glucose + early ketones',
+      elapsedHours,
+      markerXRatio,
+      exogenousGph,
+      glycogenGph,
+      gluconeogenesisGph,
+    };
+  }
+  if (elapsedHours < 48) {
+    return {
+      stage: 'IV',
+      title: 'Migrating to Ketolysis',
+      glucoseOrigin: 'Hepatic & renal gluconeogenesis',
+      brainFuel: 'Glucose + Ketone bodies',
+      elapsedHours,
+      markerXRatio,
+      exogenousGph,
+      glycogenGph,
+      gluconeogenesisGph,
+    };
+  }
+  return {
+    stage: 'V',
+    title: 'Running on Ketolysis',
+    glucoseOrigin: 'Ketone-sparing gluconeogenesis',
+    brainFuel: 'Ketone bodies > Glucose',
+    elapsedHours,
+    markerXRatio,
+    exogenousGph,
+    glycogenGph,
+    gluconeogenesisGph,
+  };
+}
