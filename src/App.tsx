@@ -36,9 +36,9 @@ import { Play, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { MealType } from './types';
 
 function AppContent() {
-  const { state, importHealthBatch, replaceFitnessState } = useFitness();
+  const { state, importHealthBatch, mergeCloudState } = useFitness();
   const { currentUser } = useAuth();
-  const [activeTab, setActiveTab] = useState<TabType>('today');
+  const [activeTab, setActiveTab] = useState<TabType>(() => (state.activeWorkout ? 'train' : 'today'));
 
   // Modals
   const [showAddFoodModal, setShowAddFoodModal] = useState(false);
@@ -94,32 +94,13 @@ function AppContent() {
         const cloudState = await loadUserFitnessState(uid);
         if (cloudState && isMounted) {
           hasHydratedFromCloud.current = true;
-          const localState = latestStateRef.current;
-          const cloudWeightsCount = Array.isArray(cloudState.weights) ? cloudState.weights.length : 0;
-          const localWeightsCount = localState.weights.length;
-          const cloudFoodsCount = Array.isArray(cloudState.loggedFoods) ? cloudState.loggedFoods.length : 0;
-          const localFoodsCount = localState.loggedFoods.length;
-          const cloudCardioCount = Array.isArray(cloudState.cardioSessions) ? cloudState.cardioSessions.length : 0;
-          const localCardioCount = localState.cardioSessions.length;
-          const cloudSleepCount = Array.isArray(cloudState.sleepRecords) ? cloudState.sleepRecords.length : 0;
-          const localSleepCount = localState.sleepRecords.length;
-
-          // If cloud has more data or local has empty records, hydrate from cloud
-          if (
-            cloudWeightsCount > localWeightsCount ||
-            cloudFoodsCount > localFoodsCount ||
-            cloudCardioCount > localCardioCount ||
-            cloudSleepCount > localSleepCount ||
-            (localWeightsCount === 0 && localFoodsCount === 0)
-          ) {
-            replaceFitnessState(cloudState);
-            // Re-apply latest Garmin cloud snapshot so hydration never drops recent automated syncs
-            if (latestGarminSyncRef.current) {
-              importHealthBatch(latestGarminSyncRef.current.payload);
-            }
-            setHealthSyncToast('Restored your life data from Firebase Cloud!');
-            setTimeout(() => setHealthSyncToast(null), 4000);
+          // Non-destructive union merge: preserves BOTH local-only weigh-ins/workouts and cloud records
+          mergeCloudState(cloudState);
+          if (latestGarminSyncRef.current) {
+            importHealthBatch(latestGarminSyncRef.current.payload);
           }
+          setHealthSyncToast('Synced your data safely with Firebase Cloud');
+          setTimeout(() => setHealthSyncToast(null), 3500);
         }
       } catch (e) {
         console.warn('Cloud hydration check skipped:', e);
@@ -130,20 +111,34 @@ function AppContent() {
     return () => {
       isMounted = false;
     };
-  }, [currentUser?.uid, replaceFitnessState, importHealthBatch]);
+  }, [currentUser?.uid, mergeCloudState, importHealthBatch]);
 
-  // Debounced Auto-sync to Firebase Firestore whenever state changes
+  // Debounced Auto-sync to Firebase Firestore + immediate flush on pagehide/backgrounding (iOS Safari)
   useEffect(() => {
     if (!currentUser?.uid) return;
+    const uid = currentUser.uid;
     const timer = setTimeout(async () => {
       try {
-        await saveUserFitnessState(currentUser.uid, state);
+        await saveUserFitnessState(uid, latestStateRef.current);
       } catch (e) {
         console.warn('Background auto-sync to Firestore failed:', e);
       }
-    }, 2500);
+    }, 1500);
 
-    return () => clearTimeout(timer);
+    const flushCloud = () => {
+      saveUserFitnessState(uid, latestStateRef.current).catch(() => {});
+    };
+    const handleVis = () => {
+      if (document.visibilityState === 'hidden') flushCloud();
+    };
+    window.addEventListener('pagehide', flushCloud);
+    document.addEventListener('visibilitychange', handleVis);
+
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pagehide', flushCloud);
+      document.removeEventListener('visibilitychange', handleVis);
+    };
   }, [state, currentUser?.uid]);
 
   // Real-time subscription to automated Garmin Personal API sync snapshot in Firestore

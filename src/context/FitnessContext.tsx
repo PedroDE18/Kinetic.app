@@ -190,7 +190,7 @@ export interface FitnessContextType {
   getScheduledDayForDate: (date?: Date | string) => WeeklyRoutineDay;
   startWorkout: (templateId?: string) => void;
   updateActiveWorkout: (workout: ActiveWorkoutSession | null) => void;
-  finishActiveWorkout: (notes?: string) => CompletedWorkout | null;
+  finishActiveWorkout: (notes?: string, durationOverrideSeconds?: number) => CompletedWorkout | null;
   cancelActiveWorkout: () => void;
   saveWorkoutTemplate: (template: WorkoutTemplate) => void;
   deleteWorkoutTemplate: (id: string) => void;
@@ -211,6 +211,7 @@ export interface FitnessContextType {
   loadDemoData: () => void;
   clearAllHistory: () => void;
   replaceFitnessState: (newState: FitnessState) => void;
+  mergeCloudState: (cloudState: Partial<FitnessState>) => void;
   exportAllJson: () => void;
   importAllJson: (payload: string) => { ok: boolean; error?: string };
   exportCsv: (type: 'weights' | 'foods' | 'workouts' | 'cardio' | 'fasting') => void;
@@ -436,23 +437,37 @@ export function mergeHealthBatchIntoState(
     }
   }
 
-  const weightMap = new Map(prev.weights.map((w) => [w.date, w]));
+  const weightMap = new Map(prev.weights.map((w) => [w.date.slice(0, 10), w]));
   let addedWeights = 0;
   for (const w of batch.weights || []) {
-    const existing = weightMap.get(w.date);
+    const dateKey = typeof w.date === 'string' ? w.date.slice(0, 10) : w.date;
+    const normalizedW = { ...w, date: dateKey };
+    const existing = weightMap.get(dateKey);
     if (!existing) {
-      weightMap.set(w.date, w);
+      weightMap.set(dateKey, normalizedW);
       addedWeights++;
-    } else if (
-      existing.weightKg !== w.weightKg ||
-      (w.bodyFatPct !== undefined && existing.bodyFatPct !== w.bodyFatPct)
-    ) {
-      weightMap.set(w.date, {
-        ...existing,
-        ...w,
-        waistCm: w.waistCm ?? existing.waistCm,
-      });
-      addedWeights++;
+    } else {
+      // Never overwrite a user's manual weigh-in with an automated wearable sync on the same day
+      const existingIsImported =
+        typeof existing.notes === 'string' &&
+        (existing.notes.startsWith('Imported from') || existing.notes === 'Garmin Personal API');
+      const incomingIsImported =
+        typeof normalizedW.notes === 'string' &&
+        (normalizedW.notes.startsWith('Imported from') || normalizedW.notes === 'Garmin Personal API');
+      if (!existingIsImported && incomingIsImported) {
+        continue;
+      }
+      if (
+        existing.weightKg !== normalizedW.weightKg ||
+        (normalizedW.bodyFatPct !== undefined && existing.bodyFatPct !== normalizedW.bodyFatPct)
+      ) {
+        weightMap.set(dateKey, {
+          ...existing,
+          ...normalizedW,
+          waistCm: normalizedW.waistCm ?? existing.waistCm,
+        });
+        addedWeights++;
+      }
     }
   }
 
@@ -512,6 +527,135 @@ export function mergeHealthBatchIntoState(
   };
 }
 
+/**
+ * Non-destructive union merge of local state and Firestore cloud snapshot.
+ * Guarantees locally entered weigh-ins, completed workouts, logged foods, habits,
+ * and active sessions are NEVER wiped out by cloud hydration.
+ */
+export function mergeCloudFitnessState(
+  localState: FitnessState,
+  cloudPartial?: Partial<FitnessState> | null
+): FitnessState {
+  if (!cloudPartial || !cloudPartial.profile) return localState;
+  const cloud = normalizeFitnessState(cloudPartial);
+
+  const unionById = <T extends { id: string }>(localArr: T[], cloudArr: T[]): T[] => {
+    const map = new Map<string, T>();
+    for (const item of cloudArr) map.set(item.id, item);
+    for (const item of localArr) map.set(item.id, item);
+    return Array.from(map.values());
+  };
+
+  // Weights: union by YYYY-MM-DD; local wins on same date so manual weigh-ins never vanish
+  const weightMap = new Map<string, WeightRecord>();
+  for (const w of cloud.weights) {
+    const key = typeof w.date === 'string' ? w.date.slice(0, 10) : w.date;
+    weightMap.set(key, { ...w, date: key });
+  }
+  for (const w of localState.weights) {
+    const key = typeof w.date === 'string' ? w.date.slice(0, 10) : w.date;
+    const prev = weightMap.get(key);
+    weightMap.set(key, {
+      ...(prev ?? {}),
+      ...w,
+      date: key,
+      waistCm: w.waistCm ?? prev?.waistCm,
+      bodyFatPct: w.bodyFatPct ?? prev?.bodyFatPct,
+    });
+  }
+  const mergedWeights = Array.from(weightMap.values()).sort(
+    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+  );
+
+  // Sleep: union by date
+  const sleepByDate = new Map<string, SleepRecord>();
+  for (const s of cloud.sleepRecords) sleepByDate.set(s.date, s);
+  for (const s of localState.sleepRecords) sleepByDate.set(s.date, s);
+  const mergedSleep = Array.from(sleepByDate.values()).sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+  );
+
+  // Hydration: max ml per day
+  const mergedHydration: Record<string, number> = { ...cloud.hydrationLogs };
+  for (const [day, ml] of Object.entries(localState.hydrationLogs || {})) {
+    mergedHydration[day] = Math.max(ml || 0, mergedHydration[day] || 0);
+  }
+  const todayStr = getLocalDateString();
+  const mergedWaterToday =
+    mergedHydration[todayStr] ?? Math.max(localState.waterMlToday || 0, cloud.waterMlToday || 0);
+
+  // Habits: union by id + merge completedDates
+  const habitMap = new Map<string, EunoiaHabit>();
+  for (const h of cloud.habits) habitMap.set(h.id, h);
+  for (const h of localState.habits) {
+    const cloudH = habitMap.get(h.id);
+    if (cloudH) {
+      habitMap.set(h.id, {
+        ...h,
+        completedDates: Array.from(new Set([...cloudH.completedDates, ...h.completedDates])).sort(),
+      });
+    } else {
+      habitMap.set(h.id, h);
+    }
+  }
+
+  const localIsFresh =
+    localState.weights.length === 0 &&
+    localState.loggedFoods.length === 0 &&
+    localState.completedWorkouts.length === 0;
+  const mergedProfile: UserProfile = localIsFresh
+    ? {
+        ...cloud.profile,
+        geminiApiKey: localState.profile.geminiApiKey || cloud.profile.geminiApiKey,
+        aiBaseUrl: localState.profile.aiBaseUrl || cloud.profile.aiBaseUrl,
+        aiApiKey: localState.profile.aiApiKey || cloud.profile.aiApiKey,
+        aiModel: localState.profile.aiModel || cloud.profile.aiModel,
+      }
+    : {
+        ...cloud.profile,
+        ...localState.profile,
+        targets: {
+          ...cloud.profile.targets,
+          ...localState.profile.targets,
+        },
+        geminiApiKey: localState.profile.geminiApiKey || cloud.profile.geminiApiKey,
+        aiBaseUrl: localState.profile.aiBaseUrl || cloud.profile.aiBaseUrl,
+        aiApiKey: localState.profile.aiApiKey || cloud.profile.aiApiKey,
+        aiModel: localState.profile.aiModel || cloud.profile.aiModel,
+      };
+
+  return normalizeFitnessState({
+    ...cloud,
+    ...localState,
+    profile: mergedProfile,
+    weights: mergedWeights,
+    loggedFoods: unionById(localState.loggedFoods, cloud.loggedFoods).sort(
+      (a, b) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime()
+    ),
+    completedWorkouts: unionById(localState.completedWorkouts, cloud.completedWorkouts).sort(
+      (a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime()
+    ),
+    cardioSessions: unionById(localState.cardioSessions, cloud.cardioSessions).sort(
+      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+    ),
+    sleepRecords: mergedSleep,
+    reflections: unionById(localState.reflections, cloud.reflections).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    ),
+    fastingLogs: unionById(localState.fastingLogs, cloud.fastingLogs).sort(
+      (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
+    ),
+    templates: unionById(localState.templates, cloud.templates),
+    habits: Array.from(habitMap.values()),
+    foodLibrary: mergeLibraries(localState.foodLibrary, cloud.foodLibrary),
+    exercises: mergeLibraries(localState.exercises, cloud.exercises),
+    hydrationLogs: mergedHydration,
+    waterMlToday: mergedWaterToday,
+    activeWorkout: localState.activeWorkout ?? cloud.activeWorkout,
+    activeFast: localState.activeFast ?? cloud.activeFast,
+  });
+}
+
 export function FitnessProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<FitnessState>(loadInitialFitnessState);
   const stateRef = useRef(state);
@@ -564,7 +708,20 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
     persistTimeoutRef.current = setTimeout(flushStorage, 250);
   }, [state, flushStorage]);
 
-  // Flush pending localStorage writes on unload or backgrounding (e.g. mobile Safari)
+  const writeStorageImmediate = useCallback((next: FitnessState) => {
+    stateRef.current = next;
+    if (persistTimeoutRef.current !== null) {
+      clearTimeout(persistTimeoutRef.current);
+      persistTimeoutRef.current = null;
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch (e) {
+      console.warn('Failed caching to localStorage:', e);
+    }
+  }, []);
+
+  // Flush pending localStorage writes on unload, pagehide (iOS Safari), or backgrounding
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') {
@@ -572,9 +729,11 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
       }
     };
     window.addEventListener('beforeunload', flushStorage);
+    window.addEventListener('pagehide', flushStorage);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
       window.removeEventListener('beforeunload', flushStorage);
+      window.removeEventListener('pagehide', flushStorage);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       flushStorage();
     };
@@ -588,14 +747,20 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addWeightRecord = (record: WeightRecord) => {
+    const normalizedRecord: WeightRecord = {
+      ...record,
+      date: typeof record.date === 'string' ? record.date.slice(0, 10) : record.date,
+    };
     setState((prev) => {
-      const filtered = prev.weights.filter((w) => w.date !== record.date);
-      return {
+      const filtered = prev.weights.filter((w) => w.date.slice(0, 10) !== normalizedRecord.date);
+      const next: FitnessState = {
         ...prev,
-        weights: [...filtered, record].sort(
+        weights: [...filtered, normalizedRecord].sort(
           (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
         ),
       };
+      writeStorageImmediate(next);
+      return next;
     });
   };
 
@@ -711,26 +876,40 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateActiveWorkout = (workout: ActiveWorkoutSession | null) => {
-    setState((prev) => ({ ...prev, activeWorkout: workout }));
+    setState((prev) => {
+      const next: FitnessState = { ...prev, activeWorkout: workout };
+      writeStorageImmediate(next);
+      return next;
+    });
   };
 
-  const finishActiveWorkout = (notes?: string): CompletedWorkout | null => {
-    if (!state.activeWorkout) return null;
+  const finishActiveWorkout = (
+    notes?: string,
+    durationOverrideSeconds?: number
+  ): CompletedWorkout | null => {
+    const snapshot = stateRef.current;
+    if (!snapshot.activeWorkout) return null;
 
-    const current = state.activeWorkout;
+    const current = snapshot.activeWorkout;
     const startTime = new Date(current.startTime).getTime();
-    const durationSeconds = Math.max(60, Math.round((Date.now() - startTime) / 1000));
+    const rawDurationSeconds = Math.max(60, Math.round((Date.now() - startTime) / 1000));
+    const durationSeconds =
+      typeof durationOverrideSeconds === 'number' &&
+      Number.isFinite(durationOverrideSeconds) &&
+      durationOverrideSeconds >= 60
+        ? Math.round(durationOverrideSeconds)
+        : rawDurationSeconds;
     const latestLoggedWeightKg =
-      state.weights.length > 0
-        ? [...state.weights].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]?.weightKg
+      snapshot.weights.length > 0
+        ? [...snapshot.weights].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]?.weightKg
         : undefined;
     const userBodyWeightKg =
-      state.profile.weightKg && state.profile.weightKg > 0
-        ? state.profile.weightKg
+      snapshot.profile.weightKg && snapshot.profile.weightKg > 0
+        ? snapshot.profile.weightKg
         : latestLoggedWeightKg && latestLoggedWeightKg > 0
           ? latestLoggedWeightKg
           : 0;
-    const exercisesById = Object.fromEntries(state.exercises.map((e) => [e.id, e]));
+    const exercisesById = Object.fromEntries(snapshot.exercises.map((e) => [e.id, e]));
     const totalVolumeKg = calculateWorkoutVolume(current.exercises, false, {
       userBodyWeightKg,
       exercisesById,
@@ -738,7 +917,7 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
 
     // Track any new personal records
     const prsAchieved: string[] = [];
-    const updatedExercises = [...state.exercises];
+    const updatedExercises = [...snapshot.exercises];
 
     current.exercises.forEach((ex) => {
       const exIndex = updatedExercises.findIndex((def) => def.id === ex.exerciseId);
@@ -773,12 +952,17 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
+    const endTimeIso =
+      typeof durationOverrideSeconds === 'number' && Number.isFinite(durationOverrideSeconds)
+        ? new Date(startTime + durationSeconds * 1000).toISOString()
+        : new Date().toISOString();
+
     const completed: CompletedWorkout = {
       id: `cw-${Date.now()}`,
       templateId: current.templateId,
       name: current.name,
       startTime: current.startTime,
-      endTime: new Date().toISOString(),
+      endTime: endTimeIso,
       durationSeconds,
       exercises: current.exercises,
       totalVolumeKg,
@@ -786,18 +970,26 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
       notes,
     };
 
-    setState((prev) => ({
-      ...prev,
-      activeWorkout: null,
-      completedWorkouts: [completed, ...prev.completedWorkouts],
-      exercises: updatedExercises,
-    }));
+    setState((prev) => {
+      const next: FitnessState = {
+        ...prev,
+        activeWorkout: null,
+        completedWorkouts: [completed, ...prev.completedWorkouts],
+        exercises: updatedExercises,
+      };
+      writeStorageImmediate(next);
+      return next;
+    });
 
     return completed;
   };
 
   const cancelActiveWorkout = () => {
-    setState((prev) => ({ ...prev, activeWorkout: null }));
+    setState((prev) => {
+      const next: FitnessState = { ...prev, activeWorkout: null };
+      writeStorageImmediate(next);
+      return next;
+    });
   };
 
   const saveWorkoutTemplate = (template: WorkoutTemplate) => {
@@ -921,9 +1113,21 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
   const replaceFitnessState = useCallback((newState: FitnessState) => {
     if (!newState || !newState.profile) return;
     const normalized = normalizeFitnessState(newState);
-    stateRef.current = normalized;
+    writeStorageImmediate(normalized);
     setState(normalized);
-  }, []);
+  }, [writeStorageImmediate]);
+
+  const mergeCloudState = useCallback(
+    (cloudState: Partial<FitnessState>) => {
+      if (!cloudState || !cloudState.profile) return;
+      setState((prev) => {
+        const merged = mergeCloudFitnessState(prev, cloudState);
+        writeStorageImmediate(merged);
+        return merged;
+      });
+    },
+    [writeStorageImmediate]
+  );
 
   const triggerBlobDownload = (content: string, mimeType: string, filename: string) => {
     const blob = new Blob([content], { type: mimeType });
@@ -1169,6 +1373,7 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
         loadDemoData,
         clearAllHistory,
         replaceFitnessState,
+        mergeCloudState,
         exportAllJson,
         importAllJson,
         exportCsv,

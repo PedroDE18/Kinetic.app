@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Clock } from 'lucide-react';
+import { AlertTriangle, Clock, Sun } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { ActiveWorkoutSession, CompletedWorkout, ExerciseDefinition, ExerciseSet, SetType } from '../../types';
 import {
@@ -32,6 +32,10 @@ export function ActiveWorkoutLogger({ onWorkoutCompleted }: ActiveWorkoutLoggerP
   const exerciseCardRefs = useRef<Record<number, HTMLElement | null>>({});
   const restoredSessionRef = useRef<string | null>(null);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+  const [dismissedStaleBanner, setDismissedStaleBanner] = useState(false);
+  const [keepAwake, setKeepAwake] = useState(true);
+  const [wakeLockActive, setWakeLockActive] = useState(false);
+  const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
   const [plateCalcTarget, setPlateCalcTarget] = useState<{ exIdx: number; setIdx: number; weight: number } | null>(null);
   const [swappingExerciseIndex, setSwappingExerciseIndex] = useState<number | null>(null);
 
@@ -59,18 +63,68 @@ export function ActiveWorkoutLogger({ onWorkoutCompleted }: ActiveWorkoutLoggerP
     setRestRemaining(0);
   };
 
+  // Keep screen awake during active workouts (iOS Safari 16.4+ PWA Screen Wake Lock API)
+  useEffect(() => {
+    if (!activeWorkout || !keepAwake) {
+      if (wakeLockRef.current) {
+        wakeLockRef.current.release().catch(() => {});
+        wakeLockRef.current = null;
+      }
+      setWakeLockActive(false);
+      return;
+    }
+
+    let cancelled = false;
+    const requestLock = async () => {
+      try {
+        const nav = navigator as Navigator & {
+          wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+        };
+        if (!nav.wakeLock || document.visibilityState !== 'visible') return;
+        const sentinel = await nav.wakeLock.request('screen');
+        if (cancelled) {
+          sentinel.release().catch(() => {});
+          return;
+        }
+        wakeLockRef.current = sentinel;
+        setWakeLockActive(true);
+      } catch {
+        setWakeLockActive(false);
+      }
+    };
+
+    requestLock();
+    const handleVis = () => {
+      if (document.visibilityState === 'visible') requestLock();
+    };
+    document.addEventListener('visibilitychange', handleVis);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', handleVis);
+      if (wakeLockRef.current) {
+        wakeLockRef.current.release().catch(() => {});
+        wakeLockRef.current = null;
+      }
+      setWakeLockActive(false);
+    };
+  }, [activeWorkout?.startTime, keepAwake]);
+
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | null = null;
     if (activeWorkout) {
       const startTime = new Date(activeWorkout.startTime).getTime();
-      setElapsedSeconds(Math.max(0, Math.floor((Date.now() - startTime) / 1000)));
-      interval = setInterval(() => {
+      const syncElapsed = () => {
         setElapsedSeconds(Math.max(0, Math.floor((Date.now() - startTime) / 1000)));
-      }, 1000);
+      };
+      syncElapsed();
+      interval = setInterval(syncElapsed, 1000);
+      document.addEventListener('visibilitychange', syncElapsed);
+      return () => {
+        if (interval) clearInterval(interval);
+        document.removeEventListener('visibilitychange', syncElapsed);
+      };
     }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
+    return undefined;
   }, [activeWorkout]);
 
   useEffect(() => {
@@ -245,9 +299,9 @@ export function ActiveWorkoutLogger({ onWorkoutCompleted }: ActiveWorkoutLoggerP
     triggerHapticFeedback([40]);
   };
 
-  const handleFinishWorkout = () => {
+  const handleFinishWorkout = (durationOverrideSeconds?: number) => {
     stopRestTrackingLocally();
-    const completed = finishActiveWorkout();
+    const completed = finishActiveWorkout(undefined, durationOverrideSeconds);
     if (completed) {
       onWorkoutCompleted(completed);
     }
@@ -279,9 +333,24 @@ export function ActiveWorkoutLogger({ onWorkoutCompleted }: ActiveWorkoutLoggerP
             <h3 className="k-display text-base text-[var(--color-text)] leading-tight mt-0.5 truncate">
               {activeWorkout.name}
             </h3>
-            <div className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)] mt-0.5">
-              <Clock className="w-3.5 h-3.5" />
-              <span className="font-mono font-medium tabular-nums">{formatTimer(elapsedSeconds)}</span>
+            <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)] mt-0.5">
+              <span className="flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5" />
+                <span className="font-mono font-medium tabular-nums">{formatTimer(elapsedSeconds)}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setKeepAwake((v) => !v)}
+                title="Keep screen awake during workout"
+                className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold flex items-center gap-1 border transition-all ${
+                  keepAwake
+                    ? 'bg-[var(--color-accent-soft)] border-[var(--color-accent)]/40 text-[var(--color-accent)]'
+                    : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-subtle)]'
+                }`}
+              >
+                <Sun className="w-2.5 h-2.5" />
+                <span>{wakeLockActive ? 'Awake' : keepAwake ? 'Awake' : 'Sleep OK'}</span>
+              </button>
             </div>
           </div>
 
@@ -293,13 +362,48 @@ export function ActiveWorkoutLogger({ onWorkoutCompleted }: ActiveWorkoutLoggerP
               Discard
             </button>
             <button
-              onClick={handleFinishWorkout}
+              onClick={() => handleFinishWorkout()}
               className="min-h-[44px] px-4 py-1.5 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-[var(--color-on-accent)] font-semibold text-xs rounded-xl transition-all active:scale-95 shadow-sm"
             >
               Finish
             </button>
           </div>
         </div>
+
+        {/* Forgot-to-finish guard (> 2h 30m elapsed) */}
+        {elapsedSeconds >= 9000 && !dismissedStaleBanner && (
+          <div className="bg-[var(--color-surface-raised)] border border-[var(--color-warning)]/50 rounded-2xl p-3 space-y-2 shadow-md">
+            <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-warning)]">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>
+                Running for {Math.floor(elapsedSeconds / 3600)}h {Math.floor((elapsedSeconds % 3600) / 60)}m — forgot to finish?
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <button
+                type="button"
+                onClick={() => handleFinishWorkout(3600)}
+                className="px-2.5 py-1.5 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[11px] font-bold active:scale-95 transition-all"
+              >
+                Finish at 60m
+              </button>
+              <button
+                type="button"
+                onClick={() => handleFinishWorkout(5400)}
+                className="px-2.5 py-1.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] text-[11px] font-semibold active:scale-95 transition-all"
+              >
+                Finish at 90m
+              </button>
+              <button
+                type="button"
+                onClick={() => setDismissedStaleBanner(true)}
+                className="px-2.5 py-1.5 rounded-xl text-[var(--color-text-muted)] text-[11px] font-medium hover:underline"
+              >
+                Keep going
+              </button>
+            </div>
+          </div>
+        )}
 
         {isResting && (
           <div className="bg-[var(--color-surface-raised)] border border-[var(--color-accent)]/40 rounded-2xl p-3 flex items-center justify-between shadow-lg animate-in slide-in-from-top">

@@ -3,6 +3,7 @@ import assert from 'node:assert';
 import {
   mergeLibraries,
   mergeHealthBatchIntoState,
+  mergeCloudFitnessState,
   normalizeFitnessState,
   FitnessState,
 } from './FitnessContext';
@@ -294,5 +295,75 @@ describe('Data Persistence & Library Merging', () => {
     assert.deepStrictEqual(cleared.relationships, []);
     assert.deepStrictEqual(cleared.learningItems, []);
     assert.deepStrictEqual(cleared.templates, []);
+  });
+
+  it('mergeCloudFitnessState preserves local weigh-ins and completed workouts when cloud has newer sleep/cardio', () => {
+    const localState = normalizeFitnessState({
+      weights: [
+        { date: '2026-12-01', weightKg: 75.0 },
+        { date: '2026-12-16', weightKg: 74.6, notes: 'Morning fasted' },
+      ],
+      completedWorkouts: [
+        {
+          id: 'cw-local-1',
+          name: 'Upper Push',
+          startTime: '2026-12-16T10:00:00.000Z',
+          endTime: '2026-12-16T11:00:00.000Z',
+          durationSeconds: 3600,
+          exercises: [],
+          totalVolumeKg: 4200,
+        },
+      ],
+      sleepRecords: [],
+    });
+
+    const cloudState = normalizeFitnessState({
+      weights: [
+        { date: '2026-12-01', weightKg: 75.0 },
+        { date: '2026-12-10', weightKg: 74.9 },
+      ],
+      completedWorkouts: [
+        {
+          id: 'cw-cloud-1',
+          name: 'Legs',
+          startTime: '2026-12-14T10:00:00.000Z',
+          endTime: '2026-12-14T11:00:00.000Z',
+          durationSeconds: 3600,
+          exercises: [],
+          totalVolumeKg: 6000,
+        },
+      ],
+      sleepRecords: [
+        {
+          id: 'sl-cloud-1',
+          date: '2026-12-15',
+          bedTime: '23:00',
+          wakeTime: '07:00',
+          durationMinutes: 480,
+          qualityRating: 4,
+          restfulness: 'optimal',
+        },
+      ],
+    });
+
+    const merged = mergeCloudFitnessState(localState, cloudState);
+    assert.strictEqual(merged.weights.length, 3);
+    assert.ok(merged.weights.some((w) => w.date === '2026-12-16' && w.weightKg === 74.6));
+    assert.ok(merged.weights.some((w) => w.date === '2026-12-10' && w.weightKg === 74.9));
+    assert.strictEqual(merged.completedWorkouts.length, 2);
+    assert.ok(merged.completedWorkouts.some((w) => w.id === 'cw-local-1'));
+    assert.ok(merged.completedWorkouts.some((w) => w.id === 'cw-cloud-1'));
+    assert.strictEqual(merged.sleepRecords.length, 1);
+  });
+
+  it('mergeHealthBatchIntoState does not overwrite a manual weigh-in with an imported wearable weight on the same day', () => {
+    const base = normalizeFitnessState({
+      weights: [{ date: '2026-12-16', weightKg: 74.6, notes: 'Manual scale' }],
+    });
+    const res = mergeHealthBatchIntoState(base, {
+      weights: [{ date: '2026-12-16', weightKg: 75.9, notes: 'Garmin Personal API' }],
+    });
+    assert.strictEqual(res.addedWeights, 0);
+    assert.strictEqual(res.nextState.weights[0].weightKg, 74.6);
   });
 });
