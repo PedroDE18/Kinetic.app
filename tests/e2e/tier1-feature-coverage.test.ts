@@ -102,29 +102,34 @@ describe('F01: Today Hub & Quick-Log Natural Language Parser', () => {
     assert.ok(cardio?.type === 'cardio' && cardio.distanceKm && Math.abs(cardio.distanceKm - 4.83) < 0.1);
   });
 
-  it('renders TodayView with daily intention, flourishing signals, hydration, and nutrition card', async () => {
+  it('renders TodayView 4-block hub (hydration, nutrition, training, habits) and MindView daily intention', async () => {
     const today = getLocalDateString();
-    const html = await renderWithFitnessState(
+    const seed = {
+      profile: {
+        ...makeMinimalFitnessState().profile,
+        dailyIntention: 'Train deliberately and eat whole foods',
+      },
+      waterMlToday: 1250,
+      hydrationLogs: { [today]: 1250 },
+    };
+    const todayHtml = await renderWithFitnessState(
       ['src/components/today/TodayView.tsx'],
       (mods) =>
         React.createElement(mods['src/components/today/TodayView.tsx'].TodayView, {
           onOpenFoodModal: () => {},
           onOpenWeighInModal: () => {},
-          onOpenWeeklyReview: () => {},
           onNavigateTab: () => {},
         }),
-      {
-        profile: {
-          ...makeMinimalFitnessState().profile,
-          dailyIntention: 'Train deliberately and eat whole foods',
-        },
-        waterMlToday: 1250,
-        hydrationLogs: { [today]: 1250 },
-      }
+      seed
     );
-    assert.ok(html.includes('Train deliberately and eat whole foods'));
-    assert.ok(html.includes('1.25') && html.includes('3.0 L'));
-    assert.ok(html.includes('2400') || html.includes('2,400'));
+    const mindHtml = await renderWithFitnessState(
+      ['src/components/mind/MindView.tsx'],
+      (mods) => React.createElement(mods['src/components/mind/MindView.tsx'].MindView),
+      seed
+    );
+    assert.ok(mindHtml.includes('Train deliberately and eat whole foods'));
+    assert.ok(todayHtml.includes('1.25') && todayHtml.includes('3.0 L'));
+    assert.ok(todayHtml.includes('2400') || todayHtml.includes('2,400'));
   });
 
   it('produces Monday-first 7-day local week calendar dates via getWeekDates', () => {
@@ -995,18 +1000,11 @@ describe('F10: Systems, Habits, Telos Organization & Non-Resurrection', () => {
     );
   });
 
-  it('renders SystemsView with habits, minimum viable actions, and streaks', async () => {
+  it('renders MindView with habits, minimum viable actions, and streaks', async () => {
     const today = getLocalDateString();
     const html = await renderWithFitnessState(
-      ['src/components/systems/SystemsView.tsx'],
-      (mods) =>
-        React.createElement(mods['src/components/systems/SystemsView.tsx'].SystemsView, {
-          onOpenGoalModal: () => {},
-          onOpenProjectModal: () => {},
-          onOpenTaskModal: () => {},
-          onOpenHabitModal: () => {},
-          onOpenFrictionModal: () => {},
-        }),
+      ['src/components/mind/MindView.tsx'],
+      (mods) => React.createElement(mods['src/components/mind/MindView.tsx'].MindView),
       {
         habits: [
           {
@@ -1031,15 +1029,8 @@ describe('F10: Systems, Habits, Telos Organization & Non-Resurrection', () => {
 
   it('does NOT resurrect deleted starter habits/goals/tasks when localStorage explicitly stores empty arrays (R1)', async () => {
     const html = await renderWithFitnessState(
-      ['src/components/systems/SystemsView.tsx'],
-      (mods) =>
-        React.createElement(mods['src/components/systems/SystemsView.tsx'].SystemsView, {
-          onOpenGoalModal: () => {},
-          onOpenProjectModal: () => {},
-          onOpenTaskModal: () => {},
-          onOpenHabitModal: () => {},
-          onOpenFrictionModal: () => {},
-        }),
+      ['src/components/mind/MindView.tsx'],
+      (mods) => React.createElement(mods['src/components/mind/MindView.tsx'].MindView),
       {
         habits: [],
         goals: [],
@@ -1086,7 +1077,7 @@ describe('F10: Systems, Habits, Telos Organization & Non-Resurrection', () => {
     assert.ok(html.includes('Morning Walk'));
   });
 
-  it('renders interactive 7-day retroactive habit controls in SystemsView and restores streak on backfill (R3 zvb3u)', async () => {
+  it('renders interactive 7-day retroactive habit controls in MindView and restores streak on backfill (R3 zvb3u)', async () => {
     const localDay = (daysAgo: number) => {
       const d = new Date();
       d.setDate(d.getDate() - daysAgo);
@@ -1098,8 +1089,8 @@ describe('F10: Systems, Habits, Telos Organization & Non-Resurrection', () => {
     const sixDaysAgoStr = localDay(6);
 
     const html = await renderWithFitnessState(
-      ['src/components/systems/SystemsView.tsx'],
-      (mods) => React.createElement(mods['src/components/systems/SystemsView.tsx'].SystemsView),
+      ['src/components/mind/MindView.tsx'],
+      (mods) => React.createElement(mods['src/components/mind/MindView.tsx'].MindView),
       {
         habits: [
           {
@@ -1226,25 +1217,30 @@ describe('F12: Local-First State Persistence, Target Preservation & Sync Guardra
   });
 
   it('hydrates persisted user profile and logged records from localStorage eunoia_os_v1', async () => {
-    const html = await renderWithFitnessState(
+    const seed = {
+      profile: {
+        ...makeMinimalFitnessState().profile,
+        name: 'EpictetusTest',
+        dailyIntention: 'Hydrated from eunoia_os_v1',
+      },
+    };
+    const todayHtml = await renderWithFitnessState(
       ['src/components/today/TodayView.tsx'],
       (mods) =>
         React.createElement(mods['src/components/today/TodayView.tsx'].TodayView, {
           onOpenFoodModal: () => {},
           onOpenWeighInModal: () => {},
-          onOpenWeeklyReview: () => {},
           onNavigateTab: () => {},
         }),
-      {
-        profile: {
-          ...makeMinimalFitnessState().profile,
-          name: 'EpictetusTest',
-          dailyIntention: 'Hydrated from eunoia_os_v1',
-        },
-      }
+      seed
     );
-    assert.ok(html.includes('EpictetusTest'));
-    assert.ok(html.includes('Hydrated from eunoia_os_v1'));
+    const mindHtml = await renderWithFitnessState(
+      ['src/components/mind/MindView.tsx'],
+      (mods) => React.createElement(mods['src/components/mind/MindView.tsx'].MindView),
+      seed
+    );
+    assert.ok(todayHtml.includes('EpictetusTest'));
+    assert.ok(mindHtml.includes('Hydrated from eunoia_os_v1'));
   });
 
   it('computes Mifflin-St Jeor BMR, athletic macros, and training/rest macro cycling targets', () => {
@@ -1376,24 +1372,31 @@ describe('F13: Multi-Language Support (en, pt-BR, fr, de, it, es) (R3)', () => {
     }
   });
 
-  it('renders TodayView with localized copy when profile language is fr, de, it, or es', async () => {
+  it('renders TodayView and MindView with localized copy when profile language is fr, de, it, or es', async () => {
     const en = getTranslations('en');
     for (const lang of ['fr', 'de', 'it', 'es'] as const) {
       const dict = (getTranslations as any)(lang);
-      const html = await renderWithFitnessState(
+      const todayHtml = await renderWithFitnessState(
         ['src/components/today/TodayView.tsx'],
         (mods) =>
           React.createElement(mods['src/components/today/TodayView.tsx'].TodayView, {
             onOpenFoodModal: () => {},
             onOpenWeighInModal: () => {},
-            onOpenWeeklyReview: () => {},
             onNavigateTab: () => {},
           }),
         {
           profile: { ...makeMinimalFitnessState().profile, language: lang as any },
         }
       );
-      assert.ok(html.includes(dict.today.dailyIntention), `TodayView did not render ${lang} dailyIntention`);
+      const mindHtml = await renderWithFitnessState(
+        ['src/components/mind/MindView.tsx'],
+        (mods) => React.createElement(mods['src/components/mind/MindView.tsx'].MindView),
+        {
+          profile: { ...makeMinimalFitnessState().profile, language: lang as any },
+        }
+      );
+      assert.ok(todayHtml.includes(dict.body.nutrition), `TodayView did not render ${lang} nutrition label`);
+      assert.ok(mindHtml.includes(dict.today.dailyIntention), `MindView did not render ${lang} dailyIntention`);
       assert.notStrictEqual(dict.today.dailyIntention, en.today.dailyIntention);
     }
   });

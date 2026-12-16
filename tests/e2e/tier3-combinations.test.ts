@@ -151,30 +151,35 @@ describe('Tier 3: Cross-Feature Pairwise Interactions (22 pairs)', () => {
     }
   });
 
-  it('T3-04 (F17 + F01): TodayView surfaces active fasting status alongside daily intention and hydration', async () => {
-    const html = await renderWithFitnessState(
+  it('T3-04 (F17 + F01): TodayView surfaces active fasting status and hydration while MindView shows daily intention', async () => {
+    const seed = {
+      profile: { ...makeMinimalFitnessState().profile, dailyIntention: 'Stay focused' },
+      waterMlToday: 1000,
+      activeFast: {
+        id: 'af-today',
+        protocol: '20:4',
+        targetDurationMinutes: 1200,
+        eatingWindowMinutes: 240,
+        startedAt: new Date(Date.now() - 5 * 3600_000).toISOString(),
+      },
+    } as any;
+    const todayHtml = await renderWithFitnessState(
       ['src/components/today/TodayView.tsx'],
       (mods) =>
         React.createElement(mods['src/components/today/TodayView.tsx'].TodayView, {
           onOpenFoodModal: () => {},
           onOpenWeighInModal: () => {},
-          onOpenWeeklyReview: () => {},
           onNavigateTab: () => {},
         }),
-      {
-        profile: { ...makeMinimalFitnessState().profile, dailyIntention: 'Stay focused' },
-        waterMlToday: 1000,
-        activeFast: {
-          id: 'af-today',
-          protocol: '20:4',
-          targetDurationMinutes: 1200,
-          eatingWindowMinutes: 240,
-          startedAt: new Date(Date.now() - 5 * 3600_000).toISOString(),
-        },
-      } as any
+      seed
     );
-    assert.ok(html.includes('Stay focused'));
-    assert.ok(html.includes('20:4'));
+    const mindHtml = await renderWithFitnessState(
+      ['src/components/mind/MindView.tsx'],
+      (mods) => React.createElement(mods['src/components/mind/MindView.tsx'].MindView),
+      seed
+    );
+    assert.ok(mindHtml.includes('Stay focused'));
+    assert.ok(todayHtml.includes('20:4'));
   });
 
   it('T3-05 (F05 + F04): Mixed Barbell + Machine-Assisted workout shows plate calc only on Barbell and effective load only on Assisted', async () => {
@@ -420,15 +425,8 @@ describe('Tier 3: Cross-Feature Pairwise Interactions (22 pairs)', () => {
     const mergedFoods = mergeLibraries([{ ...mockFoodLibrary[0], brand: 'User Brand' }], mockFoodLibrary.slice(0, 5));
     assert.strictEqual(mergedFoods[0].brand, 'User Brand');
     const html = await renderWithFitnessState(
-      ['src/components/systems/SystemsView.tsx'],
-      (mods) =>
-        React.createElement(mods['src/components/systems/SystemsView.tsx'].SystemsView, {
-          onOpenGoalModal: () => {},
-          onOpenProjectModal: () => {},
-          onOpenTaskModal: () => {},
-          onOpenHabitModal: () => {},
-          onOpenFrictionModal: () => {},
-        }),
+      ['src/components/mind/MindView.tsx'],
+      (mods) => React.createElement(mods['src/components/mind/MindView.tsx'].MindView),
       { habits: [], goals: [], projects: [], tasks: [] }
     );
     assert.strictEqual(html.includes(defaultStarterHabits[0].title), false);
@@ -537,21 +535,26 @@ describe('Tier 3: Cross-Feature Pairwise Interactions (22 pairs)', () => {
       const idx = await httpGet(`${srv.baseUrl}/`);
       assert.strictEqual(idx.status, 200);
       assert.ok(idx.contentType.includes('utf-8') || idx.body.includes('UTF-8'));
-      const esHtml = await renderWithFitnessState(
+      const esTodayHtml = await renderWithFitnessState(
         ['src/components/today/TodayView.tsx'],
         (mods) =>
           React.createElement(mods['src/components/today/TodayView.tsx'].TodayView, {
             onOpenFoodModal: () => {},
             onOpenWeighInModal: () => {},
-            onOpenWeeklyReview: () => {},
             onNavigateTab: () => {},
           }),
+        { profile: { ...makeMinimalFitnessState().profile, language: 'es' as any } }
+      );
+      const esMindHtml = await renderWithFitnessState(
+        ['src/components/mind/MindView.tsx'],
+        (mods) => React.createElement(mods['src/components/mind/MindView.tsx'].MindView),
         { profile: { ...makeMinimalFitnessState().profile, language: 'es' as any } }
       );
       const enDict = getTranslations('en');
       const dict = (getTranslations as any)('es');
       assert.notStrictEqual(dict.today.dailyIntention, enDict.today.dailyIntention);
-      assert.ok(esHtml.includes(dict.today.dailyIntention));
+      assert.ok(esTodayHtml.includes(dict.body.nutrition));
+      assert.ok(esMindHtml.includes(dict.today.dailyIntention));
     } finally {
       await srv.close();
     }

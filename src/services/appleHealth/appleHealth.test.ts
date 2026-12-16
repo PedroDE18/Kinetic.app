@@ -193,9 +193,10 @@ describe('Apple Health Ingestion Engine — Unit Tests', () => {
   });
 
   it('filters import categories and date ranges correctly', () => {
+    const recentDay = new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10);
     const sampleXml = `<HealthData locale="en_US">
       <Record type="HKQuantityTypeIdentifierBodyMass" unit="kg" value="80" startDate="2024-01-01 08:00:00 -0300" endDate="2024-01-01 08:00:00 -0300"/>
-      <Record type="HKQuantityTypeIdentifierBodyMass" unit="kg" value="78" startDate="2026-11-01 08:00:00 -0300" endDate="2026-11-01 08:00:00 -0300"/>
+      <Record type="HKQuantityTypeIdentifierBodyMass" unit="kg" value="78" startDate="${recentDay} 08:00:00 -0300" endDate="${recentDay} 08:00:00 -0300"/>
     </HealthData>`;
 
     const parsed = parseAppleHealthXmlString(sampleXml);

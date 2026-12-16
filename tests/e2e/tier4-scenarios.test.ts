@@ -130,12 +130,16 @@ describe('Tier 4: Real-World End-to-End Application Scenarios (12 scenarios)', (
         React.createElement(mods['src/components/today/TodayView.tsx'].TodayView, {
           onOpenFoodModal: () => {},
           onOpenWeighInModal: () => {},
-          onOpenWeeklyReview: () => {},
           onNavigateTab: () => {},
         }),
       state
     );
-    assert.ok(todayHtml.includes('Win the morning, stay calm in evening'));
+    const mindHtml = await renderWithFitnessState(
+      ['src/components/mind/MindView.tsx'],
+      (mods) => React.createElement(mods['src/components/mind/MindView.tsx'].MindView),
+      state
+    );
+    assert.ok(mindHtml.includes('Win the morning, stay calm in evening'));
     assert.ok(todayHtml.includes('Daily Stoic Reflection'));
     assert.strictEqual(calculateConsecutiveStreak(state.habits[0].completedDates, new Date(`${today}T12:00:00`)), 1);
   });
@@ -361,12 +365,17 @@ describe('Tier 4: Real-World End-to-End Application Scenarios (12 scenarios)', (
           React.createElement(mods['src/components/today/TodayView.tsx'].TodayView, {
             onOpenFoodModal: () => {},
             onOpenWeighInModal: () => {},
-            onOpenWeeklyReview: () => {},
             onNavigateTab: () => {},
           }),
         { profile: { ...makeMinimalFitnessState().profile, language: expectedLang as any } }
       );
-      assert.ok(todayHtml.includes(dict.today.dailyIntention));
+      const mindHtml = await renderWithFitnessState(
+        ['src/components/mind/MindView.tsx'],
+        (mods) => React.createElement(mods['src/components/mind/MindView.tsx'].MindView),
+        { profile: { ...makeMinimalFitnessState().profile, language: expectedLang as any } }
+      );
+      assert.ok(todayHtml.includes(dict.body.nutrition));
+      assert.ok(mindHtml.includes(dict.today.dailyIntention));
     }
   });
 
@@ -590,19 +599,12 @@ describe('Tier 4: Real-World End-to-End Application Scenarios (12 scenarios)', (
       weights: [{ date: today, weightKg: 79.2, notes: 'Note with "quotes", commas, and\nnewline' }],
     });
 
-    const systemsHtml = await renderWithFitnessState(
-      ['src/components/systems/SystemsView.tsx'],
-      (mods) =>
-        React.createElement(mods['src/components/systems/SystemsView.tsx'].SystemsView, {
-          onOpenGoalModal: () => {},
-          onOpenProjectModal: () => {},
-          onOpenTaskModal: () => {},
-          onOpenHabitModal: () => {},
-          onOpenFrictionModal: () => {},
-        }),
+    const mindHtml = await renderWithFitnessState(
+      ['src/components/mind/MindView.tsx'],
+      (mods) => React.createElement(mods['src/components/mind/MindView.tsx'].MindView),
       state
     );
-    assert.strictEqual(systemsHtml.includes(defaultStarterHabits[0].title), false);
+    assert.strictEqual(mindHtml.includes(defaultStarterHabits[0].title), false);
 
     const bundle = ml.buildMlExportBundle(state);
     assert.strictEqual(bundle.sanitizedSnapshot.profile.targets.fiberGrams, 35);

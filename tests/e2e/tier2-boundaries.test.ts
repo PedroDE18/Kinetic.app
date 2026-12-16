@@ -762,17 +762,10 @@ describe('F10 Boundaries: Systems, Habits & Non-Resurrection', () => {
     );
   });
 
-  it('renders SystemsView empty state cleanly without resurrecting defaults', async () => {
+  it('renders MindView empty state cleanly without resurrecting defaults', async () => {
     const html = await renderWithFitnessState(
-      ['src/components/systems/SystemsView.tsx'],
-      (mods) =>
-        React.createElement(mods['src/components/systems/SystemsView.tsx'].SystemsView, {
-          onOpenGoalModal: () => {},
-          onOpenProjectModal: () => {},
-          onOpenTaskModal: () => {},
-          onOpenHabitModal: () => {},
-          onOpenFrictionModal: () => {},
-        }),
+      ['src/components/mind/MindView.tsx'],
+      (mods) => React.createElement(mods['src/components/mind/MindView.tsx'].MindView),
       { goals: [], projects: [], tasks: [], habits: [], frictionInterventions: [] }
     );
     assert.strictEqual(html.includes(defaultStarterGoals[0].title), false);
@@ -830,8 +823,8 @@ describe('F10 Boundaries: Systems, Habits & Non-Resurrection', () => {
     const todayStr = localDay(0);
 
     const html = await renderWithFitnessState(
-      ['src/components/systems/SystemsView.tsx'],
-      (mods) => React.createElement(mods['src/components/systems/SystemsView.tsx'].SystemsView),
+      ['src/components/mind/MindView.tsx'],
+      (mods) => React.createElement(mods['src/components/mind/MindView.tsx'].MindView),
       {
         habits: [
           {
@@ -941,20 +934,25 @@ describe('F12 Boundaries: Persistence, Targets & Sync Guardrails', () => {
         dailyIntention: 'Migrated Stoic Intention',
       },
     });
-    const html = await renderWithFitnessState(
+    const todayHtml = await renderWithFitnessState(
       ['src/components/today/TodayView.tsx'],
       (mods) =>
         React.createElement(mods['src/components/today/TodayView.tsx'].TodayView, {
           onOpenFoodModal: () => {},
           onOpenWeighInModal: () => {},
-          onOpenWeeklyReview: () => {},
           onNavigateTab: () => {},
         }),
       null,
       { extraStorage: { kinetic_fitness_app_v3: JSON.stringify(legacy) } }
     );
-    assert.ok(html.includes('LegacyMigratedUser'));
-    assert.ok(html.includes('Migrated Stoic Intention'));
+    const mindHtml = await renderWithFitnessState(
+      ['src/components/mind/MindView.tsx'],
+      (mods) => React.createElement(mods['src/components/mind/MindView.tsx'].MindView),
+      null,
+      { extraStorage: { kinetic_fitness_app_v3: JSON.stringify(legacy) } }
+    );
+    assert.ok(todayHtml.includes('LegacyMigratedUser'));
+    assert.ok(mindHtml.includes('Migrated Stoic Intention'));
   });
 
   it('returns full system defaults when user library is empty or undefined in mergeLibraries', () => {
