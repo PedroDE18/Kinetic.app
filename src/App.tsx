@@ -4,13 +4,12 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { Header } from './components/Header';
 import { Navigation, TabType } from './components/Navigation';
 import { TodayView } from './components/today/TodayView';
-import { SystemsView } from './components/systems/SystemsView';
-import { BodyView } from './components/body/BodyView';
+import { FoodView } from './components/food/FoodView';
+import { TrainView } from './components/train/TrainView';
 import { MindView } from './components/mind/MindView';
 import { ProgressView } from './components/progress/ProgressView';
 import { AddFoodModal } from './components/food/AddFoodModal';
 import { WeighInModal } from './components/weighin/WeighInModal';
-import { WeeklyReviewModal } from './components/progress/WeeklyReviewModal';
 import { SettingsModal } from './components/settings/SettingsModal';
 import { HealthSyncModal } from './components/sync/HealthSyncModal';
 import { InstallPwaModal } from './components/pwa/InstallPwaModal';
@@ -33,12 +32,11 @@ import {
   saveWeightsBatch,
   saveSleepBatch,
 } from './services/appleHealth/healthStorage';
-import { buildInitialWeeklyReview } from './utils/mockData';
 import { Play, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { MealType } from './types';
 
 function AppContent() {
-  const { state, resolveReview, importHealthBatch, replaceFitnessState } = useFitness();
+  const { state, importHealthBatch, replaceFitnessState } = useFitness();
   const { currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>('today');
 
@@ -47,7 +45,6 @@ function AppContent() {
   const [addFoodInitialMeal, setAddFoodInitialMeal] = useState<MealType>('breakfast');
   const [addFoodTargetDate, setAddFoodTargetDate] = useState<string | undefined>(undefined);
   const [showWeighInModal, setShowWeighInModal] = useState(false);
-  const [showWeeklyReviewModal, setShowWeeklyReviewModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showHealthSyncModal, setShowHealthSyncModal] = useState(false);
   const [showInstallPwaModal, setShowInstallPwaModal] = useState(false);
@@ -59,7 +56,6 @@ function AppContent() {
   const [healthSyncToast, setHealthSyncToast] = useState<string | null>(null);
 
   const hasActiveWorkout = !!state.activeWorkout;
-  const pendingReview = state.reviews.find((r) => r.status === 'pending');
   const isLight = state.profile.theme === 'light';
   const hasHydratedFromCloud = useRef(false);
   const latestGarminSyncRef = useRef<GarminCloudSyncDoc | null>(null);
@@ -243,39 +239,39 @@ function AppContent() {
       <main className="flex-1 pb-32 px-4 pt-3.5 max-w-md mx-auto w-full overflow-x-clip">
         {activeTab === 'progress' && (
           <ProgressView
-            onOpenWeeklyReview={() => setShowWeeklyReviewModal(true)}
             onOpenWeighInModal={() => setShowWeighInModal(true)}
+            onOpenSleepModal={() => setShowSleepModal(true)}
             onOpenHealthSync={() => setShowHealthSyncModal(true)}
           />
         )}
-
-        {activeTab === 'systems' && <SystemsView />}
 
         {activeTab === 'today' && (
           <TodayView
             onOpenFoodModal={() => handleOpenAddFood('breakfast')}
             onOpenWeighInModal={() => setShowWeighInModal(true)}
-            onOpenWeeklyReview={() => setShowWeeklyReviewModal(true)}
-            onNavigateTab={(tab) => setActiveTab(tab)}
             onOpenSleepModal={() => setShowSleepModal(true)}
-            onOpenMoodCheckIn={() => setShowMoodCheckInModal(true)}
+            onNavigateTab={(tab) => setActiveTab(tab)}
           />
         )}
 
-        {activeTab === 'body' && (
-          <BodyView
-            onOpenAddFoodModal={(mealType, targetDate) => handleOpenAddFood(mealType, targetDate)}
+        {activeTab === 'food' && (
+          <FoodView
+            onOpenAddModal={(mealType, targetDate) => handleOpenAddFood(mealType, targetDate)}
           />
         )}
 
-        {activeTab === 'mind' && <MindView />}
+        {activeTab === 'train' && <TrainView />}
+
+        {activeTab === 'mind' && (
+          <MindView onOpenMoodCheckIn={() => setShowMoodCheckInModal(true)} />
+        )}
       </main>
 
       {/* Floating Active Workout Pill (if working out while on another tab) */}
-      {hasActiveWorkout && activeTab !== 'body' && (
+      {hasActiveWorkout && activeTab !== 'train' && (
         <aside
           aria-label="Active Workout in progress"
-          onClick={() => setActiveTab('body')}
+          onClick={() => setActiveTab('train')}
           className="fixed bottom-20 left-4 right-4 max-w-md mx-auto bg-[var(--color-surface-raised)] border border-[var(--color-accent)]/50 backdrop-blur-md rounded-2xl p-3 flex items-center justify-between shadow-xl cursor-pointer z-20 active:scale-[0.98] transition-all"
         >
           <div className="flex items-center gap-3">
@@ -298,7 +294,6 @@ function AppContent() {
         activeTab={activeTab}
         onSelectTab={(tab) => setActiveTab(tab)}
         hasActiveWorkout={hasActiveWorkout}
-        hasPendingReview={!!pendingReview}
       />
 
       {/* MODALS */}
@@ -312,27 +307,6 @@ function AppContent() {
 
       {showWeighInModal && (
         <WeighInModal onClose={() => setShowWeighInModal(false)} />
-      )}
-
-      {showWeeklyReviewModal && (
-        <WeeklyReviewModal
-          review={
-            pendingReview ||
-            state.reviews[0] ||
-            (state.weights.length > 0
-              ? buildInitialWeeklyReview(state.weights, state.loggedFoods, state.profile)
-              : undefined)
-          }
-          onClose={() => setShowWeeklyReviewModal(false)}
-          onAccept={(id, customTarget) => {
-            resolveReview(id, 'accepted', customTarget);
-            setShowWeeklyReviewModal(false);
-          }}
-          onReject={(id) => {
-            resolveReview(id, 'rejected');
-            setShowWeeklyReviewModal(false);
-          }}
-        />
       )}
 
       {showSettingsModal && (

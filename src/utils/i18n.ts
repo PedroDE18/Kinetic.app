@@ -53,6 +53,8 @@ export interface TranslationDictionary {
     systems: string;
     today: string;
     body: string;
+    food: string;
+    train: string;
     mind: string;
   };
   today: {
@@ -219,6 +221,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
       systems: 'systems',
       today: 'today',
       body: 'body',
+      food: 'food',
+      train: 'train',
       mind: 'mind',
     },
     today: {
@@ -384,6 +388,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
       systems: 'sistemas',
       today: 'hoje',
       body: 'corpo',
+      food: 'nutrição',
+      train: 'treino',
       mind: 'mente',
     },
     today: {
@@ -549,6 +555,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
       systems: 'systèmes',
       today: "aujourd'hui",
       body: 'corps',
+      food: 'repas',
+      train: 'sport',
       mind: 'esprit',
     },
     today: {
@@ -714,6 +722,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
       systems: 'systeme',
       today: 'heute',
       body: 'körper',
+      food: 'essen',
+      train: 'training',
       mind: 'geist',
     },
     today: {
@@ -879,6 +889,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
       systems: 'sistemi',
       today: 'oggi',
       body: 'corpo',
+      food: 'cibo',
+      train: 'allen.',
       mind: 'mente',
     },
     today: {
@@ -1044,6 +1056,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
       systems: 'sistemas',
       today: 'hoy',
       body: 'cuerpo',
+      food: 'comida',
+      train: 'entreno',
       mind: 'mente',
     },
     today: {

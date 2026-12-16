@@ -146,7 +146,7 @@ export async function lookupBarcodeOpenFoodFacts(
     const response = await fetchFn(url, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'KineticFitnessApp/3.0 (athletic-grade open source fitness)',
+        'User-Agent': 'EunoiaApp/3.0 (local-first open source health & performance)',
       },
     });
 

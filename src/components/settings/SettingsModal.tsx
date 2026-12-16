@@ -541,7 +541,7 @@ export function SettingsModal({ onClose, onOpenProfile, onOpenHealthSync, onOpen
               className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-2.5 text-xs text-[var(--color-text)] focus:outline-none focus:border-[var(--color-accent)] font-mono"
             />
             <p className="text-[10px] text-[var(--color-text-subtle)] leading-relaxed">
-              Kinetic uses Google’s Free Tier Gemini models. You can get an API key at{' '}
+              Eunoia uses Google’s Free Tier Gemini models. You can get an API key at{' '}
               <a
                 href="https://aistudio.google.com/app/apikey"
                 target="_blank"
@@ -550,7 +550,7 @@ export function SettingsModal({ onClose, onOpenProfile, onOpenHealthSync, onOpen
               >
                 aistudio.google.com
               </a>{' '}
-              with zero cost. If blank, Kinetic automatically uses the built-in free offline engine.
+              with zero cost. If blank, Eunoia automatically uses the built-in free offline engine.
             </p>
           </div>
 
@@ -1048,7 +1048,7 @@ export function SettingsModal({ onClose, onOpenProfile, onOpenHealthSync, onOpen
           <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-3xl max-w-xs w-full p-5 space-y-4 shadow-2xl">
             <h4 className="k-display text-base text-[var(--color-text)]">Reset to factory clean?</h4>
             <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-              This completely resets Kinetic to a blank slate, erasing all data and custom targets.
+              This completely resets Eunoia to a blank slate, erasing all data and custom targets.
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button

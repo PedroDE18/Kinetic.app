@@ -1,22 +1,20 @@
 import React from 'react';
-import { TrendingUp, Sliders, Compass, Activity, Feather } from 'lucide-react';
+import { TrendingUp, Utensils, Dumbbell, Compass, Feather } from 'lucide-react';
 import { useFitness } from '../context/FitnessContext';
 import { getTranslations, resolveInitialLanguage } from '../utils/i18n';
 
-export type TabType = 'progress' | 'systems' | 'today' | 'body' | 'mind';
+export type TabType = 'today' | 'food' | 'train' | 'mind' | 'progress';
 
 interface NavigationProps {
   activeTab: TabType;
   onSelectTab: (tab: TabType) => void;
   hasActiveWorkout: boolean;
-  hasPendingReview: boolean;
 }
 
 export function Navigation({
   activeTab,
   onSelectTab,
   hasActiveWorkout,
-  hasPendingReview,
 }: NavigationProps) {
   const { state } = useFitness();
   const lang = state.profile.language || resolveInitialLanguage();
@@ -28,20 +26,22 @@ export function Navigation({
       className="fixed bottom-4 sm:bottom-6 left-3 right-3 z-40 max-w-md mx-auto stoic-glass rounded-full p-1.5 shadow-lg transition-all select-none"
     >
       <div className="flex items-center justify-between">
-        {/* 1. Mind (Leftmost tab) */}
+        {/* 1. Food */}
         <NavButton
-          active={activeTab === 'mind'}
-          onClick={() => onSelectTab('mind')}
-          label={t.nav.mind}
-          icon={<Feather className="w-4 h-4" />}
+          active={activeTab === 'food'}
+          onClick={() => onSelectTab('food')}
+          label={t.nav.food}
+          icon={<Utensils className="w-4 h-4" />}
         />
 
-        {/* 2. Systems */}
+        {/* 2. Train */}
         <NavButton
-          active={activeTab === 'systems'}
-          onClick={() => onSelectTab('systems')}
-          label={t.nav.systems}
-          icon={<Sliders className="w-4 h-4" />}
+          active={activeTab === 'train'}
+          onClick={() => onSelectTab('train')}
+          label={t.nav.train}
+          icon={<Dumbbell className="w-4 h-4" />}
+          badge={hasActiveWorkout ? '•' : undefined}
+          badgeColor="bg-[var(--color-accent)] text-[var(--color-on-accent)]"
         />
 
         {/* 3. Today (Center Hero Pill) */}
@@ -59,24 +59,20 @@ export function Navigation({
           <span className="text-xs tracking-tight">{t.nav.today}</span>
         </button>
 
-        {/* 4. Body */}
+        {/* 4. Mind */}
         <NavButton
-          active={activeTab === 'body'}
-          onClick={() => onSelectTab('body')}
-          label={t.nav.body}
-          icon={<Activity className="w-4 h-4" />}
-          badge={hasActiveWorkout ? '•' : undefined}
-          badgeColor="bg-[var(--color-accent)] text-[var(--color-on-accent)]"
+          active={activeTab === 'mind'}
+          onClick={() => onSelectTab('mind')}
+          label={t.nav.mind}
+          icon={<Feather className="w-4 h-4" />}
         />
 
-        {/* 5. Progress (Rightmost tab) */}
+        {/* 5. Progress */}
         <NavButton
           active={activeTab === 'progress'}
           onClick={() => onSelectTab('progress')}
           label={t.nav.progress}
           icon={<TrendingUp className="w-4 h-4" />}
-          badge={hasPendingReview ? '!' : undefined}
-          badgeColor="bg-[var(--color-accent)] text-[var(--color-on-accent)]"
         />
       </div>
     </nav>

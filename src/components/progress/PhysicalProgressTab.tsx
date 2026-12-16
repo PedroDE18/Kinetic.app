@@ -1,14 +1,16 @@
 import { useState, useMemo } from 'react';
-import { Activity, ChevronRight, Dumbbell, Scale, Sparkles, Timer } from 'lucide-react';
+import { Activity, BedDouble, ChevronDown, Dumbbell, Repeat, Scale, Sparkles, Timer } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import {
   calculateAdaptiveTDEE,
+  calculateConsecutiveStreak,
   calculateGlobalVolumeHistory,
   calculateRoutineVolumeHistory,
   calculateWeeklyInferredIntake,
   calculateWeightTrend,
   buildWeightTimelineWithProjection,
   formatWeight,
+  getLocalDateString,
 } from '../../utils/engine';
 import { TrendChart } from '../common/TrendChart';
 import { WeightProjectionCard } from './WeightProjectionCard';
@@ -17,19 +19,19 @@ import { CardioProgressSection } from './CardioProgressSection';
 
 interface PhysicalProgressTabProps {
   tdeeData: ReturnType<typeof calculateAdaptiveTDEE>;
-  onOpenWeeklyReview: () => void;
   onOpenWeighInModal: () => void;
+  onOpenSleepModal?: () => void;
   onOpenHealthSync?: () => void;
 }
 
 export function PhysicalProgressTab({
   tdeeData,
-  onOpenWeeklyReview,
   onOpenWeighInModal,
+  onOpenSleepModal,
   onOpenHealthSync,
 }: PhysicalProgressTabProps) {
   const { state } = useFitness();
-  const { weights, loggedFoods, profile, reviews, completedWorkouts, templates } = state;
+  const { weights, loggedFoods, profile, completedWorkouts, templates, habits, sleepRecords } = state;
 
   const [physicalCategory, setPhysicalCategory] = useState<
     'metabolic' | 'strength' | 'cardio' | 'biometrics'
@@ -63,7 +65,32 @@ export function PhysicalProgressTab({
     [weights, loggedFoods, tdeeData.estimatedTdee]
   );
 
-  const pendingReview = reviews.find((r) => r.status === 'pending');
+  const habitConsistency = useMemo(() => {
+    const active = habits.filter((h) => !h.archived);
+    if (active.length === 0) return { activeCount: 0, rate7d: 0, topStreak: 0 };
+    const last7: string[] = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      last7.push(getLocalDateString(d));
+    }
+    let hits = 0;
+    let topStreak = 0;
+    for (const h of active) {
+      for (const d of last7) {
+        if (h.completedDates.includes(d)) hits++;
+      }
+      const s = calculateConsecutiveStreak(h.completedDates);
+      if (s > topStreak) topStreak = s;
+    }
+    return {
+      activeCount: active.length,
+      rate7d: Math.round((hits / (active.length * 7)) * 100),
+      topStreak,
+    };
+  }, [habits]);
+
+  const latestSleep = sleepRecords[0];
 
   const latestTrend = weightTrend[weightTrend.length - 1];
   const latestTimelinePoint = filteredPoints[filteredPoints.length - 1];
@@ -244,16 +271,6 @@ export function PhysicalProgressTab({
                 </span>
               )}
             </p>
-
-            <button
-              onClick={onOpenWeeklyReview}
-              className="min-h-[44px] mt-4 w-full py-2.5 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-[var(--color-on-accent)] font-bold rounded-2xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-xs"
-            >
-              <span>
-                {pendingReview ? 'Review Proposed Calorie Target' : 'View Latest Weekly Check-In'}
-              </span>
-              <ChevronRight className="w-4 h-4 stroke-[2.5]" />
-            </button>
           </section>
 
           <section className="p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl space-y-3 shadow-xs">
@@ -340,89 +357,100 @@ export function PhysicalProgressTab({
             inferredActualIntake={tdeeData.inferredActualIntake}
           />
 
-          <section className="p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl space-y-3 shadow-xs">
-            <div className="flex justify-between items-center">
-              <div>
-                <span className="text-xs uppercase font-bold tracking-wider text-[var(--color-text-muted)]">
-                  Calorie Intake Trajectory
-                </span>
-                <div className="flex items-baseline gap-2 mt-0.5">
-                  <span className="text-xl font-black text-[var(--color-text)] tabular-nums">
-                    {tdeeData.inferredActualIntake ? `${tdeeData.inferredActualIntake} kcal` : `${tdeeData.estimatedTdee} kcal`}
-                  </span>
-                  <span className="text-xs text-[var(--color-text-muted)]">
-                    daily burn vs logged foods
-                  </span>
-                </div>
-              </div>
-            </div>
+          <details className="group bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl shadow-xs overflow-hidden">
+            <summary className="px-5 py-4 cursor-pointer list-none flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] hover:text-[var(--color-text)] select-none">
+              <span>Detailed Intake &amp; Weekly Balance</span>
+              <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180 text-[var(--color-accent)]" />
+            </summary>
 
-            <TrendChart
-              title="Calorie Intake vs Expenditure"
-              data={nutritionIntakeTrend}
-              primaryLabel="Logged Intake"
-              secondaryLabel="Target / TDEE"
-              emptyMessage="Log foods across multiple days to view calorie intake trajectory curves..."
-              height={150}
-            />
-          </section>
-
-          <section className="p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl space-y-3 shadow-xs">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <span className="text-xs uppercase font-bold tracking-wider text-[var(--color-text-muted)]">
-                  Weekly Inferred Intake & Balance (7-Day Avg)
-                </span>
-                <p className="text-[11px] text-[var(--color-text-subtle)] mt-0.5">
-                  Actual daily calories & deficit/surplus inferred from 7-day moving average weight changes.
-                </p>
-              </div>
-              {weeklyInferredIntake[0] && (
-                <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-accent)] shrink-0 tabular-nums">
-                  {weeklyInferredIntake[0].dailyBalanceKcal <= 0
-                    ? `${weeklyInferredIntake[0].dailyBalanceKcal} kcal/d deficit`
-                    : `+${weeklyInferredIntake[0].dailyBalanceKcal} kcal/d surplus`}
-                </span>
-              )}
-            </div>
-
-            {weeklyInferredIntake.length === 0 ? (
-              <p className="text-xs text-[var(--color-text-muted)] py-2">
-                Log weigh-ins across at least 2 weeks to derive 7-day moving average weekly intake.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {weeklyInferredIntake.map((wk) => (
-                  <div
-                    key={wk.weekEnd}
-                    className="p-3 bg-[var(--color-surface-sunken)] border border-[var(--color-border)] rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums"
-                  >
-                    <div>
-                      <div className="font-bold text-[var(--color-text)]">
-                        {wk.weekStart.slice(5)} – {wk.weekEnd.slice(5)}
-                      </div>
-                      <div className="text-[10px] text-[var(--color-text-subtle)]">
-                        7d Avg Δ: {wk.weeklyWeightDeltaKg > 0 ? `+${wk.weeklyWeightDeltaKg}` : wk.weeklyWeightDeltaKg} kg
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-bold text-[var(--color-accent)]">
-                        {wk.inferredDailyIntakeKcal} kcal/d inferred
-                      </div>
-                      <div className="text-[10px] text-[var(--color-text-muted)]">
-                        {wk.dailyBalanceKcal <= 0
-                          ? `${wk.dailyBalanceKcal} kcal/d deficit`
-                          : `+${wk.dailyBalanceKcal} kcal/d surplus`}
-                        {wk.loggedAvgKcal !== null && wk.mismatchKcal !== null
-                          ? ` • Logged: ${wk.loggedAvgKcal} (${wk.mismatchKcal > 0 ? `+${wk.mismatchKcal}` : wk.mismatchKcal})`
-                          : ''}
-                      </div>
+            <div className="px-5 pb-5 space-y-4 border-t border-[var(--color-border)] pt-4">
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <span className="text-xs uppercase font-bold tracking-wider text-[var(--color-text-muted)]">
+                      Calorie Intake Trajectory
+                    </span>
+                    <div className="flex items-baseline gap-2 mt-0.5">
+                      <span className="text-xl font-black text-[var(--color-text)] tabular-nums">
+                        {tdeeData.inferredActualIntake
+                          ? `${tdeeData.inferredActualIntake} kcal`
+                          : `${tdeeData.estimatedTdee} kcal`}
+                      </span>
+                      <span className="text-xs text-[var(--color-text-muted)]">
+                        daily burn vs logged foods
+                      </span>
                     </div>
                   </div>
-                ))}
+                </div>
+
+                <TrendChart
+                  title="Calorie Intake vs Expenditure"
+                  data={nutritionIntakeTrend}
+                  primaryLabel="Logged Intake"
+                  secondaryLabel="Target / TDEE"
+                  emptyMessage="Log foods across multiple days to view calorie intake trajectory curves..."
+                  height={150}
+                />
               </div>
-            )}
-          </section>
+
+              <div className="space-y-3 pt-4 border-t border-[var(--color-border)]">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="text-xs uppercase font-bold tracking-wider text-[var(--color-text-muted)]">
+                      Weekly Inferred Intake &amp; Balance (7-Day Avg)
+                    </span>
+                    <p className="text-[11px] text-[var(--color-text-subtle)] mt-0.5">
+                      Actual daily calories &amp; deficit/surplus inferred from 7-day moving average weight changes.
+                    </p>
+                  </div>
+                  {weeklyInferredIntake[0] && (
+                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-accent)] shrink-0 tabular-nums">
+                      {weeklyInferredIntake[0].dailyBalanceKcal <= 0
+                        ? `${weeklyInferredIntake[0].dailyBalanceKcal} kcal/d deficit`
+                        : `+${weeklyInferredIntake[0].dailyBalanceKcal} kcal/d surplus`}
+                    </span>
+                  )}
+                </div>
+
+                {weeklyInferredIntake.length === 0 ? (
+                  <p className="text-xs text-[var(--color-text-muted)] py-2">
+                    Log weigh-ins across at least 2 weeks to derive 7-day moving average weekly intake.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {weeklyInferredIntake.map((wk) => (
+                      <div
+                        key={wk.weekEnd}
+                        className="p-3 bg-[var(--color-surface-sunken)] border border-[var(--color-border)] rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums"
+                      >
+                        <div>
+                          <div className="font-bold text-[var(--color-text)]">
+                            {wk.weekStart.slice(5)} – {wk.weekEnd.slice(5)}
+                          </div>
+                          <div className="text-[10px] text-[var(--color-text-subtle)]">
+                            7d Avg Δ: {wk.weeklyWeightDeltaKg > 0 ? `+${wk.weeklyWeightDeltaKg}` : wk.weeklyWeightDeltaKg} kg
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-bold text-[var(--color-accent)]">
+                            {wk.inferredDailyIntakeKcal} kcal/d inferred
+                          </div>
+                          <div className="text-[10px] text-[var(--color-text-muted)]">
+                            {wk.dailyBalanceKcal <= 0
+                              ? `${wk.dailyBalanceKcal} kcal/d deficit`
+                              : `+${wk.dailyBalanceKcal} kcal/d surplus`}
+                            {wk.loggedAvgKcal !== null && wk.mismatchKcal !== null
+                              ? ` • Logged: ${wk.loggedAvgKcal} (${wk.mismatchKcal > 0 ? `+${wk.mismatchKcal}` : wk.mismatchKcal})`
+                              : ''}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </details>
         </div>
       )}
 
@@ -484,7 +512,57 @@ export function PhysicalProgressTab({
       {physicalCategory === 'cardio' && <CardioProgressSection />}
 
       {physicalCategory === 'biometrics' && (
-        <BiometricsProgressSection onOpenHealthSync={onOpenHealthSync} />
+        <div className="space-y-4">
+          <section className="p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl space-y-3 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs uppercase font-bold tracking-wider text-[var(--color-text-muted)] flex items-center gap-1.5">
+                <Repeat className="w-3.5 h-3.5 text-[var(--color-accent)]" />
+                <span>Sleep &amp; Habit Consistency</span>
+              </span>
+              {onOpenSleepModal && (
+                <button
+                  type="button"
+                  onClick={onOpenSleepModal}
+                  className="text-xs font-semibold text-[var(--color-accent)] hover:underline flex items-center gap-1"
+                >
+                  <BedDouble className="w-3.5 h-3.5" />
+                  <span>+ Log Sleep</span>
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="p-3 bg-[var(--color-surface-sunken)] rounded-2xl border border-[var(--color-border)]">
+                <span className="text-[10px] uppercase font-bold text-[var(--color-text-subtle)] block">
+                  Latest Sleep
+                </span>
+                <span className="text-sm font-black text-[var(--color-text)] block mt-0.5 tabular-nums">
+                  {latestSleep
+                    ? `${Math.floor(latestSleep.durationMinutes / 60)}h ${latestSleep.durationMinutes % 60}m`
+                    : '--'}
+                </span>
+              </div>
+              <div className="p-3 bg-[var(--color-surface-sunken)] rounded-2xl border border-[var(--color-border)]">
+                <span className="text-[10px] uppercase font-bold text-[var(--color-text-subtle)] block">
+                  Habits 7d
+                </span>
+                <span className="text-sm font-black text-[var(--color-accent)] block mt-0.5 tabular-nums">
+                  {habitConsistency.rate7d}%
+                </span>
+              </div>
+              <div className="p-3 bg-[var(--color-surface-sunken)] rounded-2xl border border-[var(--color-border)]">
+                <span className="text-[10px] uppercase font-bold text-[var(--color-text-subtle)] block">
+                  Best Streak
+                </span>
+                <span className="text-sm font-black text-[var(--color-text)] block mt-0.5 tabular-nums">
+                  {habitConsistency.topStreak}d
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <BiometricsProgressSection onOpenHealthSync={onOpenHealthSync} />
+        </div>
       )}
     </div>
   );
