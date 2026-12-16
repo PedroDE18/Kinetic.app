@@ -6997,6 +6997,1056 @@ export const mockFoodLibrary: FoodItem[] = [
     ],
     "source": "Rótulo Pomarola",
     "isFavorite": true
+  },
+  {
+    "id": "f-wish-1",
+    "name": "Contrafilé grelhado com gordura",
+    "category": "Protein",
+    "servingSize": 170,
+    "servingUnit": "g (1 bife grande)",
+    "calories": 425,
+    "protein": 44,
+    "carbs": 0,
+    "fat": 27,
+    "aliases": [
+      "contrafilé grelhado com gordura"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-3",
+    "name": "Filé de frango à parmegiana",
+    "category": "Protein",
+    "servingSize": 220,
+    "servingUnit": "g (1 filé c/ queijo e molho)",
+    "calories": 460,
+    "protein": 38,
+    "carbs": 22,
+    "fat": 24,
+    "aliases": [
+      "filé de frango à parmegiana"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-4",
+    "name": "Filé de frango à milanesa",
+    "category": "Protein",
+    "servingSize": 160,
+    "servingUnit": "g (1 filé)",
+    "calories": 375,
+    "protein": 36,
+    "carbs": 18,
+    "fat": 17,
+    "aliases": [
+      "filé de frango à milanesa"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-5",
+    "name": "Frango desfiado cozido",
+    "category": "Protein",
+    "servingSize": 150,
+    "servingUnit": "g (1 xícara cheia)",
+    "calories": 245,
+    "protein": 46,
+    "carbs": 0,
+    "fat": 5,
+    "aliases": [
+      "frango desfiado cozido"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-6",
+    "name": "Atum em lata ao natural (drenado)",
+    "category": "Protein",
+    "servingSize": 120,
+    "servingUnit": "g (1 lata drenada)",
+    "calories": 140,
+    "protein": 31,
+    "carbs": 0,
+    "fat": 1.2,
+    "aliases": [
+      "atum em lata ao natural"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-7",
+    "name": "Queijo mussarela fatiado",
+    "category": "Dairy",
+    "servingSize": 40,
+    "servingUnit": "g (2 fatias)",
+    "calories": 132,
+    "protein": 9,
+    "carbs": 1.2,
+    "fat": 10,
+    "aliases": [
+      "queijo mussarela fatiado"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-10",
+    "name": "Bauru tradicional (pão, rosbife/presunto, queijo, tomate)",
+    "category": "Dairy",
+    "servingSize": 220,
+    "servingUnit": "g (1 sanduíche)",
+    "calories": 465,
+    "protein": 24,
+    "carbs": 45,
+    "fat": 20,
+    "aliases": [
+      "bauru tradicional"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-11",
+    "name": "Beirute de filé mignon / rosbife",
+    "category": "Carbohydrates",
+    "servingSize": 320,
+    "servingUnit": "g (1 lanche)",
+    "calories": 680,
+    "protein": 38,
+    "carbs": 56,
+    "fat": 33,
+    "aliases": [
+      "beirute de filé mignon / rosbife",
+      "beirute de filé mignon",
+      "rosbife"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-12",
+    "name": "Hot dog / Cachorro-quente completo",
+    "category": "Carbohydrates",
+    "servingSize": 200,
+    "servingUnit": "g (1 unidade)",
+    "calories": 440,
+    "protein": 15,
+    "carbs": 48,
+    "fat": 21,
+    "aliases": [
+      "hot dog / cachorro-quente completo",
+      "hot dog",
+      "cachorro-quente completo"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-13",
+    "name": "Kibe frito / assado",
+    "category": "Carbohydrates",
+    "servingSize": 90,
+    "servingUnit": "g (1 unidade média)",
+    "calories": 230,
+    "protein": 11,
+    "carbs": 18,
+    "fat": 12.5,
+    "aliases": [
+      "kibe frito / assado",
+      "kibe frito",
+      "assado"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-14",
+    "name": "Enroladinho de salsicha / presunto e queijo",
+    "category": "Dairy",
+    "servingSize": 100,
+    "servingUnit": "g (1 unidade)",
+    "calories": 295,
+    "protein": 10,
+    "carbs": 32,
+    "fat": 14,
+    "aliases": [
+      "enroladinho de salsicha / presunto e queijo",
+      "enroladinho de salsicha",
+      "presunto e queijo"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-15",
+    "name": "Pão de milho / broa de fubá",
+    "category": "Carbohydrates",
+    "servingSize": 60,
+    "servingUnit": "g (1 fatia/unidade)",
+    "calories": 195,
+    "protein": 4.2,
+    "carbs": 34,
+    "fat": 4.8,
+    "aliases": [
+      "pão de milho / broa de fubá",
+      "pão de milho",
+      "broa de fubá"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-16",
+    "name": "Bolacha água e sal / cream cracker (6 un)",
+    "category": "Carbohydrates",
+    "servingSize": 30,
+    "servingUnit": "g (6 unidades)",
+    "calories": 130,
+    "protein": 3,
+    "carbs": 20.5,
+    "fat": 4,
+    "aliases": [
+      "bolacha água e sal / cream cracker",
+      "bolacha água e sal",
+      "cream cracker"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-17",
+    "name": "Bolacha recheada de chocolate (3 un)",
+    "category": "Carbohydrates",
+    "servingSize": 35,
+    "servingUnit": "g (3 unidades)",
+    "calories": 168,
+    "protein": 2,
+    "carbs": 24.5,
+    "fat": 6.8,
+    "aliases": [
+      "bolacha recheada de chocolate"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-18",
+    "name": "Bolo de cenoura com cobertura de chocolate",
+    "category": "Carbohydrates",
+    "servingSize": 100,
+    "servingUnit": "g (1 fatia média)",
+    "calories": 365,
+    "protein": 4.5,
+    "carbs": 52,
+    "fat": 15.5,
+    "aliases": [
+      "bolo de cenoura com cobertura de chocolate"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-19",
+    "name": "Bolo de milho / fubá simples",
+    "category": "Carbohydrates",
+    "servingSize": 80,
+    "servingUnit": "g (1 fatia)",
+    "calories": 250,
+    "protein": 4.2,
+    "carbs": 38,
+    "fat": 9,
+    "aliases": [
+      "bolo de milho / fubá simples",
+      "bolo de milho",
+      "fubá simples"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-20",
+    "name": "Risoto de frango / funghi / parmesão",
+    "category": "Protein",
+    "servingSize": 250,
+    "servingUnit": "g (1 prato médio)",
+    "calories": 390,
+    "protein": 15,
+    "carbs": 52,
+    "fat": 13,
+    "aliases": [
+      "risoto de frango / funghi / parmesão",
+      "risoto de frango",
+      "funghi",
+      "parmesão"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-21",
+    "name": "Yakisoba tradicional (carne/frango e legumes)",
+    "category": "Protein",
+    "servingSize": 350,
+    "servingUnit": "g (1 prato/tigela)",
+    "calories": 520,
+    "protein": 26,
+    "carbs": 62,
+    "fat": 18,
+    "aliases": [
+      "yakisoba tradicional"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-22",
+    "name": "Ramen / Lámen completo (caldo, ovo, chashu)",
+    "category": "Meals",
+    "servingSize": 450,
+    "servingUnit": "g (1 tigela)",
+    "calories": 580,
+    "protein": 28,
+    "carbs": 66,
+    "fat": 22,
+    "aliases": [
+      "ramen / lámen completo",
+      "ramen",
+      "lámen completo"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-23",
+    "name": "Polenta frita (porção)",
+    "category": "Carbohydrates",
+    "servingSize": 150,
+    "servingUnit": "g (6 palitos)",
+    "calories": 340,
+    "protein": 4.2,
+    "carbs": 42,
+    "fat": 17,
+    "aliases": [
+      "polenta frita"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-24",
+    "name": "Arroz à grega",
+    "category": "Carbohydrates",
+    "servingSize": 180,
+    "servingUnit": "g (1 escumadeira cheia)",
+    "calories": 245,
+    "protein": 4.8,
+    "carbs": 48,
+    "fat": 3.5,
+    "aliases": [
+      "arroz à grega"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-25",
+    "name": "Purê de batata com manteiga e leite",
+    "category": "Dairy",
+    "servingSize": 180,
+    "servingUnit": "g (4 colheres de sopa)",
+    "calories": 205,
+    "protein": 3.8,
+    "carbs": 30,
+    "fat": 7.5,
+    "aliases": [
+      "purê de batata com manteiga e leite"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-26",
+    "name": "Salada de maionese (batata e cenoura)",
+    "category": "Carbohydrates",
+    "servingSize": 120,
+    "servingUnit": "g (3 colheres de sopa)",
+    "calories": 190,
+    "protein": 2.5,
+    "carbs": 19,
+    "fat": 11.5,
+    "aliases": [
+      "salada de maionese"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-27",
+    "name": "Vinagrete / Molho à campanha",
+    "category": "Fats",
+    "servingSize": 60,
+    "servingUnit": "g (3 colheres de sopa)",
+    "calories": 42,
+    "protein": 0.5,
+    "carbs": 4,
+    "fat": 2.8,
+    "aliases": [
+      "vinagrete / molho à campanha",
+      "vinagrete",
+      "molho à campanha"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-28",
+    "name": "Óleo de soja / girassol / canola (preparo)",
+    "category": "Fats",
+    "servingSize": 13,
+    "servingUnit": "ml (1 colher de sopa)",
+    "calories": 115,
+    "protein": 0,
+    "carbs": 0,
+    "fat": 13,
+    "aliases": [
+      "óleo de soja / girassol / canola",
+      "óleo de soja",
+      "girassol",
+      "canola"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-29",
+    "name": "Óleo de coco",
+    "category": "Fats",
+    "servingSize": 13,
+    "servingUnit": "ml (1 colher de sopa)",
+    "calories": 117,
+    "protein": 0,
+    "carbs": 0,
+    "fat": 13,
+    "aliases": [
+      "óleo de coco"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-30",
+    "name": "Molho Shoyu tradicional",
+    "category": "Fats",
+    "servingSize": 15,
+    "servingUnit": "ml (1 colher de sopa)",
+    "calories": 10,
+    "protein": 1.3,
+    "carbs": 1,
+    "fat": 0,
+    "aliases": [
+      "molho shoyu tradicional"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-31",
+    "name": "Molho Barbecue",
+    "category": "Fats",
+    "servingSize": 30,
+    "servingUnit": "g (2 colheres de sopa)",
+    "calories": 52,
+    "protein": 0.3,
+    "carbs": 12.5,
+    "fat": 0.1,
+    "aliases": [
+      "molho barbecue"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-32",
+    "name": "Molho Pesto (manjericão e azeite)",
+    "category": "Fats",
+    "servingSize": 30,
+    "servingUnit": "g (2 colheres de sopa)",
+    "calories": 145,
+    "protein": 1.8,
+    "carbs": 2,
+    "fat": 14.5,
+    "aliases": [
+      "molho pesto"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-33",
+    "name": "Molho branco / bechamel",
+    "category": "Fats",
+    "servingSize": 60,
+    "servingUnit": "g (2 colheres de sopa)",
+    "calories": 95,
+    "protein": 2.5,
+    "carbs": 6.5,
+    "fat": 6.5,
+    "aliases": [
+      "molho branco / bechamel",
+      "molho branco",
+      "bechamel"
+    ],
+    "source": "TACO - Tabela Brasileira de Composição de Alimentos (UNICAMP)"
+  },
+  {
+    "id": "f-wish-34",
+    "name": "Abacate maduro (Avocado)",
+    "category": "Fats",
+    "servingSize": 100,
+    "servingUnit": "g (1/2 unidade média)",
+    "calories": 160,
+    "protein": 2,
+    "carbs": 8.5,
+    "fat": 14.7,
+    "aliases": [
+      "abacate maduro"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-35",
+    "name": "Nozes (Walnuts)",
+    "category": "Fats",
+    "servingSize": 30,
+    "servingUnit": "g (1 punhado)",
+    "calories": 196,
+    "protein": 4.6,
+    "carbs": 4.1,
+    "fat": 19.6,
+    "aliases": [
+      "nozes"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-36",
+    "name": "Pistache torrado sem casca",
+    "category": "Fats",
+    "servingSize": 30,
+    "servingUnit": "g (1 punhado)",
+    "calories": 170,
+    "protein": 6.2,
+    "carbs": 8.3,
+    "fat": 13.6,
+    "aliases": [
+      "pistache torrado sem casca"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-37",
+    "name": "Castanha-de-caju torrada",
+    "category": "Fats",
+    "servingSize": 30,
+    "servingUnit": "g (1 punhado)",
+    "calories": 172,
+    "protein": 5.2,
+    "carbs": 9.2,
+    "fat": 13.8,
+    "aliases": [
+      "castanha-de-caju torrada"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-38",
+    "name": "Castanha-do-pará",
+    "category": "Fats",
+    "servingSize": 15,
+    "servingUnit": "g (3 unidades)",
+    "calories": 98,
+    "protein": 2.1,
+    "carbs": 1.8,
+    "fat": 10,
+    "aliases": [
+      "castanha-do-pará"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-39",
+    "name": "Semente de girassol / abóbora (pepita)",
+    "category": "Fats",
+    "servingSize": 25,
+    "servingUnit": "g (2 colheres de sopa)",
+    "calories": 145,
+    "protein": 6.5,
+    "carbs": 4,
+    "fat": 12,
+    "aliases": [
+      "semente de girassol / abóbora",
+      "semente de girassol",
+      "abóbora"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-40",
+    "name": "Uva passa",
+    "category": "Produce",
+    "servingSize": 30,
+    "servingUnit": "g (2 colheres de sopa)",
+    "calories": 90,
+    "protein": 0.9,
+    "carbs": 23.8,
+    "fat": 0.1,
+    "aliases": [
+      "uva passa"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-41",
+    "name": "Maracujá polpa fresca",
+    "category": "Produce",
+    "servingSize": 100,
+    "servingUnit": "g",
+    "calories": 68,
+    "protein": 2,
+    "carbs": 12.3,
+    "fat": 2.1,
+    "aliases": [
+      "maracujá polpa fresca"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-42",
+    "name": "Goiaba vermelha",
+    "category": "Produce",
+    "servingSize": 150,
+    "servingUnit": "g (1 unidade média)",
+    "calories": 81,
+    "protein": 1.7,
+    "carbs": 19.5,
+    "fat": 0.6,
+    "aliases": [
+      "goiaba vermelha"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-43",
+    "name": "Caqui rama forte",
+    "category": "Produce",
+    "servingSize": 150,
+    "servingUnit": "g (1 unidade)",
+    "calories": 105,
+    "protein": 0.9,
+    "carbs": 28,
+    "fat": 0.3,
+    "aliases": [
+      "caqui rama forte"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-44",
+    "name": "Wrap de frango grelhado com salada e molho",
+    "category": "Fats",
+    "servingSize": 240,
+    "servingUnit": "g (1 wrap)",
+    "calories": 430,
+    "protein": 32,
+    "carbs": 42,
+    "fat": 14,
+    "aliases": [
+      "wrap de frango grelhado com salada e molho"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-45",
+    "name": "Burrito bowl (arroz, feijão, carne/frango, guacamole)",
+    "category": "Protein",
+    "servingSize": 450,
+    "servingUnit": "g (1 tigela)",
+    "calories": 690,
+    "protein": 44,
+    "carbs": 72,
+    "fat": 24,
+    "aliases": [
+      "burrito bowl"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-46",
+    "name": "Omelete de 3 ovos com queijo",
+    "category": "Dairy",
+    "servingSize": 200,
+    "servingUnit": "g (3 ovos + 30g queijo)",
+    "calories": 340,
+    "protein": 26,
+    "carbs": 2,
+    "fat": 25,
+    "aliases": [
+      "omelete de 3 ovos com queijo"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-47",
+    "name": "Panqueca de banana com aveia e ovo",
+    "category": "Meals",
+    "servingSize": 180,
+    "servingUnit": "g (1 porção)",
+    "calories": 295,
+    "protein": 13,
+    "carbs": 42,
+    "fat": 8.5,
+    "aliases": [
+      "panqueca de banana com aveia e ovo"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-48",
+    "name": "Sanduíche natural de frango com ricota",
+    "category": "Protein",
+    "servingSize": 180,
+    "servingUnit": "g (1 unidade)",
+    "calories": 310,
+    "protein": 24,
+    "carbs": 34,
+    "fat": 8.5,
+    "aliases": [
+      "sanduíche natural de frango com ricota"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-49",
+    "name": "Hambúrguer artesanal (brioche, 180g carne, cheddar, bacon)",
+    "category": "Meals",
+    "servingSize": 310,
+    "servingUnit": "g (1 burger)",
+    "calories": 780,
+    "protein": 46,
+    "carbs": 48,
+    "fat": 45,
+    "aliases": [
+      "hambúrguer artesanal"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-50",
+    "name": "Frango xadrez",
+    "category": "Protein",
+    "servingSize": 250,
+    "servingUnit": "g (1 porção)",
+    "calories": 340,
+    "protein": 34,
+    "carbs": 16,
+    "fat": 15,
+    "aliases": [
+      "frango xadrez"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-51",
+    "name": "Carne de panela com batata e cenoura",
+    "category": "Carbohydrates",
+    "servingSize": 280,
+    "servingUnit": "g (1 prato)",
+    "calories": 390,
+    "protein": 36,
+    "carbs": 26,
+    "fat": 15,
+    "aliases": [
+      "carne de panela com batata e cenoura"
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "id": "f-wish-52",
+    "name": "Coca-Cola Original (Lata 350ml)",
+    "category": "Carbohydrates",
+    "servingSize": 350,
+    "servingUnit": "ml (1 lata)",
+    "calories": 149,
+    "protein": 0,
+    "carbs": 37,
+    "fat": 0,
+    "aliases": [
+      "coca-cola original"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-53",
+    "name": "Coca-Cola Sem Açúcar / Zero (Lata 350ml)",
+    "category": "Carbohydrates",
+    "servingSize": 350,
+    "servingUnit": "ml (1 lata)",
+    "calories": 0,
+    "protein": 0,
+    "carbs": 0,
+    "fat": 0,
+    "aliases": [
+      "coca-cola sem açúcar / zero",
+      "coca-cola sem açúcar",
+      "zero"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-54",
+    "name": "Guaraná Antarctica Original (Lata 350ml)",
+    "category": "Carbohydrates",
+    "servingSize": 350,
+    "servingUnit": "ml (1 lata)",
+    "calories": 140,
+    "protein": 0,
+    "carbs": 35,
+    "fat": 0,
+    "aliases": [
+      "guaraná antarctica original"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-55",
+    "name": "Energético Red Bull / Monster Original (Lata 250ml)",
+    "category": "Carbohydrates",
+    "servingSize": 250,
+    "servingUnit": "ml",
+    "calories": 112,
+    "protein": 0,
+    "carbs": 28,
+    "fat": 0,
+    "aliases": [
+      "energético red bull / monster original",
+      "energético red bull",
+      "monster original"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-56",
+    "name": "Energético Monster Ultra / Red Bull Sugarfree (Lata)",
+    "category": "Carbohydrates",
+    "servingSize": 473,
+    "servingUnit": "ml",
+    "calories": 10,
+    "protein": 0,
+    "carbs": 2,
+    "fat": 0,
+    "aliases": [
+      "energético monster ultra / red bull sugarfree",
+      "energético monster ultra",
+      "red bull sugarfree"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-57",
+    "name": "Isotônico Gatorade / Powerade (500ml)",
+    "category": "Carbohydrates",
+    "servingSize": 500,
+    "servingUnit": "ml (1 garrafa)",
+    "calories": 120,
+    "protein": 0,
+    "carbs": 30,
+    "fat": 0,
+    "aliases": [
+      "isotônico gatorade / powerade",
+      "isotônico gatorade",
+      "powerade"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-58",
+    "name": "Chá gelado Matte Leão / Nestea (300ml)",
+    "category": "Carbohydrates",
+    "servingSize": 300,
+    "servingUnit": "ml",
+    "calories": 95,
+    "protein": 0,
+    "carbs": 24,
+    "fat": 0,
+    "aliases": [
+      "chá gelado matte leão / nestea",
+      "chá gelado matte leão",
+      "nestea"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-59",
+    "name": "Cappuccino tradicional com leite (Caneca 200ml)",
+    "category": "Dairy",
+    "servingSize": 200,
+    "servingUnit": "ml",
+    "calories": 135,
+    "protein": 5.5,
+    "carbs": 18,
+    "fat": 4.5,
+    "aliases": [
+      "cappuccino tradicional com leite"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-60",
+    "name": "Leite integral UHT (Copo 200ml)",
+    "category": "Dairy",
+    "servingSize": 200,
+    "servingUnit": "ml",
+    "calories": 122,
+    "protein": 6.4,
+    "carbs": 9.4,
+    "fat": 6.4,
+    "aliases": [
+      "leite integral uht"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-61",
+    "name": "Leite semidesnatado UHT (Copo 200ml)",
+    "category": "Dairy",
+    "servingSize": 200,
+    "servingUnit": "ml",
+    "calories": 92,
+    "protein": 6.4,
+    "carbs": 9.6,
+    "fat": 3,
+    "aliases": [
+      "leite semidesnatado uht"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-62",
+    "name": "Bebida proteica pronta (YoPRO / Piracanjuba Whey 250ml - 15g P)",
+    "category": "Protein",
+    "servingSize": 250,
+    "servingUnit": "ml (1 garrafinha)",
+    "calories": 145,
+    "protein": 15,
+    "carbs": 16,
+    "fat": 2.5,
+    "aliases": [
+      "bebida proteica pronta"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-63",
+    "name": "Bebida proteica pronta 25g P (YoPRO / Parmalat Fit 250ml)",
+    "category": "Protein",
+    "servingSize": 250,
+    "servingUnit": "ml (1 garrafinha)",
+    "calories": 170,
+    "protein": 25,
+    "carbs": 14,
+    "fat": 1.5,
+    "aliases": [
+      "bebida proteica pronta 25g p"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-64",
+    "name": "Barra de proteína Bold / Growth / Integralmédica (60g)",
+    "category": "Meals",
+    "servingSize": 60,
+    "servingUnit": "g (1 barra)",
+    "calories": 225,
+    "protein": 20,
+    "carbs": 20,
+    "fat": 8,
+    "aliases": [
+      "barra de proteína bold / growth / integralmédica",
+      "barra de proteína bold",
+      "growth",
+      "integralmédica"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-65",
+    "name": "Iogurte proteico (YoPRO / Verde Campo / Danio pote 160g)",
+    "category": "Dairy",
+    "servingSize": 160,
+    "servingUnit": "g (1 pote)",
+    "calories": 130,
+    "protein": 15,
+    "carbs": 14,
+    "fat": 1.5,
+    "aliases": [
+      "iogurte proteico"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-66",
+    "name": "Bis / Chocolate ao leite (4 unidades ou 25g)",
+    "category": "Dairy",
+    "servingSize": 25,
+    "servingUnit": "g",
+    "calories": 132,
+    "protein": 1.6,
+    "carbs": 16,
+    "fat": 6.8,
+    "aliases": [
+      "bis / chocolate ao leite",
+      "bis",
+      "chocolate ao leite"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-67",
+    "name": "Pipoca de micro-ondas / panela com óleo (1 tigela)",
+    "category": "Fats",
+    "servingSize": 50,
+    "servingUnit": "g",
+    "calories": 235,
+    "protein": 5,
+    "carbs": 32,
+    "fat": 10,
+    "aliases": [
+      "pipoca de micro-ondas / panela com óleo",
+      "pipoca de micro-ondas",
+      "panela com óleo"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-68",
+    "name": "Biscoito de polvilho (Globo / pacote pequeno)",
+    "category": "Carbohydrates",
+    "servingSize": 30,
+    "servingUnit": "g",
+    "calories": 132,
+    "protein": 0.8,
+    "carbs": 24,
+    "fat": 3.6,
+    "aliases": [
+      "biscoito de polvilho"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-69",
+    "name": "Batata chips (Ruffles / Lay's porção)",
+    "category": "Carbohydrates",
+    "servingSize": 45,
+    "servingUnit": "g (1 pacote individual)",
+    "calories": 245,
+    "protein": 2.7,
+    "carbs": 23,
+    "fat": 16,
+    "aliases": [
+      "batata chips"
+    ],
+    "source": "OpenFoodFacts Global Database"
+  },
+  {
+    "id": "f-wish-70",
+    "name": "Açaí na tigela completo (300ml c/ banana, granola e leite em pó)",
+    "category": "Dairy",
+    "servingSize": 380,
+    "servingUnit": "g (1 tigela)",
+    "calories": 540,
+    "protein": 10,
+    "carbs": 88,
+    "fat": 16,
+    "aliases": [
+      "açaí na tigela completo"
+    ],
+    "source": "OpenFoodFacts Global Database"
   }
 ];
 
