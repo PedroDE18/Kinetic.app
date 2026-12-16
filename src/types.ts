@@ -274,6 +274,9 @@ export interface UserProfile {
   language?: 'en' | 'pt-BR' | 'fr' | 'de' | 'it' | 'es';
   startDate: string;
   geminiApiKey?: string;
+  aiBaseUrl?: string;
+  aiApiKey?: string;
+  aiModel?: string;
   onboardingCompleted?: boolean;
   dailyIntention?: string;
   dailyIntentionDate?: string;

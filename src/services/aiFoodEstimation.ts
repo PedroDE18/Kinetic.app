@@ -2,7 +2,7 @@ import { Type } from '@google/genai';
 import { ParsedAiFoodItem, FoodItem } from '../types';
 import { mockFoodLibrary } from '../utils/mockData';
 import { searchFoodsOpenFoodFacts } from './barcodeService';
-import { generateGeminiJson, resolveGeminiApiKey } from './geminiClient';
+import { CustomAiEndpoint, generateGeminiJson, resolveGeminiApiKey } from './geminiClient';
 
 export interface AiEstimationResult {
   items: ParsedAiFoodItem[];
@@ -768,7 +768,8 @@ export function estimateMealOffline(prompt: string): ParsedAiFoodItem[] {
  */
 export async function estimateMealWithAi(
   prompt: string,
-  apiKeyOverride?: string
+  apiKeyOverride?: string,
+  customEndpoint?: CustomAiEndpoint
 ): Promise<AiEstimationResult> {
   const cleanPrompt = (prompt || '').trim();
   if (!cleanPrompt) {
@@ -776,15 +777,19 @@ export async function estimateMealWithAi(
   }
 
   const apiKey = resolveGeminiApiKey(apiKeyOverride);
+  const hasCustomEndpoint = Boolean(customEndpoint?.baseUrl && customEndpoint.baseUrl.trim());
 
-  // If no API key configured, check if OpenFoodFacts can find it online for free ($0 cost)
-  if (!apiKey) {
+  // If neither custom endpoint nor Gemini API key is configured, check OpenFoodFacts for single-item queries
+  if (!apiKey && !hasCustomEndpoint) {
+    const lower = cleanPrompt.toLowerCase();
     if (
       cleanPrompt.length >= 3 &&
       !cleanPrompt.includes(',') &&
       !cleanPrompt.includes('+') &&
-      !cleanPrompt.includes(' and ') &&
-      !cleanPrompt.includes(' with ')
+      !lower.includes(' and ') &&
+      !lower.includes(' with ') &&
+      !lower.includes(' com ') &&
+      !lower.includes(' e ')
     ) {
       try {
         const offResults = await searchFoodsOpenFoodFacts(cleanPrompt, 1);
@@ -823,7 +828,8 @@ export async function estimateMealWithAi(
   let lastError: any = null;
   const parsedArray = await generateGeminiJson<Partial<ParsedAiFoodItem>[]>({
     apiKey,
-    contents: `Estimate the itemized food breakdown and realistic nutritional content for this meal or food description:\n"${cleanPrompt}"`,
+    customEndpoint,
+    contents: `Estimate the itemized food breakdown and realistic nutritional content for this meal or food description:\n"${cleanPrompt}"\n\nReturn a JSON array of objects with keys: name, servingCount, servingSize, servingUnit, calories, protein, carbs, fat.`,
     systemInstruction:
       'You are an athletic nutrition database estimator with native expertise in both international and Brazilian cultural foods (arroz, feijão carioca/preto, bife acebolado, picanha, mandioca, farofa, tapioca, pão de queijo, açaí, cuscuz nordestino, feijoada, etc., and Brazilian culinary portions like colheres de sopa, concha, escumadeira, gramas, fatias). Given a meal or food description in English or Brazilian Portuguese, break it down into realistic individual ingredients with serving sizes and macronutrient estimations based on TACO (Tabela Brasileira de Composição de Alimentos) and USDA standards. Be physiologically accurate (1g protein = 4 kcal, 1g carb = 4 kcal, 1g fat = 9 kcal). Do not hallucinate negative numbers or absurd values.',
     responseSchema: {

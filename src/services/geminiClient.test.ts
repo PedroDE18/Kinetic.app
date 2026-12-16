@@ -1,6 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { GEMINI_FREE_TIER_MODELS, generateGeminiJson, resolveGeminiApiKey } from './geminiClient';
+import {
+  GEMINI_FREE_TIER_MODELS,
+  generateGeminiJson,
+  parseModelJson,
+  resolveGeminiApiKey,
+} from './geminiClient';
 
 describe('geminiClient', () => {
   it('trims API key override and falls back cleanly when unconfigured', () => {
@@ -111,5 +116,45 @@ describe('geminiClient', () => {
 
     assert.equal(allInvalid, null);
     assert.equal(onErrorCalls, 1);
+  });
+
+  it('parseModelJson strips markdown fences and extracts JSON arrays cleanly', () => {
+    const fenced = 'Here is the meal breakdown:\n```json\n[{"name":"Egg","calories":72}]\n```';
+    const parsed = parseModelJson(fenced) as Array<{ name: string; calories: number }>;
+    assert.equal(parsed.length, 1);
+    assert.equal(parsed[0].name, 'Egg');
+    assert.equal(parsed[0].calories, 72);
+  });
+
+  it('supports custom OpenAI-compatible endpoints (e.g. FreeLLMAPI) and falls back cleanly on error', async () => {
+    let calledUrl = '';
+    let authHeader = '';
+    const mockFetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      calledUrl = String(url);
+      authHeader = String((init?.headers as Record<string, string>)?.Authorization || '');
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          choices: [{ message: { content: '```json\n[{"name":"Rice","calories":230}]\n```' } }],
+        }),
+      } as unknown as Response;
+    }) as typeof fetch;
+
+    const result = await generateGeminiJson<Array<{ name: string; calories: number }>>({
+      customEndpoint: {
+        baseUrl: 'http://127.0.0.1:3001/v1',
+        apiKey: 'free-llm-key',
+        model: 'auto',
+      },
+      contents: '180g white rice',
+      validate: (v): v is Array<{ name: string; calories: number }> => Array.isArray(v) && v.length > 0,
+      fetchImpl: mockFetch,
+    });
+
+    assert.equal(calledUrl, 'http://127.0.0.1:3001/v1/chat/completions');
+    assert.equal(authHeader, 'Bearer free-llm-key');
+    assert.equal(result?.[0].name, 'Rice');
+    assert.equal(result?.[0].calories, 230);
   });
 });

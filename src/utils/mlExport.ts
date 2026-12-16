@@ -21,7 +21,7 @@ export interface MlSchemaManifest {
 }
 
 export type SanitizedFitnessState = Omit<FitnessState, 'profile'> & {
-  profile: Omit<FitnessState['profile'], 'geminiApiKey'>;
+  profile: Omit<FitnessState['profile'], 'geminiApiKey' | 'aiApiKey'>;
 };
 
 export interface MlExportBundle {
@@ -131,6 +131,7 @@ export function sanitizeStateForExport(state: FitnessState): SanitizedFitnessSta
   const cloned = JSON.parse(JSON.stringify(state || {})) as Record<string, any>;
   if (cloned.profile && typeof cloned.profile === 'object') {
     delete cloned.profile.geminiApiKey;
+    delete cloned.profile.aiApiKey;
   }
   return cloned as SanitizedFitnessState;
 }
@@ -926,6 +927,9 @@ export function validateMlExportBundle(bundle: MlExportBundle): {
 
   if ((bundle.sanitizedSnapshot as any)?.profile?.geminiApiKey !== undefined) {
     errors.push('sanitizedSnapshot leaked profile.geminiApiKey');
+  }
+  if ((bundle.sanitizedSnapshot as any)?.profile?.aiApiKey !== undefined) {
+    errors.push('sanitizedSnapshot leaked profile.aiApiKey');
   }
 
   // Secret leak check across all files
