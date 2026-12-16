@@ -14,6 +14,7 @@ import {
 import { useFitness } from '../../context/FitnessContext';
 import { LoggedFood, MealType, ParsedAiFoodItem } from '../../types';
 import { estimateMealOffline, estimateMealWithAi } from '../../services/aiFoodEstimation';
+import { NumericInput } from '../common/NumericInput';
 
 interface AiMealDescribeTabProps {
   selectedMeal: MealType;
@@ -339,45 +340,50 @@ export function AiMealDescribeTab({ selectedMeal, logTimestamp, onClose }: AiMea
                 <div className="grid grid-cols-4 gap-1.5 text-center text-[10px]">
                   <div className="bg-[var(--color-surface)] p-1 rounded-lg">
                     <span className="text-[var(--color-text-subtle)] block">Cals</span>
-                    <input
-                      type="number"
+                    <NumericInput
+                      integer
+                      min={0}
+                      max={8000}
+                      fallback={0}
+                      aria-label={`${part.name} calories`}
                       value={part.calories}
-                      onChange={(e) =>
-                        handleUpdateItemizedPart(idx, 'calories', parseInt(e.target.value) || 0)
-                      }
+                      onCommit={(val) => handleUpdateItemizedPart(idx, 'calories', val)}
                       className="w-full bg-transparent text-center font-bold text-[var(--color-text)] text-xs"
                     />
                   </div>
                   <div className="bg-[var(--color-surface)] p-1 rounded-lg">
                     <span className="text-[var(--color-success)] block">P (g)</span>
-                    <input
-                      type="number"
+                    <NumericInput
+                      min={0}
+                      max={500}
+                      fallback={0}
+                      aria-label={`${part.name} protein`}
                       value={part.protein}
-                      onChange={(e) =>
-                        handleUpdateItemizedPart(idx, 'protein', parseFloat(e.target.value) || 0)
-                      }
+                      onCommit={(val) => handleUpdateItemizedPart(idx, 'protein', val)}
                       className="w-full bg-transparent text-center font-bold text-[var(--color-success)] text-xs"
                     />
                   </div>
                   <div className="bg-[var(--color-surface)] p-1 rounded-lg">
                     <span className="text-[var(--color-warning)] block">C (g)</span>
-                    <input
-                      type="number"
+                    <NumericInput
+                      min={0}
+                      max={1000}
+                      fallback={0}
+                      aria-label={`${part.name} carbs`}
                       value={part.carbs}
-                      onChange={(e) =>
-                        handleUpdateItemizedPart(idx, 'carbs', parseFloat(e.target.value) || 0)
-                      }
+                      onCommit={(val) => handleUpdateItemizedPart(idx, 'carbs', val)}
                       className="w-full bg-transparent text-center font-bold text-[var(--color-warning)] text-xs"
                     />
                   </div>
                   <div className="bg-[var(--color-surface)] p-1 rounded-lg">
                     <span className="text-[var(--color-danger)] block">F (g)</span>
-                    <input
-                      type="number"
+                    <NumericInput
+                      min={0}
+                      max={500}
+                      fallback={0}
+                      aria-label={`${part.name} fat`}
                       value={part.fat}
-                      onChange={(e) =>
-                        handleUpdateItemizedPart(idx, 'fat', parseFloat(e.target.value) || 0)
-                      }
+                      onCommit={(val) => handleUpdateItemizedPart(idx, 'fat', val)}
                       className="w-full bg-transparent text-center font-bold text-[var(--color-danger)] text-xs"
                     />
                   </div>

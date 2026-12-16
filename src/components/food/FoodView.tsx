@@ -20,6 +20,7 @@ import { getEffectiveDailyTargets } from '../../utils/profileCalculator';
 import { RecipeBuilderModal } from './RecipeBuilderModal';
 import { MacroSummaryGrid } from './MacroSummaryGrid';
 import { FastingCard } from './FastingCard';
+import { NumericInput } from '../common/NumericInput';
 
 interface FoodViewProps {
   onOpenAddModal: (mealType?: MealType, targetDate?: string) => void;
@@ -507,14 +508,13 @@ export function FoodView({ onOpenAddModal }: FoodViewProps) {
 
             <div className="flex items-center justify-between bg-[var(--color-surface-sunken)] p-3 rounded-xl border border-[var(--color-border)]">
               <span className="text-xs text-[var(--color-text-muted)]">Servings multiplier:</span>
-              <input
-                type="number"
-                step="0.1"
-                min="0.1"
+              <NumericInput
+                min={0.1}
+                max={2000}
+                fallback={1}
+                aria-label="Servings multiplier"
                 value={editServingCount}
-                onChange={(e) =>
-                  setEditServingCount(Math.max(0.1, parseFloat(e.target.value) || 0.1))
-                }
+                onCommit={(val) => setEditServingCount(val)}
                 className="w-18 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-1 text-center text-sm font-bold text-[var(--color-text)] focus:outline-none"
               />
             </div>

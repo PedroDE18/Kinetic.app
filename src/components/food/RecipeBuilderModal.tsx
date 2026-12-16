@@ -14,6 +14,7 @@ import { useFitness } from '../../context/FitnessContext';
 import { FoodItem, LoggedFood, MealType, RecipeIngredient } from '../../types';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { MacroSummaryGrid } from './MacroSummaryGrid';
+import { NumericInput } from '../common/NumericInput';
 import { calculateRecipeTotals, scaleIngredientFromFood } from '../../utils/recipeCalculator';
 
 interface RecipeBuilderModalProps {
@@ -226,12 +227,14 @@ export function RecipeBuilderModal({
                 >
                   -
                 </button>
-                <input
-                  type="number"
-                  min="1"
-                  max="50"
+                <NumericInput
+                  integer
+                  min={1}
+                  max={50}
+                  fallback={1}
+                  aria-label="Recipe servings"
                   value={servings}
-                  onChange={(e) => setServings(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                  onCommit={(val) => setServings(val)}
                   className="flex-1 bg-transparent text-center font-bold text-sm text-[var(--color-text)] focus:outline-none"
                 />
                 <button
@@ -332,14 +335,13 @@ export function RecipeBuilderModal({
 
                     <div className="flex items-center gap-2 shrink-0">
                       <div className="flex items-center bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg px-2 py-1">
-                        <input
-                          type="number"
-                          step="1"
-                          min="1"
+                        <NumericInput
+                          min={0.1}
+                          max={5000}
+                          fallback={1}
+                          aria-label={`${ing.name} amount`}
                           value={ing.amount}
-                          onChange={(e) =>
-                            handleUpdateIngredientAmount(ing.id, parseFloat(e.target.value) || 1)
-                          }
+                          onCommit={(val) => handleUpdateIngredientAmount(ing.id, val)}
                           className="w-12 bg-transparent text-center font-bold text-xs text-[var(--color-text)] focus:outline-none"
                         />
                         <span className="text-[10px] text-[var(--color-text-muted)] ml-1 font-medium">
@@ -469,11 +471,13 @@ export function RecipeBuilderModal({
                           Amount in recipe:
                         </label>
                         <div className="flex items-center bg-[var(--color-surface-raised)] border border-[var(--color-border)] rounded-lg px-2 py-1">
-                          <input
-                            type="number"
-                            min="1"
+                          <NumericInput
+                            min={0.1}
+                            max={5000}
+                            fallback={1}
+                            aria-label="Amount in recipe"
                             value={pickerAmount}
-                            onChange={(e) => setPickerAmount(parseFloat(e.target.value) || 1)}
+                            onCommit={(val) => setPickerAmount(val)}
                             className="w-16 bg-transparent text-center font-bold text-xs text-[var(--color-text)] focus:outline-none"
                           />
                           <span className="text-[11px] text-[var(--color-text-muted)] ml-1">

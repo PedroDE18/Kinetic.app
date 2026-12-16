@@ -7,6 +7,7 @@ import { normalizeSearchText } from '../../services/aiFoodEstimation';
 import { getPortionOptions } from '../../utils/recipeCalculator';
 import { BarcodeFoodItem, searchFoodsOpenFoodFacts } from '../../services/barcodeService';
 import { MacroSummaryGrid } from './MacroSummaryGrid';
+import { NumericInput } from '../common/NumericInput';
 
 interface FoodLibraryTabProps {
   selectedMeal: MealType;
@@ -253,15 +254,13 @@ export function FoodLibraryTab({
               Number of Servings:
             </label>
             <div className="flex items-center gap-2">
-              <input
-                type="number"
-                step="0.1"
-                min="0.1"
-                max="2000"
+              <NumericInput
+                min={0.1}
+                max={2000}
+                fallback={1}
+                aria-label="Number of servings"
                 value={servingMultiplier}
-                onChange={(e) =>
-                  setServingMultiplier(Math.max(0.1, parseFloat(e.target.value) || 0.1))
-                }
+                onCommit={(val) => setServingMultiplier(val)}
                 className="w-18 bg-[var(--color-surface)] border border-[var(--color-border)] text-center py-1.5 rounded-lg text-sm font-bold text-[var(--color-text)] focus:outline-none focus:border-[var(--color-accent)]"
               />
               <span className="text-xs text-[var(--color-text-muted)]">

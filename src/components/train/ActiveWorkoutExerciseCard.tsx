@@ -1,6 +1,7 @@
 import { ArrowLeftRight, Award, Check, Disc, Plus } from 'lucide-react';
 import { ExerciseDefinition, WorkoutExercise } from '../../types';
 import { calculateEffectiveLoadKg } from '../../utils/engine';
+import { NumericInput } from '../common/NumericInput';
 
 interface ActiveWorkoutExerciseCardProps {
   exercise: WorkoutExercise;
@@ -176,12 +177,13 @@ export function ActiveWorkoutExerciseCard({
                 </div>
 
                 <div className="col-span-4 px-1 flex items-center gap-1">
-                  <input
-                    type="number"
-                    step="2.5"
+                  <NumericInput
+                    min={0}
+                    max={1000}
+                    fallback={0}
                     aria-label={`Set ${set.setNumber} ${isAssisted ? 'assistance weight kg' : 'weight kg'}`}
                     value={set.actualWeightKg}
-                    onChange={(e) => onUpdateSetValue(setIdx, 'actualWeightKg', parseFloat(e.target.value) || 0)}
+                    onCommit={(val) => onUpdateSetValue(setIdx, 'actualWeightKg', val)}
                     className="min-h-[40px] w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl py-1.5 text-center text-sm font-bold text-[var(--color-text)] focus:outline-none focus:border-[var(--color-accent)]"
                   />
                   {supportsPlateCalculator && (
@@ -197,11 +199,14 @@ export function ActiveWorkoutExerciseCard({
                 </div>
 
                 <div className="col-span-3 px-1">
-                  <input
-                    type="number"
+                  <NumericInput
+                    integer
+                    min={0}
+                    max={500}
+                    fallback={0}
                     aria-label={`Set ${set.setNumber} reps`}
                     value={set.actualReps}
-                    onChange={(e) => onUpdateSetValue(setIdx, 'actualReps', parseInt(e.target.value) || 0)}
+                    onCommit={(val) => onUpdateSetValue(setIdx, 'actualReps', val)}
                     className="min-h-[40px] w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl py-1.5 text-center text-sm font-bold text-[var(--color-text)] focus:outline-none focus:border-[var(--color-accent)]"
                   />
                 </div>

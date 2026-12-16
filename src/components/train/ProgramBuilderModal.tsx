@@ -4,6 +4,7 @@ import { useFitness } from '../../context/FitnessContext';
 import { WorkoutTemplate, WorkoutTemplateExercise } from '../../types';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { generateRoutineDraft } from '../../services/routineGenerator';
+import { NumericInput } from '../common/NumericInput';
 
 interface ProgramBuilderModalProps {
   onClose: () => void;
@@ -408,27 +409,27 @@ export function ProgramBuilderModal({ onClose, initialTemplate }: ProgramBuilder
                       <div className="grid grid-cols-3 gap-2 pt-1 border-t border-[var(--color-border)] text-center">
                         <div>
                           <label className="text-[10px] text-[var(--color-text-muted)] block mb-0.5">Sets</label>
-                          <input
-                            type="number"
-                            min="1"
-                            max="10"
+                          <NumericInput
+                            integer
+                            min={1}
+                            max={10}
+                            fallback={3}
+                            aria-label="Default sets"
                             value={item.defaultSets}
-                            onChange={(e) =>
-                              handleUpdateItem(idx, 'defaultSets', parseInt(e.target.value) || 3)
-                            }
+                            onCommit={(val) => handleUpdateItem(idx, 'defaultSets', val)}
                             className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg py-1 text-center text-xs font-bold text-[var(--color-text)] focus:outline-none"
                           />
                         </div>
                         <div>
                           <label className="text-[10px] text-[var(--color-text-muted)] block mb-0.5">Reps</label>
-                          <input
-                            type="number"
-                            min="1"
-                            max="50"
+                          <NumericInput
+                            integer
+                            min={1}
+                            max={50}
+                            fallback={10}
+                            aria-label="Default reps"
                             value={item.defaultReps}
-                            onChange={(e) =>
-                              handleUpdateItem(idx, 'defaultReps', parseInt(e.target.value) || 10)
-                            }
+                            onCommit={(val) => handleUpdateItem(idx, 'defaultReps', val)}
                             className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg py-1 text-center text-xs font-bold text-[var(--color-text)] focus:outline-none"
                           />
                         </div>
@@ -436,15 +437,13 @@ export function ProgramBuilderModal({ onClose, initialTemplate }: ProgramBuilder
                           <label className="text-[10px] text-[var(--color-text-muted)] block mb-0.5">
                             Target RPE
                           </label>
-                          <input
-                            type="number"
-                            min="5"
-                            max="10"
-                            step="0.5"
+                          <NumericInput
+                            min={5}
+                            max={10}
+                            fallback={8}
+                            aria-label="Target RPE"
                             value={item.targetRpe || 8}
-                            onChange={(e) =>
-                              handleUpdateItem(idx, 'targetRpe', parseFloat(e.target.value) || 8)
-                            }
+                            onCommit={(val) => handleUpdateItem(idx, 'targetRpe', val)}
                             className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg py-1 text-center text-xs font-bold text-[var(--color-text)] focus:outline-none"
                           />
                         </div>
