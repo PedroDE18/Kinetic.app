@@ -239,44 +239,151 @@ export function readXlsxSheets(bytes: Uint8Array): {
   return { sheets, skippedFinancialSheets };
 }
 
+const LAB_SECTION_HEADERS = new Set([
+  'hemograma',
+  'leucograma',
+  'plaquetograma',
+  'urina tipo i',
+]);
+
 const LAB_MARKER_ALIASES: Array<[RegExp, string]> = [
+  // Hemograma
+  [/^eritr[oó]citos$/i, 'erythrocytes'],
+  [/^hemoglobina$/i, 'hemoglobin'],
+  [/^hemat[oó]crito$/i, 'hematocrit'],
+  [/^hcm$/i, 'hcm'],
+  [/^vcm$/i, 'vcm'],
+  [/^chcm$/i, 'chcm'],
+  [/^rdw$/i, 'rdw'],
+  // Leucograma
+  [/^leuc[oó]citos$/i, 'leukocytes'],
+  [/^neutr[oó]filos$/i, 'neutrophils'],
+  [/^eosin[oó]filos$/i, 'eosinophils'],
+  [/^bas[oó]filos$/i, 'basophils'],
+  [/^linf[oó]citos$/i, 'lymphocytes'],
+  [/^mon[oó]citos$/i, 'monocytes'],
+  // Plaquetograma
+  [/^plaquetas$/i, 'platelets'],
+  [/^vpm$/i, 'vpm'],
+  // Inflamatório / Imune
+  [/^nlr$/i, 'nlr'],
+  [/^mhr$/i, 'mhr'],
+  [/^plr$/i, 'plr'],
+  [/^sii$/i, 'sii'],
+  [/^vhs$/i, 'esr'],
+  [/^(pcr|crp)$/i, 'crp'],
+  [/tnf\s*alpha/i, 'tnfAlpha'],
+  [/^il\s*6$/i, 'il6'],
+  [/fibrinog[eê]nio/i, 'fibrinogen'],
+  // Renal & Hepático
+  [/^ur[eé]ia$/i, 'urea'],
+  [/^creatinina$/i, 'creatinine'],
+  [/raz[aã]o\s*u\/c/i, 'ureaCreatinineRatio'],
+  [/^egfr$/i, 'egfr'],
+  [/[aá]cido\s*[uú]rico/i, 'uricAcid'],
+  [/^(tgo|ast)$/i, 'ast'],
+  [/^(tgp|alt)$/i, 'alt'],
+  [/r\s*de\s*ritis/i, 'deRitis'],
+  [/^apri$/i, 'apri'],
+  [/^ggt$|gama\s*gt/i, 'ggt'],
+  [/^fal$/i, 'alp'],
+  [/^bt$/i, 'bilirubinTotal'],
+  [/^bd$/i, 'bilirubinDirect'],
+  [/^bi$/i, 'bilirubinIndirect'],
+  // Lipídios
+  [/^ct$|colesterol\s*total/i, 'totalCholesterol'],
+  [/^hdl/i, 'hdl'],
+  [/n[aã]o[\s-]?hdl/i, 'nonHdl'],
+  [/^ldl/i, 'ldl'],
+  [/^vldl$/i, 'vldl'],
+  [/^tgs?$|triglic/i, 'triglycerides'],
+  [/^apob/i, 'apoB'],
+  [/^framingham$/i, 'framingham'],
+  [/f\s*corrigido\s*lp/i, 'framinghamLpa'],
+  [/^castelli\s*i$/i, 'castelli1'],
+  [/^cas(t)?elli\s*ii$/i, 'castelli2'],
+  [/^icl$/i, 'icl'],
+  [/^tg\/hdl$/i, 'tgHdl'],
+  [/^iap$/i, 'iap'],
+  // Metabólico
   [/^glicose$/i, 'glucose'],
   [/hb\s*a1c|hemoglobina\s*glicada/i, 'hba1c'],
-  [/insulina/i, 'insulin'],
-  [/colesterol\s*total/i, 'totalCholesterol'],
-  [/^hdl/i, 'hdl'],
-  [/^ldl/i, 'ldl'],
-  [/triglic/i, 'triglycerides'],
-  [/apob/i, 'apoB'],
-  [/creatinina/i, 'creatinine'],
-  [/ur[eé]ia/i, 'urea'],
-  [/\b(tgo|ast)\b/i, 'ast'],
-  [/\b(tgp|alt)\b/i, 'alt'],
-  [/\bggt\b|gama\s*gt/i, 'ggt'],
-  [/[aá]cido\s*[uú]rico/i, 'uricAcid'],
-  [/^hemoglobina$/i, 'hemoglobin'],
-  [/hemat[oó]crito/i, 'hematocrit'],
-  [/neutr[oó]filos/i, 'neutrophils'],
-  [/linf[oó]citos/i, 'lymphocytes'],
-  [/mon[oó]citos/i, 'monocytes'],
-  [/plaquetas/i, 'platelets'],
-  [/\b(pcr|crp)\b/i, 'crp'],
-  [/^tsh/i, 'tsh'],
-  [/t4\s*livre/i, 'freeT4'],
+  [/^insulina/i, 'insulin'],
+  [/^homa[\s-]?ir$/i, 'homaIr'],
+  // Tireoide & Hormônios
+  [/^tsh$/i, 'tsh'],
+  [/^t4(\s*livre)?$/i, 'freeT4'],
+  [/^t3$/i, 't3'],
+  [/r\s*tsh\/t4/i, 'tshFt4Ratio'],
+  [/^prl$|prolactina/i, 'prolactin'],
   [/testosterona/i, 'testosterone'],
-  [/cortisol/i, 'cortisol'],
-  [/vitamina\s*d|25\s*oh/i, 'vitaminD'],
-  [/vitamina\s*b12|b12/i, 'vitaminB12'],
-  [/ferritina/i, 'ferritin'],
+  [/^cortisol$/i, 'cortisol'],
+  // Vitaminas, Minerais & Ferro
+  [/^vit(amina)?\s*d\b|25\s*oh/i, 'vitaminD'],
+  [/^vit(amina)?\s*b12\b|^b12$/i, 'vitaminB12'],
+  [/[aá]cido\s*f[oó]lico/i, 'folate'],
+  [/^na$/i, 'sodium'],
+  [/^k$/i, 'potassium'],
+  [/^mg$/i, 'magnesium'],
+  [/^p$/i, 'phosphorus'],
+  [/^ca\s*total$/i, 'calciumTotal'],
+  [/^ca\s*i[oô]nico$/i, 'calciumIonized'],
+  [/^fe$/i, 'iron'],
+  [/latente\s*de\s*fe|uibc/i, 'uibc'],
+  [/total\s*de\s*fe|tibc/i, 'tibc'],
+  [/^ferritina$/i, 'ferritin'],
+  [/^rdw\/fer$/i, 'rdwFerritin'],
+  [/^transferrina$/i, 'transferrin'],
+  [/satura[cç][aã]o\s*transferrina/i, 'transferrinSat'],
+  [/^ck$/i, 'ck'],
 ];
 
-function mapLabMarkerKey(rawLabel: string): string | null {
+const URINE_MARKER_ALIASES: Array<[RegExp, string]> = [
+  [/^ph$/i, 'urine_ph'],
+  [/^densidade$/i, 'urine_density'],
+  [/^prote[ií]nas$/i, 'urine_protein'],
+  [/^glicose$/i, 'urine_glucose'],
+  [/^cc$/i, 'urine_ketones'],
+  [/^bilirrubina$/i, 'urine_bilirubin'],
+  [/^urob$/i, 'urine_urob'],
+  [/^nitrito$/i, 'urine_nitrite'],
+  [/^l$/i, 'urine_leukocytes'],
+  [/^h$/i, 'urine_erythrocytes'],
+  [/^albuminuria$/i, 'urine_albumin'],
+  [/^creatin[uú]ria$/i, 'urine_creatinine'],
+  [/^acr$/i, 'urine_acr'],
+];
+
+function mapLabMarkerKey(rawLabel: string, unitRaw: string, inUrineSection: boolean, prevKey: string | null): string | null {
   const clean = rawLabel.trim();
+  const unitClean = unitRaw.trim().toLowerCase();
+
+  // Handle blank-name "(%)" continuation rows beneath differential white blood cell counts
+  if (!clean && unitClean.includes('%') && prevKey && ['neutrophils', 'eosinophils', 'basophils', 'lymphocytes', 'monocytes'].includes(prevKey)) {
+    return `${prevKey}Pct`;
+  }
   if (!clean) return null;
+  if (LAB_SECTION_HEADERS.has(clean.toLowerCase())) return null;
+
+  if (inUrineSection) {
+    for (const [re, key] of URINE_MARKER_ALIASES) {
+      if (re.test(clean)) return key;
+    }
+    return `urine_${clean.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}`;
+  }
+
   for (const [re, key] of LAB_MARKER_ALIASES) {
     if (re.test(clean)) return key;
   }
-  return null;
+
+  // Never silently drop an unknown numeric biomarker row!
+  const fallbackSlug = clean
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+  return fallbackSlug ? `raw_${fallbackSlug}` : null;
 }
 
 /**
@@ -502,19 +609,35 @@ export function parseLegacyWorkbooks(workbooks: Uint8Array[]): LegacyImportBundl
           if (d) colDates.set(col, d);
         }
 
+        let inUrineSection = false;
+        let prevMarkerKey: string | null = null;
+
         for (const r of sortedRows) {
           if (r <= labHeaderRow) continue;
           const cols = healthSheet.get(r)!;
-          const rawName = cols.get(0) || '';
-          const unitRaw = (cols.get(1) || '').toLowerCase();
-          // Skip urine glucose (g/L) so we don't collide with serum fasting glucose (mg/dL)
-          if (unitRaw.includes('g/l')) continue;
-          const markerKey = mapLabMarkerKey(rawName);
+          const rawName = (cols.get(0) || '').trim();
+          const unitRaw = (cols.get(1) || '').trim();
+
+          if (/urina\s*tipo\s*i/i.test(rawName)) {
+            inUrineSection = true;
+            prevMarkerKey = null;
+            continue;
+          }
+          if (/^(vhs|pcr|tnf|il\s*6|cortisol|fibrinog)/i.test(rawName)) {
+            inUrineSection = false;
+          }
+
+          const markerKey = mapLabMarkerKey(rawName, unitRaw, inUrineSection, prevMarkerKey);
           if (!markerKey) continue;
+          if (rawName) prevMarkerKey = markerKey;
 
           for (const [col, date] of colDates.entries()) {
             const val = parseSpreadsheetNumber(cols.get(col));
-            if (val === null || val <= 0) continue;
+            if (val === null || val < 0) continue;
+            // Allow 0 for urine proteins/nitrite/etc.; skip 0 only for impossible zero serum measurements
+            if (val === 0 && !inUrineSection && !['eosinophils', 'eosinophilsPct', 'basophils', 'basophilsPct'].includes(markerKey)) {
+              continue;
+            }
             const panel = labPanelsByDate.get(date) || {
               id: `legacy-lab-${date}`,
               date,
@@ -522,7 +645,7 @@ export function parseLegacyWorkbooks(workbooks: Uint8Array[]): LegacyImportBundl
               markers: {},
             };
             if (panel.markers[markerKey] === undefined) {
-              panel.markers[markerKey] = Number(val.toFixed(3));
+              panel.markers[markerKey] = Number(val.toFixed(4));
             }
             labPanelsByDate.set(date, panel);
           }

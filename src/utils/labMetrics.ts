@@ -1,49 +1,157 @@
 import { LabPanel } from '../types';
 
+export type BiomarkerCategory =
+  | 'Hemograma'
+  | 'Leucograma'
+  | 'Plaquetograma'
+  | 'Inflamatório'
+  | 'Renal & Hepático'
+  | 'Lipídios'
+  | 'Metabólico'
+  | 'Tireoide & Hormônios'
+  | 'Vitaminas, Minerais & Ferro'
+  | 'Urina Tipo I';
+
 export interface BiomarkerDefinition {
   key: string;
   label: string;
   unit: string;
-  category: 'Lipids' | 'Metabolic' | 'Hematology' | 'Renal & Hepatic' | 'Thyroid & Hormones' | 'Vitamins & Minerals';
+  category: BiomarkerCategory;
   refLow?: number;
   refHigh?: number;
 }
 
 export const BIOMARKER_CATALOG: BiomarkerDefinition[] = [
-  // Metabolic
-  { key: 'glucose', label: 'Fasting Glucose', unit: 'mg/dL', category: 'Metabolic', refLow: 70, refHigh: 99 },
-  { key: 'hba1c', label: 'HbA1c', unit: '%', category: 'Metabolic', refLow: 4.0, refHigh: 5.6 },
-  { key: 'insulin', label: 'Fasting Insulin', unit: 'µU/mL', category: 'Metabolic', refLow: 2.0, refHigh: 12.0 },
-  // Lipids
-  { key: 'totalCholesterol', label: 'Total Cholesterol', unit: 'mg/dL', category: 'Lipids', refHigh: 190 },
-  { key: 'hdl', label: 'HDL Cholesterol', unit: 'mg/dL', category: 'Lipids', refLow: 40 },
-  { key: 'ldl', label: 'LDL Cholesterol', unit: 'mg/dL', category: 'Lipids', refHigh: 130 },
-  { key: 'triglycerides', label: 'Triglycerides', unit: 'mg/dL', category: 'Lipids', refHigh: 150 },
-  { key: 'apoB', label: 'ApoB', unit: 'mg/dL', category: 'Lipids', refHigh: 90 },
-  // Renal & Hepatic
-  { key: 'creatinine', label: 'Creatinine', unit: 'mg/dL', category: 'Renal & Hepatic', refLow: 0.7, refHigh: 1.3 },
-  { key: 'urea', label: 'Urea', unit: 'mg/dL', category: 'Renal & Hepatic', refLow: 15, refHigh: 45 },
-  { key: 'ast', label: 'AST (TGO)', unit: 'U/L', category: 'Renal & Hepatic', refHigh: 40 },
-  { key: 'alt', label: 'ALT (TGP)', unit: 'U/L', category: 'Renal & Hepatic', refHigh: 41 },
-  { key: 'ggt', label: 'GGT', unit: 'U/L', category: 'Renal & Hepatic', refHigh: 60 },
-  { key: 'uricAcid', label: 'Uric Acid', unit: 'mg/dL', category: 'Renal & Hepatic', refLow: 3.4, refHigh: 7.0 },
-  // Hematology
-  { key: 'hemoglobin', label: 'Hemoglobin', unit: 'g/dL', category: 'Hematology', refLow: 13.5, refHigh: 17.5 },
-  { key: 'hematocrit', label: 'Hematocrit', unit: '%', category: 'Hematology', refLow: 40, refHigh: 52 },
-  { key: 'neutrophils', label: 'Neutrophils', unit: '/µL', category: 'Hematology', refLow: 1800, refHigh: 7700 },
-  { key: 'lymphocytes', label: 'Lymphocytes', unit: '/µL', category: 'Hematology', refLow: 1000, refHigh: 4000 },
-  { key: 'monocytes', label: 'Monocytes', unit: '/µL', category: 'Hematology', refLow: 200, refHigh: 900 },
-  { key: 'platelets', label: 'Platelets', unit: '×10³/µL', category: 'Hematology', refLow: 150, refHigh: 450 },
-  { key: 'crp', label: 'hs-CRP', unit: 'mg/L', category: 'Hematology', refHigh: 3.0 },
-  // Thyroid & Hormones
-  { key: 'tsh', label: 'TSH', unit: 'µUI/mL', category: 'Thyroid & Hormones', refLow: 0.4, refHigh: 4.5 },
-  { key: 'freeT4', label: 'Free T4', unit: 'ng/dL', category: 'Thyroid & Hormones', refLow: 0.8, refHigh: 1.8 },
-  { key: 'testosterone', label: 'Total Testosterone', unit: 'ng/dL', category: 'Thyroid & Hormones', refLow: 300, refHigh: 950 },
-  { key: 'cortisol', label: 'Morning Cortisol', unit: 'µg/dL', category: 'Thyroid & Hormones', refLow: 6.2, refHigh: 19.4 },
-  // Vitamins & Minerals
-  { key: 'vitaminD', label: 'Vitamin D (25-OH)', unit: 'ng/mL', category: 'Vitamins & Minerals', refLow: 30, refHigh: 80 },
-  { key: 'vitaminB12', label: 'Vitamin B12', unit: 'pg/mL', category: 'Vitamins & Minerals', refLow: 300, refHigh: 900 },
-  { key: 'ferritin', label: 'Ferritin', unit: 'ng/mL', category: 'Vitamins & Minerals', refLow: 30, refHigh: 300 },
+  // Hemograma
+  { key: 'erythrocytes', label: 'Eritrócitos', unit: '10⁶/mm³', category: 'Hemograma', refLow: 4.3, refHigh: 5.7 },
+  { key: 'hemoglobin', label: 'Hemoglobina', unit: 'g/dL', category: 'Hemograma', refLow: 13.5, refHigh: 17.5 },
+  { key: 'hematocrit', label: 'Hematócrito', unit: '%', category: 'Hemograma', refLow: 40, refHigh: 52 },
+  { key: 'hcm', label: 'HCM', unit: 'pg', category: 'Hemograma', refLow: 27, refHigh: 32 },
+  { key: 'vcm', label: 'VCM', unit: 'fL', category: 'Hemograma', refLow: 80, refHigh: 100 },
+  { key: 'chcm', label: 'CHCM', unit: 'g/dL', category: 'Hemograma', refLow: 32, refHigh: 36 },
+  { key: 'rdw', label: 'RDW', unit: '%', category: 'Hemograma', refLow: 11.5, refHigh: 14.5 },
+
+  // Leucograma
+  { key: 'leukocytes', label: 'Leucócitos', unit: '/mm³', category: 'Leucograma', refLow: 4000, refHigh: 11000 },
+  { key: 'neutrophils', label: 'Neutrófilos', unit: '/µL', category: 'Leucograma', refLow: 1800, refHigh: 7700 },
+  { key: 'neutrophilsPct', label: 'Neutrófilos (%)', unit: '%', category: 'Leucograma', refLow: 40, refHigh: 70 },
+  { key: 'eosinophils', label: 'Eosinófilos', unit: '/µL', category: 'Leucograma', refLow: 20, refHigh: 500 },
+  { key: 'eosinophilsPct', label: 'Eosinófilos (%)', unit: '%', category: 'Leucograma', refLow: 1, refHigh: 5 },
+  { key: 'basophils', label: 'Basófilos', unit: '/µL', category: 'Leucograma', refLow: 0, refHigh: 150 },
+  { key: 'basophilsPct', label: 'Basófilos (%)', unit: '%', category: 'Leucograma', refLow: 0, refHigh: 2 },
+  { key: 'lymphocytes', label: 'Linfócitos', unit: '/µL', category: 'Leucograma', refLow: 1000, refHigh: 4000 },
+  { key: 'lymphocytesPct', label: 'Linfócitos (%)', unit: '%', category: 'Leucograma', refLow: 20, refHigh: 45 },
+  { key: 'monocytes', label: 'Monócitos', unit: '/µL', category: 'Leucograma', refLow: 200, refHigh: 900 },
+  { key: 'monocytesPct', label: 'Monócitos (%)', unit: '%', category: 'Leucograma', refLow: 2, refHigh: 10 },
+
+  // Plaquetograma
+  { key: 'platelets', label: 'Plaquetas', unit: '×10³/µL', category: 'Plaquetograma', refLow: 150, refHigh: 450 },
+  { key: 'vpm', label: 'VPM', unit: 'fL', category: 'Plaquetograma', refLow: 7.5, refHigh: 11.5 },
+
+  // Inflamatório & Índices Imunes
+  { key: 'nlr', label: 'NLR', unit: 'ratio', category: 'Inflamatório', refLow: 0.8, refHigh: 3.0 },
+  { key: 'mhr', label: 'MHR', unit: 'ratio', category: 'Inflamatório', refHigh: 1.2 },
+  { key: 'plr', label: 'PLR', unit: 'ratio', category: 'Inflamatório', refLow: 50, refHigh: 150 },
+  { key: 'sii', label: 'SII', unit: '×10³/µL', category: 'Inflamatório', refHigh: 600 },
+  { key: 'esr', label: 'VHS', unit: 'mm', category: 'Inflamatório', refHigh: 15 },
+  { key: 'crp', label: 'hs-CRP (PCR)', unit: 'mg/L', category: 'Inflamatório', refHigh: 3.0 },
+  { key: 'tnfAlpha', label: 'TNF-α', unit: 'pg/mL', category: 'Inflamatório', refHigh: 8.1 },
+  { key: 'il6', label: 'IL-6', unit: 'pg/mL', category: 'Inflamatório', refHigh: 7.0 },
+  { key: 'fibrinogen', label: 'Fibrinogênio', unit: 'mg/dL', category: 'Inflamatório', refLow: 200, refHigh: 400 },
+
+  // Renal & Hepático
+  { key: 'urea', label: 'Uréia', unit: 'mg/dL', category: 'Renal & Hepático', refLow: 15, refHigh: 45 },
+  { key: 'creatinine', label: 'Creatinina', unit: 'mg/dL', category: 'Renal & Hepático', refLow: 0.7, refHigh: 1.3 },
+  { key: 'ureaCreatinineRatio', label: 'Razão U/C', unit: 'ratio', category: 'Renal & Hepático', refLow: 20, refHigh: 40 },
+  { key: 'egfr', label: 'eGFR', unit: 'mL/min/1.73m²', category: 'Renal & Hepático', refLow: 90 },
+  { key: 'uricAcid', label: 'Ácido Úrico', unit: 'mg/dL', category: 'Renal & Hepático', refLow: 3.4, refHigh: 7.0 },
+  { key: 'ast', label: 'TGO (AST)', unit: 'U/L', category: 'Renal & Hepático', refHigh: 40 },
+  { key: 'alt', label: 'TGP (ALT)', unit: 'U/L', category: 'Renal & Hepático', refHigh: 41 },
+  { key: 'deRitis', label: 'Razão de Ritis (AST/ALT)', unit: 'ratio', category: 'Renal & Hepático', refLow: 0.8, refHigh: 1.2 },
+  { key: 'apri', label: 'APRI', unit: 'index', category: 'Renal & Hepático', refHigh: 0.5 },
+  { key: 'ggt', label: 'GGT', unit: 'U/L', category: 'Renal & Hepático', refHigh: 60 },
+  { key: 'alp', label: 'FAL (Fosfatase Alcalina)', unit: 'U/L', category: 'Renal & Hepático', refLow: 40, refHigh: 130 },
+  { key: 'bilirubinTotal', label: 'Bilirrubina Total (BT)', unit: 'mg/dL', category: 'Renal & Hepático', refHigh: 1.2 },
+  { key: 'bilirubinDirect', label: 'Bilirrubina Direta (BD)', unit: 'mg/dL', category: 'Renal & Hepático', refHigh: 0.3 },
+  { key: 'bilirubinIndirect', label: 'Bilirrubina Indireta (BI)', unit: 'mg/dL', category: 'Renal & Hepático', refHigh: 0.8 },
+
+  // Lipídios
+  { key: 'totalCholesterol', label: 'Colesterol Total', unit: 'mg/dL', category: 'Lipídios', refHigh: 190 },
+  { key: 'hdl', label: 'HDL', unit: 'mg/dL', category: 'Lipídios', refLow: 40 },
+  { key: 'nonHdl', label: 'Não-HDL', unit: 'mg/dL', category: 'Lipídios', refHigh: 130 },
+  { key: 'ldl', label: 'LDL', unit: 'mg/dL', category: 'Lipídios', refHigh: 130 },
+  { key: 'vldl', label: 'VLDL', unit: 'mg/dL', category: 'Lipídios', refHigh: 30 },
+  { key: 'triglycerides', label: 'Triglicerídeos', unit: 'mg/dL', category: 'Lipídios', refHigh: 150 },
+  { key: 'apoB', label: 'ApoB', unit: 'mg/dL', category: 'Lipídios', refHigh: 90 },
+  { key: 'framingham', label: 'Framingham', unit: 'score', category: 'Lipídios' },
+  { key: 'framinghamLpa', label: 'Framingham c/ Lp(a)', unit: 'score', category: 'Lipídios' },
+  { key: 'castelli1', label: 'Castelli I', unit: 'ratio', category: 'Lipídios', refHigh: 4.5 },
+  { key: 'castelli2', label: 'Castelli II', unit: 'ratio', category: 'Lipídios', refHigh: 3.0 },
+  { key: 'icl', label: 'ICL', unit: 'ratio', category: 'Lipídios' },
+  { key: 'tgHdl', label: 'TG / HDL', unit: 'ratio', category: 'Lipídios', refHigh: 2.0 },
+  { key: 'iap', label: 'IAP (AIP)', unit: 'index', category: 'Lipídios', refHigh: 0.11 },
+
+  // Metabólico
+  { key: 'glucose', label: 'Glicose Jejum', unit: 'mg/dL', category: 'Metabólico', refLow: 70, refHigh: 99 },
+  { key: 'hba1c', label: 'HbA1c', unit: '%', category: 'Metabólico', refLow: 4.0, refHigh: 5.6 },
+  { key: 'insulin', label: 'Insulina', unit: 'µU/mL', category: 'Metabólico', refLow: 2.0, refHigh: 12.0 },
+  { key: 'homaIr', label: 'HOMA-IR', unit: 'index', category: 'Metabólico', refHigh: 2.0 },
+
+  // Tireoide & Hormônios
+  { key: 'tsh', label: 'TSH', unit: 'µUI/mL', category: 'Tireoide & Hormônios', refLow: 0.4, refHigh: 4.5 },
+  { key: 'freeT4', label: 'T4 Livre', unit: 'ng/dL', category: 'Tireoide & Hormônios', refLow: 0.8, refHigh: 1.8 },
+  { key: 't3', label: 'T3', unit: 'ng/dL', category: 'Tireoide & Hormônios', refLow: 80, refHigh: 200 },
+  { key: 'tshFt4Ratio', label: 'Razão TSH/T4', unit: 'ratio', category: 'Tireoide & Hormônios', refLow: 0.5, refHigh: 3.5 },
+  { key: 'prolactin', label: 'Prolactina (PRL)', unit: 'µg/L', category: 'Tireoide & Hormônios', refLow: 2, refHigh: 18 },
+  { key: 'testosterone', label: 'Testosterona Total', unit: 'ng/dL', category: 'Tireoide & Hormônios', refLow: 300, refHigh: 950 },
+  { key: 'cortisol', label: 'Cortisol', unit: 'µg/L', category: 'Tireoide & Hormônios' },
+
+  // Vitaminas, Minerais & Ferro
+  { key: 'vitaminD', label: 'Vitamina D (25-OH)', unit: 'ng/mL', category: 'Vitaminas, Minerais & Ferro', refLow: 30, refHigh: 80 },
+  { key: 'vitaminB12', label: 'Vitamina B12', unit: 'pg/mL', category: 'Vitaminas, Minerais & Ferro', refLow: 300, refHigh: 900 },
+  { key: 'folate', label: 'Ácido Fólico', unit: 'ng/mL', category: 'Vitaminas, Minerais & Ferro', refLow: 4, refHigh: 20 },
+  { key: 'sodium', label: 'Sódio (Na)', unit: 'mEq/L', category: 'Vitaminas, Minerais & Ferro', refLow: 135, refHigh: 145 },
+  { key: 'potassium', label: 'Potássio (K)', unit: 'mEq/L', category: 'Vitaminas, Minerais & Ferro', refLow: 3.5, refHigh: 5.1 },
+  { key: 'magnesium', label: 'Magnésio (Mg)', unit: 'mEq/L', category: 'Vitaminas, Minerais & Ferro', refLow: 1.6, refHigh: 2.6 },
+  { key: 'phosphorus', label: 'Fósforo (P)', unit: 'mEq/L', category: 'Vitaminas, Minerais & Ferro', refLow: 2.5, refHigh: 4.5 },
+  { key: 'calciumTotal', label: 'Cálcio Total', unit: 'mg/dL', category: 'Vitaminas, Minerais & Ferro', refLow: 8.6, refHigh: 10.2 },
+  { key: 'calciumIonized', label: 'Cálcio Iônico', unit: 'mmol/L', category: 'Vitaminas, Minerais & Ferro', refLow: 1.15, refHigh: 1.32 },
+  { key: 'iron', label: 'Ferro (Fe)', unit: 'µg/dL', category: 'Vitaminas, Minerais & Ferro', refLow: 60, refHigh: 170 },
+  { key: 'uibc', label: 'Capac. Latente Fe (UIBC)', unit: 'µg/dL', category: 'Vitaminas, Minerais & Ferro' },
+  { key: 'tibc', label: 'Capac. Total Fe (TIBC)', unit: 'µg/dL', category: 'Vitaminas, Minerais & Ferro', refLow: 250, refHigh: 450 },
+  { key: 'ferritin', label: 'Ferritina', unit: 'µg/L', category: 'Vitaminas, Minerais & Ferro', refLow: 30, refHigh: 300 },
+  { key: 'rdwFerritin', label: 'RDW / Ferritina', unit: 'ratio', category: 'Vitaminas, Minerais & Ferro' },
+  { key: 'transferrin', label: 'Transferrina', unit: 'mg/dL', category: 'Vitaminas, Minerais & Ferro', refLow: 200, refHigh: 360 },
+  { key: 'transferrinSat', label: 'Saturação Transferrina', unit: '%', category: 'Vitaminas, Minerais & Ferro', refLow: 20, refHigh: 50 },
+  { key: 'ck', label: 'CK (Creatinoquinase)', unit: 'U/L', category: 'Vitaminas, Minerais & Ferro', refHigh: 200 },
+
+  // Urina Tipo I
+  { key: 'urine_ph', label: 'Urina pH', unit: 'pH', category: 'Urina Tipo I', refLow: 5.0, refHigh: 7.5 },
+  { key: 'urine_density', label: 'Urina Densidade', unit: 'g/mL', category: 'Urina Tipo I', refLow: 1.005, refHigh: 1.03 },
+  { key: 'urine_protein', label: 'Urina Proteínas', unit: 'g/L', category: 'Urina Tipo I', refHigh: 0.15 },
+  { key: 'urine_glucose', label: 'Urina Glicose', unit: 'g/L', category: 'Urina Tipo I', refHigh: 0.1 },
+  { key: 'urine_ketones', label: 'Urina Corpos Cetônicos', unit: 'mg/dL', category: 'Urina Tipo I' },
+  { key: 'urine_bilirubin', label: 'Urina Bilirrubina', unit: 'mg/dL', category: 'Urina Tipo I' },
+  { key: 'urine_urob', label: 'Urina Urobilinogênio', unit: 'mg/dL', category: 'Urina Tipo I' },
+  { key: 'urine_nitrite', label: 'Urina Nitrito', unit: '+/-', category: 'Urina Tipo I' },
+  { key: 'urine_leukocytes', label: 'Urina Leucócitos', unit: '10³/mL', category: 'Urina Tipo I', refHigh: 10 },
+  { key: 'urine_erythrocytes', label: 'Urina Hemácias', unit: '10³/mL', category: 'Urina Tipo I', refHigh: 5 },
+  { key: 'urine_albumin', label: 'Albuminúria', unit: 'mg/L', category: 'Urina Tipo I', refHigh: 30 },
+  { key: 'urine_creatinine', label: 'Creatinúria', unit: 'g/L', category: 'Urina Tipo I' },
+  { key: 'urine_acr', label: 'ACR (Alb/Creat)', unit: 'mg/g', category: 'Urina Tipo I', refHigh: 30 },
+];
+
+export const BIOMARKER_CATEGORIES: BiomarkerCategory[] = [
+  'Hemograma',
+  'Leucograma',
+  'Plaquetograma',
+  'Inflamatório',
+  'Renal & Hepático',
+  'Lipídios',
+  'Metabólico',
+  'Tireoide & Hormônios',
+  'Vitaminas, Minerais & Ferro',
+  'Urina Tipo I',
 ];
 
 export interface DerivedClinicalRatio {
@@ -61,9 +169,6 @@ function safeDiv(num?: number, den?: number): number | null {
   return num / den;
 }
 
-/**
- * Computes CKD-EPI 2021 (race-free) eGFR in mL/min/1.73m².
- */
 export function computeCkdEpi2021Egfr(
   creatinineMgDl: number,
   ageYears: number,
@@ -81,10 +186,6 @@ export function computeCkdEpi2021Egfr(
   return Number((142 * minPart * maxPart * Math.pow(0.9938, ageYears) * sexFactor).toFixed(1));
 }
 
-/**
- * Auto-computes clinically validated derived ratios from raw lab panel markers
- * (replicating and extending the user's legacy lab spreadsheet formulas).
- */
 export function computeDerivedLabRatios(
   panel: LabPanel,
   ageYears: number = 30,
@@ -93,7 +194,6 @@ export function computeDerivedLabRatios(
   const m = panel.markers || {};
   const ratios: DerivedClinicalRatio[] = [];
 
-  // 1. NLR = Neutrophils / Lymphocytes
   const nlr = safeDiv(m.neutrophils, m.lymphocytes);
   if (nlr !== null) {
     ratios.push({
@@ -106,7 +206,6 @@ export function computeDerivedLabRatios(
     });
   }
 
-  // 2. PLR = Platelets (normalized to /uL if entered as x10^3) / Lymphocytes
   if (typeof m.platelets === 'number' && typeof m.lymphocytes === 'number' && m.lymphocytes > 0) {
     const pltAbsolute = m.platelets < 2000 ? m.platelets * 1000 : m.platelets;
     const plr = pltAbsolute / m.lymphocytes;
@@ -119,7 +218,6 @@ export function computeDerivedLabRatios(
       interpretation: plr <= 150 ? 'Within typical range' : 'Elevated inflammatory index',
     });
 
-    // 3. SII = Platelets (x10^3/uL) * Neutrophils / Lymphocytes
     if (typeof m.neutrophils === 'number' && m.neutrophils > 0) {
       const pltK = m.platelets < 2000 ? m.platelets : m.platelets / 1000;
       const sii = (pltK * m.neutrophils) / m.lymphocytes;
@@ -134,7 +232,6 @@ export function computeDerivedLabRatios(
     }
   }
 
-  // 4. MHR = Monocytes (x10^3/uL) / HDL (mg/dL)
   if (typeof m.monocytes === 'number' && typeof m.hdl === 'number' && m.hdl > 0) {
     const monoK = m.monocytes > 50 ? m.monocytes / 1000 : m.monocytes;
     const mhr = (monoK / m.hdl) * 100;
@@ -148,7 +245,6 @@ export function computeDerivedLabRatios(
     });
   }
 
-  // 5. U/C = Urea / Creatinine
   const uc = safeDiv(m.urea, m.creatinine);
   if (uc !== null) {
     ratios.push({
@@ -161,7 +257,6 @@ export function computeDerivedLabRatios(
     });
   }
 
-  // 6. CKD-EPI 2021 eGFR
   if (typeof m.creatinine === 'number' && m.creatinine > 0) {
     const egfr = computeCkdEpi2021Egfr(m.creatinine, ageYears, sex);
     if (egfr !== null) {
@@ -176,7 +271,6 @@ export function computeDerivedLabRatios(
     }
   }
 
-  // 7. De Ritis = AST / ALT
   const deRitis = safeDiv(m.ast, m.alt);
   if (deRitis !== null) {
     ratios.push({
@@ -189,7 +283,6 @@ export function computeDerivedLabRatios(
     });
   }
 
-  // 8. Non-HDL = Total Cholesterol - HDL
   if (typeof m.totalCholesterol === 'number' && typeof m.hdl === 'number') {
     const nonHdl = m.totalCholesterol - m.hdl;
     if (nonHdl > 0) {
@@ -204,7 +297,6 @@ export function computeDerivedLabRatios(
     }
   }
 
-  // 9. Castelli I = Total Cholesterol / HDL
   const castelli1 = safeDiv(m.totalCholesterol, m.hdl);
   if (castelli1 !== null) {
     ratios.push({
@@ -217,7 +309,6 @@ export function computeDerivedLabRatios(
     });
   }
 
-  // 10. Castelli II = LDL / HDL
   const castelli2 = safeDiv(m.ldl, m.hdl);
   if (castelli2 !== null) {
     ratios.push({
@@ -230,7 +321,6 @@ export function computeDerivedLabRatios(
     });
   }
 
-  // 11. TG / HDL & IAP = log10(TG_mmol / HDL_mmol)
   const tgHdl = safeDiv(m.triglycerides, m.hdl);
   if (tgHdl !== null) {
     ratios.push({
@@ -257,7 +347,6 @@ export function computeDerivedLabRatios(
     }
   }
 
-  // 12. HOMA-IR = (Glucose mg/dL * Insulin uU/mL) / 405
   if (typeof m.glucose === 'number' && typeof m.insulin === 'number' && m.glucose > 0 && m.insulin > 0) {
     const homaIr = (m.glucose * m.insulin) / 405;
     ratios.push({
@@ -270,7 +359,6 @@ export function computeDerivedLabRatios(
     });
   }
 
-  // 13. TSH / Free T4
   const tshT4 = safeDiv(m.tsh, m.freeT4);
   if (tshT4 !== null) {
     ratios.push({
@@ -286,8 +374,24 @@ export function computeDerivedLabRatios(
   return ratios;
 }
 
-export function getBiomarkerLabel(key: string): { label: string; unit: string } {
+export function getBiomarkerMeta(key: string): BiomarkerDefinition {
   const found = BIOMARKER_CATALOG.find((b) => b.key === key);
-  if (found) return { label: found.label, unit: found.unit };
-  return { label: key, unit: '' };
+  if (found) return found;
+  const isUrine = key.startsWith('urine_');
+  const cleanLabel = key
+    .replace(/^urine_/, 'Urina ')
+    .replace(/^raw_/, '')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+  return {
+    key,
+    label: cleanLabel,
+    unit: '',
+    category: isUrine ? 'Urina Tipo I' : 'Inflamatório',
+  };
+}
+
+export function getBiomarkerLabel(key: string): { label: string; unit: string } {
+  const meta = getBiomarkerMeta(key);
+  return { label: meta.label, unit: meta.unit };
 }

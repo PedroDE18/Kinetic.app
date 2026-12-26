@@ -571,5 +571,14 @@ export interface VerifiedCorrelationInsight {
   baselineAccuracy?: number;
   sampleSize: number;
   summary: string;
-  category: 'habits' | 'medications' | 'biometrics' | 'mood' | 'training';
+  category: 'habits' | 'medications' | 'biometrics' | 'mood' | 'training' | 'labs';
+  /** eunoia-insights-v2 provenance & confounding controls */
+  activeWindowStart?: string;
+  activeWindowEnd?: string;
+  transform?: 'raw' | 'detrended' | 'delta_1d' | 'delta_7d';
+  timeAdjusted?: boolean;
+  collinearityCluster?: string[];
+  possibleArtifact?: boolean;
+  sporadicUnloggedCount?: number;
+  downtimeDaysExcluded?: number;
 }

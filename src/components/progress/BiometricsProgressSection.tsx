@@ -460,13 +460,32 @@ export function BiometricsProgressSection({
                 {correlationInsights.map((insight) => (
                   <div
                     key={insight.id}
-                    className="p-3.5 rounded-2xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)] space-y-1.5"
+                    className={`p-3.5 rounded-2xl border space-y-1.5 ${
+                      insight.possibleArtifact
+                        ? 'bg-[var(--color-warning)]/10 border-[var(--color-warning)]/40'
+                        : 'bg-[var(--color-surface-sunken)] border-[var(--color-border)]'
+                    }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-accent)]">
                           {LAYER_LABELS[insight.layer]}
                         </span>
+                        {insight.transform && (
+                          <span className="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)]">
+                            {insight.transform}
+                          </span>
+                        )}
+                        {insight.timeAdjusted && (
+                          <span className="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-subtle)]">
+                            time-adj
+                          </span>
+                        )}
+                        {insight.possibleArtifact && (
+                          <span className="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--color-warning)]/20 text-[var(--color-warning)]">
+                            Audit flag
+                          </span>
+                        )}
                         <span className="text-xs font-bold text-[var(--color-text)]">
                           {insight.feature} → {insight.target}
                         </span>
@@ -487,6 +506,14 @@ export function BiometricsProgressSection({
                     <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--color-text-subtle)] tabular-nums">
                       <span>n = {insight.sampleSize}</span>
                       {typeof insight.qValue === 'number' && <span>FDR q = {insight.qValue.toFixed(3)}</span>}
+                      {insight.activeWindowStart && insight.activeWindowEnd && (
+                        <span>
+                          {insight.activeWindowStart}..{insight.activeWindowEnd}
+                        </span>
+                      )}
+                      {insight.collinearityCluster && insight.collinearityCluster.length > 1 && (
+                        <span>{insight.collinearityCluster.length} collinear flags grouped</span>
+                      )}
                       {typeof insight.cvBalancedAccuracy === 'number' && (
                         <span>
                           CV Acc = {(insight.cvBalancedAccuracy * 100).toFixed(1)}%

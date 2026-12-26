@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FlaskConical, Plus, Trash2, X } from 'lucide-react';
+import { FlaskConical, Plus, Search, Trash2, X } from 'lucide-react';
 import { LabPanel } from '../../types';
 import { useFitness } from '../../context/FitnessContext';
 import {
@@ -8,15 +8,17 @@ import {
   saveBodyMeasurementsBatch,
   saveLabPanelsBatch,
 } from '../../services/appleHealth/healthStorage';
-import { mergeLegacyImportIntoState } from '../../utils/legacyImport';
 import {
   BIOMARKER_CATALOG,
+  BIOMARKER_CATEGORIES,
+  BiomarkerCategory,
   computeDerivedLabRatios,
-  getBiomarkerLabel,
+  getBiomarkerMeta,
 } from '../../utils/labMetrics';
+import { mergeLegacyImportIntoState } from '../../utils/legacyImport';
 import { getLocalDateString } from '../../utils/engine';
 import { TrendChart } from '../common/TrendChart';
-import { ChartCard } from '../common/charts/ChartCard';
+import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 
 const QUICK_ENTRY_MARKERS = [
   'glucose',
@@ -41,13 +43,197 @@ const QUICK_ENTRY_MARKERS = [
   'platelets',
 ];
 
+function MiniSparkline({ values }: { values: number[] }) {
+  if (values.length < 2) {
+    return (
+      <div className="h-7 flex items-center text-[11px] text-[var(--color-text-subtle)] opacity-60">
+        Single reading
+      </div>
+    );
+  }
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = Math.max(1e-6, max - min);
+  const w = 120;
+  const h = 28;
+  const pad = 3;
+  const pts = values.map((v, i) => {
+    const x = pad + (i / Math.max(1, values.length - 1)) * (w - pad * 2);
+    const y = h - pad - ((v - min) / span) * (h - pad * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const last = pts[pts.length - 1].split(',');
+  return (
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      className="w-full h-7 overflow-visible"
+      aria-hidden="true"
+    >
+      <polyline
+        fill="none"
+        stroke="var(--color-accent)"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={pts.join(' ')}
+      />
+      <circle
+        cx={last[0]}
+        cy={last[1]}
+        r="2.4"
+        fill="var(--color-accent)"
+      />
+    </svg>
+  );
+}
+
+function getRefStatus(
+  value: number,
+  refLow?: number,
+  refHigh?: number
+): 'low' | 'high' | 'ok' | 'none' {
+  if (typeof refLow === 'number' && value < refLow) return 'low';
+  if (typeof refHigh === 'number' && value > refHigh) return 'high';
+  if (typeof refLow === 'number' || typeof refHigh === 'number') return 'ok';
+  return 'none';
+}
+
+function BiomarkerDetailModal({
+  markerKey,
+  panels,
+  onClose,
+}: {
+  markerKey: string;
+  panels: LabPanel[];
+  onClose: () => void;
+}) {
+  useBodyScrollLock(true);
+  const meta = getBiomarkerMeta(markerKey);
+  const history = useMemo(
+    () =>
+      panels
+        .filter((p) => typeof p.markers?.[markerKey] === 'number' && Number.isFinite(p.markers[markerKey]))
+        .map((p) => ({
+          date: p.date,
+          value: p.markers[markerKey],
+          source: p.source,
+        })),
+    [panels, markerKey]
+  );
+
+  const safeTitle = `${meta.label.replace(/[^a-zA-Z0-9\s]/g, ' ')} trend`;
+  const refLabel =
+    typeof meta.refLow === 'number' && typeof meta.refHigh === 'number'
+      ? `${meta.refLow}–${meta.refHigh} ${meta.unit}`
+      : typeof meta.refHigh === 'number'
+      ? `≤ ${meta.refHigh} ${meta.unit}`
+      : typeof meta.refLow === 'number'
+      ? `≥ ${meta.refLow} ${meta.unit}`
+      : 'No reference range';
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${meta.label} history`}
+      onClick={onClose}
+    >
+      <div
+        className="bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-3xl max-w-lg w-full max-h-[88vh] overflow-y-auto p-5 space-y-4 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+              {meta.category}
+            </div>
+            <h4 className="text-lg font-black text-[var(--color-text)]">
+              {meta.label}{' '}
+              {meta.unit && (
+                <span className="text-xs font-semibold text-[var(--color-text-subtle)]">
+                  ({meta.unit})
+                </span>
+              )}
+            </h4>
+            <p className="text-[11px] text-[var(--color-text-subtle)] mt-0.5">
+              Ref: {refLabel} · {history.length} reading{history.length === 1 ? '' : 's'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close biomarker detail"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-[var(--color-surface-sunken)] border border-[var(--color-border)] text-[var(--color-text)]"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="p-3 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)]">
+          <TrendChart
+            title={safeTitle}
+            data={history.map((h) => ({
+              xLabel: h.date.slice(0, 7),
+              primaryValue: h.value,
+              unit: meta.unit,
+            }))}
+            primaryLabel={meta.label}
+            emptyMessage="Add at least 2 panels containing this marker to render a trend curve."
+            height={190}
+          />
+        </div>
+
+        <div className="divide-y divide-[var(--color-border)] rounded-2xl border border-[var(--color-border)] overflow-hidden">
+          {[...history].reverse().map((row) => {
+            const st = getRefStatus(row.value, meta.refLow, meta.refHigh);
+            return (
+              <div
+                key={row.date}
+                className="px-3 py-2 bg-[var(--color-surface)] flex items-center justify-between gap-2 text-xs"
+              >
+                <span className="font-semibold text-[var(--color-text)] tabular-nums">
+                  {row.date}
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-[var(--color-text)] tabular-nums">
+                    {row.value} {meta.unit}
+                  </span>
+                  {st !== 'none' && (
+                    <span
+                      className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full ${
+                        st === 'ok'
+                          ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]'
+                          : 'bg-[var(--color-warning)]/15 text-[var(--color-warning)]'
+                      }`}
+                    >
+                      {st === 'ok' ? 'OK' : st === 'high' ? 'High' : 'Low'}
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function LabBiomarkersSection() {
   const { state, replaceFitnessState } = useFitness();
   const [panels, setPanels] = useState<LabPanel[]>([]);
-  const [selectedMarker, setSelectedMarker] = useState<string>('glucose');
+  const [activeCategory, setActiveCategory] = useState<'All' | BiomarkerCategory>('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedMarkerKey, setSelectedMarkerKey] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [localBundleAvailable, setLocalBundleAvailable] = useState(false);
   const [localImportStatus, setLocalImportStatus] = useState<string | null>(null);
+
+  const [formDate, setFormDate] = useState(() => getLocalDateString());
+  const [formSource, setFormSource] = useState('');
+  const [formNotes, setFormNotes] = useState('');
+  const [formValues, setFormValues] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let active = true;
@@ -63,33 +249,6 @@ export function LabBiomarkersSection() {
       active = false;
     };
   }, []);
-
-  const handleLoadLocalLegacy = async () => {
-    try {
-      const res = await fetch('/api/legacy-import');
-      if (!res.ok) return;
-      const parsed = await res.json();
-      if (Array.isArray(parsed.labPanels) && parsed.labPanels.length > 0) {
-        await saveLabPanelsBatch(parsed.labPanels);
-      }
-      if (Array.isArray(parsed.bodyMeasurements) && parsed.bodyMeasurements.length > 0) {
-        await saveBodyMeasurementsBatch(parsed.bodyMeasurements);
-      }
-      const { nextState, counts } = mergeLegacyImportIntoState(state, parsed);
-      replaceFitnessState(nextState);
-      setLocalImportStatus(
-        `Loaded ${parsed.labPanels?.length || 0} lab panels, ${counts.weightsAdded} weights, ${counts.cardioAdded} cardio, ${counts.habitsMerged} habits.`
-      );
-      setTimeout(() => setLocalImportStatus(null), 5000);
-    } catch {
-      setLocalImportStatus('Could not load local legacy bundle.');
-    }
-  };
-
-  const [formDate, setFormDate] = useState(() => getLocalDateString());
-  const [formSource, setFormSource] = useState('');
-  const [formNotes, setFormNotes] = useState('');
-  const [formValues, setFormValues] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let mounted = true;
@@ -108,38 +267,91 @@ export function LabBiomarkersSection() {
     };
   }, []);
 
-  const availableMarkerKeys = useMemo(() => {
-    const counts = new Map<string, number>();
+  const handleLoadLocalLegacy = async () => {
+    try {
+      const res = await fetch('/api/legacy-import');
+      if (!res.ok) return;
+      const parsed = await res.json();
+      if (Array.isArray(parsed.labPanels) && parsed.labPanels.length > 0) {
+        await saveLabPanelsBatch(parsed.labPanels);
+      }
+      if (Array.isArray(parsed.bodyMeasurements) && parsed.bodyMeasurements.length > 0) {
+        await saveBodyMeasurementsBatch(parsed.bodyMeasurements);
+      }
+      const { nextState, counts } = mergeLegacyImportIntoState(state, parsed);
+      replaceFitnessState(nextState);
+      setLocalImportStatus(
+        `Loaded ${parsed.labPanels?.length || 0} lab panels (all markers preserved), ${counts.weightsAdded} weights, ${counts.cardioAdded} cardio, ${counts.habitsMerged} habits.`
+      );
+      setTimeout(() => setLocalImportStatus(null), 5000);
+    } catch {
+      setLocalImportStatus('Could not load local legacy bundle.');
+    }
+  };
+
+  // Build full index of ALL recorded markers (never drops a single marker!)
+  const markerSummaries = useMemo(() => {
+    const byKey = new Map<
+      string,
+      Array<{ date: string; value: number }>
+    >();
+
     for (const p of panels) {
       for (const [k, v] of Object.entries(p.markers || {})) {
-        if (typeof v === 'number' && Number.isFinite(v)) {
-          counts.set(k, (counts.get(k) || 0) + 1);
-        }
+        if (typeof v !== 'number' || !Number.isFinite(v)) continue;
+        const list = byKey.get(k) || [];
+        list.push({ date: p.date, value: v });
+        byKey.set(k, list);
       }
     }
-    return Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .map(([k]) => k);
+
+    return Array.from(byKey.entries()).map(([key, readings]) => {
+      readings.sort((a, b) => a.date.localeCompare(b.date));
+      const meta = getBiomarkerMeta(key);
+      const latest = readings[readings.length - 1];
+      const prev = readings.length >= 2 ? readings[readings.length - 2] : undefined;
+      const delta = prev ? Number((latest.value - prev.value).toFixed(3)) : null;
+      return {
+        key,
+        meta,
+        readings,
+        latest,
+        delta,
+        status: getRefStatus(latest.value, meta.refLow, meta.refHigh),
+      };
+    });
   }, [panels]);
 
-  const activeMarkerKey =
-    availableMarkerKeys.includes(selectedMarker)
-      ? selectedMarker
-      : availableMarkerKeys[0] || 'glucose';
+  const categoriesWithData = useMemo(() => {
+    const present = new Set(markerSummaries.map((m) => m.meta.category));
+    return BIOMARKER_CATEGORIES.filter((c) => present.has(c));
+  }, [markerSummaries]);
 
-  const markerMeta = getBiomarkerLabel(activeMarkerKey);
+  const filteredSummaries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return markerSummaries.filter((m) => {
+      if (activeCategory !== 'All' && m.meta.category !== activeCategory) return false;
+      if (!q) return true;
+      return (
+        m.meta.label.toLowerCase().includes(q) ||
+        m.meta.category.toLowerCase().includes(q) ||
+        m.key.toLowerCase().includes(q)
+      );
+    });
+  }, [markerSummaries, activeCategory, searchQuery]);
 
-  const markerSeries = useMemo(
-    () =>
-      panels
-        .filter((p) => typeof p.markers?.[activeMarkerKey] === 'number')
-        .map((p) => ({
-          xLabel: p.date.slice(0, 7),
-          primaryValue: p.markers[activeMarkerKey],
-          unit: markerMeta.unit,
-        })),
-    [panels, activeMarkerKey, markerMeta.unit]
-  );
+  const groupedSummaries = useMemo(() => {
+    const groups = new Map<BiomarkerCategory, typeof filteredSummaries>();
+    for (const m of filteredSummaries) {
+      const list = groups.get(m.meta.category) || [];
+      list.push(m);
+      groups.set(m.meta.category, list);
+    }
+    return BIOMARKER_CATEGORIES.filter((c) => groups.has(c)).map((cat) => ({
+      category: cat,
+      items: groups.get(cat)!,
+    }));
+  }, [filteredSummaries]);
 
   const latestPanel = panels[panels.length - 1];
   const derivedRatios = useMemo(() => {
@@ -188,12 +400,12 @@ export function LabBiomarkersSection() {
           <FlaskConical className="w-4 h-4 text-[var(--color-accent)] shrink-0" />
           <div className="min-w-0">
             <div className="text-xs font-bold uppercase tracking-wider text-[var(--color-text)]">
-              Lab Biomarkers &amp; Clinical Ratios
+              Lab Biomarkers &amp; Full Clinical Panels
             </div>
             <div className="text-[11px] text-[var(--color-text-subtle)] truncate">
               {panels.length > 0
-                ? `${panels.length} panel${panels.length === 1 ? '' : 's'} stored locally in IndexedDB · Latest ${latestPanel?.date}`
-                : 'Discrete local vault for periodic bloodwork (stored in IndexedDB, never sent to Firestore)'}
+                ? `${panels.length} panel${panels.length === 1 ? '' : 's'} · ${markerSummaries.length} unique markers · Latest ${latestPanel?.date}`
+                : 'Discrete local vault for periodic bloodwork & urinalysis (all markers preserved in IndexedDB)'}
             </div>
           </div>
         </div>
@@ -208,7 +420,8 @@ export function LabBiomarkersSection() {
       <div className="px-4 sm:px-5 pb-4 pt-1 border-t border-[var(--color-border)]/70 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
           <p className="text-[11px] text-[var(--color-text-subtle)]">
-            {localImportStatus || 'Import legacy panels via Settings → Data or log a new blood panel below.'}
+            {localImportStatus ||
+              'All panels stored locally in IndexedDB. Tap any biomarker card for full history & chart.'}
           </p>
           <div className="flex items-center gap-2 shrink-0">
             {localBundleAvailable && (
@@ -217,7 +430,7 @@ export function LabBiomarkersSection() {
                 onClick={handleLoadLocalLegacy}
                 className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--color-surface-sunken)] border border-[var(--color-accent)]/40 text-[var(--color-accent)] text-xs font-bold"
               >
-                Carregar Meus Exames Locais (16)
+                Carregar Meus Exames Locais
               </button>
             )}
             <button
@@ -295,67 +508,135 @@ export function LabBiomarkersSection() {
         )}
 
         {panels.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <ChartCard
-              title="Biomarker Longitudinal Trend"
-              subtitle={`${markerMeta.label}${markerMeta.unit ? ` (${markerMeta.unit})` : ''}`}
-              rightBadge={
-                availableMarkerKeys.length > 0 ? (
-                  <select
-                    aria-label="Select lab biomarker"
-                    value={activeMarkerKey}
-                    onChange={(e) => setSelectedMarker(e.target.value)}
-                    className="max-w-[165px] bg-[var(--color-surface-sunken)] border border-[var(--color-border)] rounded-xl px-2 py-1 text-[11px] font-semibold text-[var(--color-text)]"
-                  >
-                    {availableMarkerKeys.map((k) => {
-                      const info = getBiomarkerLabel(k);
-                      return (
-                        <option key={k} value={k}>
-                          {info.label}
-                        </option>
-                      );
-                    })}
-                  </select>
-                ) : null
-              }
-            >
-              {(expanded) => (
-                <TrendChart
-                  title={markerMeta.label}
-                  data={markerSeries}
-                  primaryLabel={markerMeta.label}
-                  emptyMessage="Add at least 2 panels containing this marker to inspect longitudinal trends."
-                  height={expanded ? 320 : 170}
-                  expanded={expanded}
+          <>
+            {/* Search & Category Filter Bar */}
+            <div className="space-y-2.5">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[var(--color-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={`Search all ${markerSummaries.length} markers (e.g. ferritina, tsh, vcm, urina)...`}
+                  className="w-full min-h-[36px] bg-[var(--color-surface-sunken)] border border-[var(--color-border)] rounded-xl pl-8 pr-3 py-1.5 text-xs text-[var(--color-text)]"
                 />
-              )}
-            </ChartCard>
-
-            {/* Auto-computed clinical ratios from latest panel */}
-            <div className="p-4 rounded-2xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)] space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-[var(--color-text)]">
-                  Derived Ratios ({latestPanel?.date})
-                </h4>
-                <span className="text-[11px] text-[var(--color-text-subtle)]">
-                  {derivedRatios.length} computed
-                </span>
               </div>
-              {derivedRatios.length === 0 ? (
-                <p className="text-xs text-[var(--color-text-subtle)]">
-                  Add lipids, glucose/insulin, creatinine, or CBC counts to compute clinical indices (HOMA-IR, eGFR, NLR, Castelli, TG/HDL).
-                </p>
-              ) : (
-                <div className="grid grid-cols-2 gap-2 max-h-[210px] overflow-y-auto pr-1">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                <button
+                  type="button"
+                  onClick={() => setActiveCategory('All')}
+                  className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold shrink-0 border transition-colors ${
+                    activeCategory === 'All'
+                      ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-transparent'
+                      : 'bg-[var(--color-surface-sunken)] text-[var(--color-text-muted)] border-[var(--color-border)]'
+                  }`}
+                >
+                  All ({markerSummaries.length})
+                </button>
+                {categoriesWithData.map((cat) => {
+                  const count = markerSummaries.filter((m) => m.meta.category === cat).length;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setActiveCategory(cat)}
+                      className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold shrink-0 border transition-colors ${
+                        activeCategory === cat
+                          ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-transparent'
+                          : 'bg-[var(--color-surface-sunken)] text-[var(--color-text-muted)] border-[var(--color-border)]'
+                      }`}
+                    >
+                      {cat} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Full Categorized Multi-Panel Sparkline Grid */}
+            <div className="space-y-4">
+              {groupedSummaries.map((group) => (
+                <div key={group.category} className="space-y-2">
+                  <div className="flex items-center justify-between px-0.5">
+                    <h4 className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                      {group.category}
+                    </h4>
+                    <span className="text-[11px] text-[var(--color-text-subtle)] tabular-nums">
+                      {group.items.length} marker{group.items.length === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                    {group.items.map((item) => (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => setSelectedMarkerKey(item.key)}
+                        className="p-2.5 rounded-2xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)] hover:border-[var(--color-accent)]/60 text-left space-y-1 transition-colors"
+                      >
+                        <div className="flex items-start justify-between gap-1">
+                          <span className="text-[11px] font-semibold text-[var(--color-text)] leading-tight line-clamp-1">
+                            {item.meta.label}
+                          </span>
+                          {item.status !== 'none' && (
+                            <span
+                              className={`w-2 h-2 rounded-full shrink-0 mt-1 ${
+                                item.status === 'ok'
+                                  ? 'bg-[var(--color-success)]'
+                                  : 'bg-[var(--color-warning)]'
+                              }`}
+                              title={item.status === 'ok' ? 'In range' : item.status}
+                            />
+                          )}
+                        </div>
+                        <div className="flex items-baseline justify-between gap-1">
+                          <span className="text-sm font-black text-[var(--color-text)] tabular-nums">
+                            {item.latest.value}
+                            {item.meta.unit && (
+                              <span className="text-[11px] font-normal text-[var(--color-text-subtle)] ml-0.5">
+                                {item.meta.unit === 'ratio' || item.meta.unit === 'index' ? '' : item.meta.unit}
+                              </span>
+                            )}
+                          </span>
+                          {item.delta !== null && item.delta !== 0 && (
+                            <span className="text-[11px] text-[var(--color-text-subtle)] tabular-nums">
+                              {item.delta > 0 ? '+' : ''}
+                              {item.delta}
+                            </span>
+                          )}
+                        </div>
+                        <MiniSparkline values={item.readings.map((r) => r.value)} />
+                        <div className="flex items-center justify-between text-[11px] text-[var(--color-text-subtle)] tabular-nums">
+                          <span>{item.latest.date.slice(0, 7)}</span>
+                          <span>n={item.readings.length}</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Derived Ratios Summary */}
+            {derivedRatios.length > 0 && (
+              <div className="p-3.5 rounded-2xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)] space-y-2">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold text-[var(--color-text)]">
+                    Auto-Computed Clinical Ratios ({latestPanel?.date})
+                  </h4>
+                  <span className="text-[11px] text-[var(--color-text-subtle)] tabular-nums">
+                    {derivedRatios.length} computed
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                   {derivedRatios.map((r) => (
                     <div
                       key={r.key}
-                      className="p-2.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)]/70"
+                      className="p-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)]/70"
                     >
                       <div className="text-[11px] text-[var(--color-text-subtle)] truncate" title={r.label}>
                         {r.label}
                       </div>
-                      <div className="text-sm font-black text-[var(--color-text)] tabular-nums mt-0.5">
+                      <div className="text-xs font-black text-[var(--color-text)] tabular-nums mt-0.5">
                         {r.value}{' '}
                         <span className="text-[11px] font-normal text-[var(--color-text-subtle)]">
                           {r.unit !== 'ratio' && r.unit !== 'index' ? r.unit : ''}
@@ -367,48 +648,54 @@ export function LabBiomarkersSection() {
                     </div>
                   ))}
                 </div>
-              )}
-            </div>
-          </div>
-        )}
+              </div>
+            )}
 
-        {/* Recent panels history list */}
-        {panels.length > 0 && (
-          <div className="space-y-1.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
-              Stored Panels ({panels.length})
-            </div>
-            <div className="space-y-1.5 max-h-[180px] overflow-y-auto">
-              {[...panels].reverse().map((p) => (
-                <div
-                  key={p.id}
-                  className="px-3 py-2 rounded-xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)] flex items-center justify-between gap-2 text-xs"
-                >
-                  <div className="min-w-0">
-                    <span className="font-bold text-[var(--color-text)] tabular-nums">{p.date}</span>
-                    {p.source && (
-                      <span className="text-[11px] text-[var(--color-text-subtle)] ml-2">
-                        {p.source}
-                      </span>
-                    )}
-                    <span className="text-[11px] text-[var(--color-text-subtle)] ml-2">
-                      · {Object.keys(p.markers || {}).length} markers
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(p.id)}
-                    aria-label={`Delete lab panel ${p.date}`}
-                    className="p-1.5 text-[var(--color-text-subtle)] hover:text-[var(--color-danger)] rounded-lg"
+            {/* Stored Panels List */}
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                Stored Panels ({panels.length})
+              </div>
+              <div className="space-y-1.5 max-h-[160px] overflow-y-auto">
+                {[...panels].reverse().map((p) => (
+                  <div
+                    key={p.id}
+                    className="px-3 py-2 rounded-xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)] flex items-center justify-between gap-2 text-xs"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
+                    <div className="min-w-0">
+                      <span className="font-bold text-[var(--color-text)] tabular-nums">{p.date}</span>
+                      {p.source && (
+                        <span className="text-[11px] text-[var(--color-text-subtle)] ml-2">
+                          {p.source}
+                        </span>
+                      )}
+                      <span className="text-[11px] text-[var(--color-text-subtle)] ml-2 tabular-nums">
+                        · {Object.keys(p.markers || {}).length} markers
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(p.id)}
+                      aria-label={`Delete lab panel ${p.date}`}
+                      className="p-1.5 text-[var(--color-text-subtle)] hover:text-[var(--color-danger)] rounded-lg"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          </>
         )}
       </div>
+
+      {selectedMarkerKey && (
+        <BiomarkerDetailModal
+          markerKey={selectedMarkerKey}
+          panels={panels}
+          onClose={() => setSelectedMarkerKey(null)}
+        />
+      )}
     </details>
   );
 }

@@ -1,6 +1,9 @@
 import type { FitnessState } from '../context/FitnessContext';
-import { VerifiedCorrelationInsight } from '../types';
+import { LabPanel, VerifiedCorrelationInsight } from '../types';
 import { resolveMoodCoordinates } from './moodTaxonomy';
+import { getBiomarkerLabel } from './labMetrics';
+
+export type InsightTransform = 'raw' | 'detrended' | 'delta_1d' | 'delta_7d';
 
 export interface DailyFeatureRow {
   date: string; // YYYY-MM-DD
@@ -11,15 +14,21 @@ export interface FeatureSpec {
   key: string;
   label: string;
   category: VerifiedCorrelationInsight['category'];
+  isContinuous?: boolean;
 }
 
 export interface CorrelationAnalysisConfig {
   fdrAlpha?: number; // default 0.10
   minUnivariateN?: number; // default 10
   minMissingGroupN?: number; // default 4
+  maxSporadicGapDays?: number; // default 7 (longer runs treated as downtime, excluded)
+  detrendWindowDays?: number; // default 14 (+/- 14d rolling baseline)
   minRidgeN?: number; // default 30
-  ridgeLambda?: number; // default 1.0
+  ridgeLambda?: number; // default 1.5
   minRidgeAbsBeta?: number; // default 0.18
+  collinearityThreshold?: number; // default 0.90
+  artifactCohensDThreshold?: number; // default 2.5
+  artifactBetaThreshold?: number; // default 1.5
   minTreeN?: number; // default 40
   treeMaxDepth?: number; // default 3
   treeMinLeaf?: number; // default 7
@@ -30,9 +39,14 @@ const DEFAULT_CONFIG: Required<CorrelationAnalysisConfig> = {
   fdrAlpha: 0.1,
   minUnivariateN: 10,
   minMissingGroupN: 4,
+  maxSporadicGapDays: 7,
+  detrendWindowDays: 14,
   minRidgeN: 30,
-  ridgeLambda: 1.0,
+  ridgeLambda: 1.5,
   minRidgeAbsBeta: 0.18,
+  collinearityThreshold: 0.9,
+  artifactCohensDThreshold: 2.5,
+  artifactBetaThreshold: 1.5,
   minTreeN: 40,
   treeMaxDepth: 3,
   treeMinLeaf: 7,
@@ -40,10 +54,9 @@ const DEFAULT_CONFIG: Required<CorrelationAnalysisConfig> = {
 };
 
 /* =========================================================================
-   NUMERICAL HELPERS (ZERO EXTERNAL DEPENDENCIES)
+   NUMERICAL & CALENDAR HELPERS (ZERO EXTERNAL DEPENDENCIES)
    ========================================================================= */
 
-/** Abramowitz & Stegun 7.1.26 error function approximation (max error 1.5e-7). */
 function erf(x: number): number {
   const sign = x < 0 ? -1 : 1;
   const ax = Math.abs(x);
@@ -57,11 +70,15 @@ function erf(x: number): number {
   return sign * y;
 }
 
-/** Two-tailed p-value from standard normal Z statistic. */
 export function twoTailedNormalPValue(z: number): number {
   if (!Number.isFinite(z)) return 1;
   const p = 1 - erf(Math.abs(z) / Math.SQRT2);
   return Math.max(0, Math.min(1, p));
+}
+
+function dateToDayNumber(dateStr: string): number {
+  const [y, m, d] = dateStr.slice(0, 10).split('-').map(Number);
+  return Math.floor(Date.UTC(y, (m || 1) - 1, d || 1) / 86_400_000);
 }
 
 function mean(xs: number[]): number {
@@ -81,7 +98,6 @@ function sampleVariance(xs: number[], m = mean(xs)): number {
   return ss / (xs.length - 1);
 }
 
-/** Tie-aware fractional ranks (1-based average ranks for ties). */
 function fractionalRanks(values: number[]): number[] {
   const indexed = values.map((v, idx) => ({ v, idx })).sort((a, b) => a.v - b.v);
   const ranks = new Array<number>(values.length);
@@ -92,16 +108,13 @@ function fractionalRanks(values: number[]): number[] {
       j++;
     }
     const avgRank = (i + j) / 2 + 1;
-    for (let k = i; k <= j; k++) {
-      ranks[indexed[k].idx] = avgRank;
-    }
+    for (let k = i; k <= j; k++) ranks[indexed[k].idx] = avgRank;
     i = j + 1;
   }
   return ranks;
 }
 
-/** Pearson correlation on two equal-length arrays. */
-function pearson(x: number[], y: number[]): number {
+export function pearsonCorrelation(x: number[], y: number[]): number {
   const n = x.length;
   if (n < 3) return 0;
   const mx = mean(x);
@@ -121,28 +134,19 @@ function pearson(x: number[], y: number[]): number {
   return Math.max(-1, Math.min(1, num / denom));
 }
 
-/**
- * Computes tie-aware Spearman rank correlation ρ and two-tailed p-value
- * (Fisher-Z / Student-t large-sample approximation).
- */
 export function spearmanCorrelation(x: number[], y: number[]): { rho: number; pValue: number } {
   const n = x.length;
   if (n < 5) return { rho: 0, pValue: 1 };
   const rx = fractionalRanks(x);
   const ry = fractionalRanks(y);
-  const rho = pearson(rx, ry);
+  const rho = pearsonCorrelation(rx, ry);
   if (Math.abs(rho) >= 0.999999) return { rho: Math.sign(rho), pValue: 0 };
   const tStat = rho * Math.sqrt((n - 2) / Math.max(1e-12, 1 - rho * rho));
-  // Conservative df-adjusted normal conversion for small-to-medium n
   const df = Math.max(1, n - 2);
   const zApprox = tStat * Math.sqrt(df / (df + (tStat * tStat) / 4));
-  const pValue = twoTailedNormalPValue(zApprox);
-  return { rho, pValue };
+  return { rho, pValue: twoTailedNormalPValue(zApprox) };
 }
 
-/**
- * Missingness-as-feature Cohen's d: compares outcome Y when predictor X is logged vs missing.
- */
 export function missingnessEffectSize(
   loggedY: number[],
   missingY: number[]
@@ -161,41 +165,297 @@ export function missingnessEffectSize(
   const cohensD = diffMean / pooledSd;
   const se = Math.sqrt(v1 / n1 + v2 / n2);
   const tStat = se > 1e-12 ? diffMean / se : 0;
-  const pValue = twoTailedNormalPValue(tStat);
-  return { cohensD, pValue, diffMean };
+  return { cohensD, pValue: twoTailedNormalPValue(tStat), diffMean };
 }
 
-/**
- * Benjamini-Hochberg False Discovery Rate (FDR) adjustment.
- * Returns q-values aligned to the input p-values array.
- */
 export function benjaminiHochberg(pValues: number[]): number[] {
   const m = pValues.length;
   if (m === 0) return [];
   const indexed = pValues
     .map((p, idx) => ({ p: Number.isFinite(p) ? Math.max(0, Math.min(1, p)) : 1, idx }))
     .sort((a, b) => a.p - b.p);
-
   const qRaw = new Array<number>(m);
-  for (let i = 0; i < m; i++) {
-    qRaw[i] = (indexed[i].p * m) / (i + 1);
-  }
-  // Enforce monotonicity from right to left
-  for (let i = m - 2; i >= 0; i--) {
-    qRaw[i] = Math.min(qRaw[i], qRaw[i + 1]);
-  }
+  for (let i = 0; i < m; i++) qRaw[i] = (indexed[i].p * m) / (i + 1);
+  for (let i = m - 2; i >= 0; i--) qRaw[i] = Math.min(qRaw[i], qRaw[i + 1]);
   const result = new Array<number>(m);
-  for (let i = 0; i < m; i++) {
-    result[indexed[i].idx] = Math.min(1, qRaw[i]);
-  }
+  for (let i = 0; i < m; i++) result[indexed[i].idx] = Math.min(1, qRaw[i]);
   return result;
 }
 
 /* =========================================================================
-   LAYER 2: MULTIVARIATE RIDGE REGRESSION (L2 REGULARIZED OLS)
+   ACTIVE-WINDOW SCOPING & LOCAL MISSINGNESS BASELINE (v2)
    ========================================================================= */
 
-/** Solves A * x = b for small dense square matrix A using Gauss-Jordan with partial pivoting. */
+export interface ActiveOverlapWindow {
+  startDate: string;
+  endDate: string;
+  rows: DailyFeatureRow[];
+}
+
+function isObserved(v: number | null | undefined): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
+/**
+ * Restricts (feature, target) strictly to the overlapping date interval where
+ * BOTH trackers have started and not yet been formally discontinued.
+ */
+export function getActiveOverlapWindow(
+  sortedRows: DailyFeatureRow[],
+  featureKey: string,
+  targetKey: string
+): ActiveOverlapWindow | null {
+  let featFirst = '';
+  let featLast = '';
+  let targFirst = '';
+  let targLast = '';
+
+  for (const r of sortedRows) {
+    if (isObserved(r.values[featureKey])) {
+      if (!featFirst) featFirst = r.date;
+      featLast = r.date;
+    }
+    if (isObserved(r.values[targetKey])) {
+      if (!targFirst) targFirst = r.date;
+      targLast = r.date;
+    }
+  }
+
+  if (!featFirst || !targFirst) return null;
+  const startDate = featFirst > targFirst ? featFirst : targFirst;
+  const endDate = featLast < targLast ? featLast : targLast;
+  if (startDate > endDate) return null;
+
+  const rows = sortedRows.filter((r) => r.date >= startDate && r.date <= endDate);
+  return { startDate, endDate, rows };
+}
+
+/**
+ * Distinguishes sporadic lapses (<= maxSporadicGapDays consecutive unlogged days)
+ * from long multi-week tracker/app downtime gaps (> maxSporadicGapDays), which are excluded.
+ */
+export function partitionActiveMissingness(
+  overlapRows: DailyFeatureRow[],
+  featureKey: string,
+  maxSporadicGapDays: number = 7
+): {
+  loggedDates: Set<string>;
+  sporadicUnloggedDates: Set<string>;
+  downtimeDaysExcluded: number;
+} {
+  const loggedDates = new Set<string>();
+  const sporadicUnloggedDates = new Set<string>();
+  let downtimeDaysExcluded = 0;
+
+  let lastLoggedDayNum: number | null = null;
+  const observedDayNums: number[] = [];
+  for (const r of overlapRows) {
+    if (isObserved(r.values[featureKey])) {
+      loggedDates.add(r.date);
+      observedDayNums.push(dateToDayNumber(r.date));
+    }
+  }
+
+  // Build quick nearest-logged lookup inside the overlap window
+  let obsIdx = 0;
+  for (const r of overlapRows) {
+    if (isObserved(r.values[featureKey])) {
+      lastLoggedDayNum = dateToDayNumber(r.date);
+      while (obsIdx < observedDayNums.length && observedDayNums[obsIdx] <= lastLoggedDayNum) {
+        obsIdx++;
+      }
+      continue;
+    }
+    const dayNum = dateToDayNumber(r.date);
+    const prevGap = lastLoggedDayNum !== null ? dayNum - lastLoggedDayNum : Infinity;
+    const nextLoggedDayNum = obsIdx < observedDayNums.length ? observedDayNums[obsIdx] : Infinity;
+    const nextGap = nextLoggedDayNum - dayNum;
+
+    // Total uninterrupted span between surrounding logged dates
+    const spanGap =
+      Number.isFinite(prevGap) && Number.isFinite(nextGap) ? prevGap + nextGap - 1 : Infinity;
+
+    if (spanGap <= maxSporadicGapDays) {
+      sporadicUnloggedDates.add(r.date);
+    } else {
+      downtimeDaysExcluded++;
+    }
+  }
+
+  return { loggedDates, sporadicUnloggedDates, downtimeDaysExcluded };
+}
+
+/* =========================================================================
+   DETRENDING & DELTA TRANSFORMS (v2)
+   ========================================================================= */
+
+/** Linear OLS residualization: removes monotonic background drift from sparse series. */
+function olsLinearResiduals(dates: number[], values: number[]): number[] {
+  const n = values.length;
+  if (n < 3) return values.map(() => 0);
+  const mx = mean(dates);
+  const my = mean(values);
+  let num = 0;
+  let den = 0;
+  for (let i = 0; i < n; i++) {
+    const dx = dates[i] - mx;
+    num += dx * (values[i] - my);
+    den += dx * dx;
+  }
+  const slope = den > 1e-12 ? num / den : 0;
+  return values.map((y, i) => y - (my + slope * (dates[i] - mx)));
+}
+
+export interface TargetTransformSeries {
+  detrended: Map<string, number>;
+  delta1d: Map<string, number>;
+  delta7d: Map<string, number>;
+}
+
+/**
+ * Produces detrended rolling-residual, delta_1d, and delta_7d target series.
+ * Missing observations are kept absent (never coerced to 0).
+ */
+export function buildTargetTransforms(
+  sortedRows: DailyFeatureRow[],
+  targetKey: string,
+  detrendWindowDays: number = 14
+): TargetTransformSeries {
+  const obs: Array<{ date: string; dayNum: number; value: number }> = [];
+  for (const r of sortedRows) {
+    const v = r.values[targetKey];
+    if (isObserved(v)) {
+      obs.push({ date: r.date, dayNum: dateToDayNumber(r.date), value: v });
+    }
+  }
+
+  const detrended = new Map<string, number>();
+  const delta1d = new Map<string, number>();
+  const delta7d = new Map<string, number>();
+  if (obs.length < 3) return { detrended, delta1d, delta7d };
+
+  const linearResids = olsLinearResiduals(
+    obs.map((o) => o.dayNum),
+    obs.map((o) => o.value)
+  );
+
+  // 1. Detrended rolling residual (subtract centered +/- windowDays rolling mean, fallback linear OLS)
+  for (let i = 0; i < obs.length; i++) {
+    const t = obs[i].dayNum;
+    const neighbors: number[] = [];
+    for (let j = 0; j < obs.length; j++) {
+      if (Math.abs(obs[j].dayNum - t) <= detrendWindowDays) {
+        neighbors.push(obs[j].value);
+      }
+    }
+    if (neighbors.length >= 3) {
+      detrended.set(obs[i].date, obs[i].value - mean(neighbors));
+    } else {
+      detrended.set(obs[i].date, linearResids[i]);
+    }
+  }
+
+  // 2. 1-day delta (only when calendar gap <= 2 days)
+  for (let i = 1; i < obs.length; i++) {
+    if (obs[i].dayNum - obs[i - 1].dayNum <= 2) {
+      delta1d.set(obs[i].date, obs[i].value - obs[i - 1].value);
+    }
+  }
+
+  // 3. 7-day rolling delta: mean(t..t+6) - mean(t-7..t-1)
+  for (let i = 0; i < obs.length; i++) {
+    const t = obs[i].dayNum;
+    const prevVals: number[] = [];
+    const currVals: number[] = [];
+    for (let j = 0; j < obs.length; j++) {
+      const d = obs[j].dayNum - t;
+      if (d >= -7 && d <= -1) prevVals.push(obs[j].value);
+      else if (d >= 0 && d <= 6) currVals.push(obs[j].value);
+    }
+    if (prevVals.length >= 2 && currVals.length >= 2) {
+      delta7d.set(obs[i].date, mean(currVals) - mean(prevVals));
+    }
+  }
+
+  return { detrended, delta1d, delta7d };
+}
+
+/* =========================================================================
+   COLLINEARITY CLUSTERING FOR BINARY `is_logged` FLAGS (v2)
+   ========================================================================= */
+
+export interface CollinearityBundle {
+  label: string;
+  members: string[];
+  values: number[];
+  category: VerifiedCorrelationInsight['category'];
+}
+
+export function clusterCollinearFlags(
+  flags: Array<{ label: string; values: number[]; category: VerifiedCorrelationInsight['category'] }>,
+  threshold: number = 0.9
+): CollinearityBundle[] {
+  const m = flags.length;
+  if (m === 0) return [];
+
+  const parent = Array.from({ length: m }, (_, i) => i);
+  const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+  const union = (a: number, b: number) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent[ra] = rb;
+  };
+
+  for (let i = 0; i < m; i++) {
+    for (let j = i + 1; j < m; j++) {
+      const r = Math.abs(pearsonCorrelation(flags[i].values, flags[j].values));
+      if (r >= threshold) union(i, j);
+    }
+  }
+
+  const groups = new Map<number, number[]>();
+  for (let i = 0; i < m; i++) {
+    const r = find(i);
+    const list = groups.get(r) || [];
+    list.push(i);
+    groups.set(r, list);
+  }
+
+  const bundles: CollinearityBundle[] = [];
+  for (const idxs of groups.values()) {
+    if (idxs.length === 1) {
+      const f = flags[idxs[0]];
+      bundles.push({
+        label: f.label,
+        members: [f.label],
+        values: f.values,
+        category: f.category,
+      });
+    } else {
+      const members = idxs.map((i) => flags[i].label);
+      const n = flags[idxs[0]].values.length;
+      const avgVals = new Array<number>(n);
+      for (let row = 0; row < n; row++) {
+        let sum = 0;
+        for (const i of idxs) sum += flags[i].values[row];
+        avgVals[row] = sum / idxs.length;
+      }
+      bundles.push({
+        label: `Adherence bundle (${members.length} flags)`,
+        members,
+        values: avgVals,
+        category: flags[idxs[0]].category,
+      });
+    }
+  }
+
+  return bundles;
+}
+
+/* =========================================================================
+   LAYER 2: TIME- & PERIOD-CONTROLLED MULTIVARIATE RIDGE REGRESSION (v2)
+   ========================================================================= */
+
 function solveLinearSystem(A: number[][], b: number[]): number[] | null {
   const n = A.length;
   const M = A.map((row, i) => [...row, b[i]]);
@@ -222,9 +482,7 @@ function solveLinearSystem(A: number[][], b: number[]): number[] | null {
       if (r === col) continue;
       const factor = M[r][col];
       if (factor === 0) continue;
-      for (let j = col; j <= n; j++) {
-        M[r][j] -= factor * M[col][j];
-      }
+      for (let j = col; j <= n; j++) M[r][j] -= factor * M[col][j];
     }
   }
   return M.map((row) => row[n]);
@@ -236,15 +494,11 @@ export interface RidgeResult {
   n: number;
 }
 
-/**
- * Fits L2-regularized multivariate linear regression on z-scored predictors + z-scored outcome:
- *   beta = (X^T X + lambda * I)^-1 X^T y
- */
 export function fitStandardizedRidge(
   featureNames: string[],
   XRaw: number[][],
   yRaw: number[],
-  lambda: number = 1.0
+  lambda: number = 1.5
 ): RidgeResult | null {
   const n = yRaw.length;
   const p = featureNames.length;
@@ -255,7 +509,6 @@ export function fitStandardizedRidge(
   if (ySd < 1e-9) return null;
   const y = yRaw.map((v) => (v - yMean) / ySd);
 
-  // Filter out near-constant columns and z-score the remaining
   const activeCols: number[] = [];
   const XStdCols: number[][] = [];
   for (let j = 0; j < p; j++) {
@@ -321,7 +574,7 @@ interface TreeNode {
   featureName?: string;
   splitKind?: 'missing' | 'threshold';
   threshold?: number;
-  left?: TreeNode; // splitKind === 'missing' -> IS missing; 'threshold' -> <= threshold (and not missing)
+  left?: TreeNode;
   right?: TreeNode;
 }
 
@@ -361,18 +614,15 @@ function buildCartTree(
     rightIdx: number[];
   } | null = null;
 
-  const numFeatures = featureNames.length;
-  for (let f = 0; f < numFeatures; f++) {
-    // 1. Native missingness split: is_missing(X_f)
+  for (let f = 0; f < featureNames.length; f++) {
     const missLeft: number[] = [];
     const missRight: number[] = [];
     const nonNullValues: number[] = [];
 
     for (let i = 0; i < n; i++) {
       const val = X[i][f];
-      if (val === null || !Number.isFinite(val)) {
-        missLeft.push(i);
-      } else {
+      if (!isObserved(val)) missLeft.push(i);
+      else {
         missRight.push(i);
         nonNullValues.push(val);
       }
@@ -384,34 +634,22 @@ function buildCartTree(
       const gain = parentGini - (missLeft.length / n) * gLeft - (missRight.length / n) * gRight;
       if (gain > bestGain) {
         bestGain = gain;
-        bestSplit = {
-          featureIndex: f,
-          splitKind: 'missing',
-          leftIdx: missLeft,
-          rightIdx: missRight,
-        };
+        bestSplit = { featureIndex: f, splitKind: 'missing', leftIdx: missLeft, rightIdx: missRight };
       }
     }
 
-    // 2. Quantile threshold splits on observed values (missing values routed to majority child)
     if (nonNullValues.length >= minLeaf * 2) {
       const sorted = [...nonNullValues].sort((a, b) => a - b);
       const uniqueThresholds = new Set<number>();
-      for (const q of [0.25, 0.5, 0.75]) {
-        const idx = Math.floor(q * (sorted.length - 1));
-        uniqueThresholds.add(sorted[idx]);
-      }
+      for (const q of [0.25, 0.5, 0.75]) uniqueThresholds.add(sorted[Math.floor(q * (sorted.length - 1))]);
 
       for (const thr of uniqueThresholds) {
         const lIdx: number[] = [];
         const rIdx: number[] = [];
         for (let i = 0; i < n; i++) {
           const val = X[i][f];
-          if (val !== null && Number.isFinite(val) && val <= thr) {
-            lIdx.push(i);
-          } else {
-            rIdx.push(i);
-          }
+          if (isObserved(val) && val <= thr) lIdx.push(i);
+          else rIdx.push(i);
         }
         if (lIdx.length < minLeaf || rIdx.length < minLeaf) continue;
         const gLeft = giniImpurity(lIdx.map((i) => y[i]));
@@ -419,21 +657,13 @@ function buildCartTree(
         const gain = parentGini - (lIdx.length / n) * gLeft - (rIdx.length / n) * gRight;
         if (gain > bestGain) {
           bestGain = gain;
-          bestSplit = {
-            featureIndex: f,
-            splitKind: 'threshold',
-            threshold: thr,
-            leftIdx: lIdx,
-            rightIdx: rIdx,
-          };
+          bestSplit = { featureIndex: f, splitKind: 'threshold', threshold: thr, leftIdx: lIdx, rightIdx: rIdx };
         }
       }
     }
   }
 
-  if (!bestSplit) {
-    return { isLeaf: true, prediction, positiveRate, count: n };
-  }
+  if (!bestSplit) return { isLeaf: true, prediction, positiveRate, count: n };
 
   return {
     isLeaf: false,
@@ -468,12 +698,9 @@ function predictCart(node: TreeNode, row: Array<number | null>): 0 | 1 {
   while (!cur.isLeaf && cur.featureIndex !== undefined && cur.left && cur.right) {
     const val = row[cur.featureIndex];
     if (cur.splitKind === 'missing') {
-      cur = val === null || !Number.isFinite(val) ? cur.left : cur.right;
+      cur = !isObserved(val) ? cur.left : cur.right;
     } else {
-      cur =
-        val !== null && Number.isFinite(val) && cur.threshold !== undefined && val <= cur.threshold
-          ? cur.left
-          : cur.right;
+      cur = isObserved(val) && cur.threshold !== undefined && val <= cur.threshold ? cur.left : cur.right;
     }
   }
   return cur.prediction;
@@ -483,9 +710,7 @@ function extractTopRule(node: TreeNode): { conditions: string[]; positiveRate: n
   const leaves: Array<{ conditions: string[]; positiveRate: number; count: number; prediction: 0 | 1 }> = [];
   const walk = (n: TreeNode, conds: string[]) => {
     if (n.isLeaf || !n.left || !n.right || !n.featureName) {
-      if (conds.length > 0) {
-        leaves.push({ conditions: conds, positiveRate: n.positiveRate, count: n.count, prediction: n.prediction });
-      }
+      if (conds.length > 0) leaves.push({ conditions: conds, positiveRate: n.positiveRate, count: n.count, prediction: n.prediction });
       return;
     }
     if (n.splitKind === 'missing') {
@@ -499,7 +724,6 @@ function extractTopRule(node: TreeNode): { conditions: string[]; positiveRate: n
   };
   walk(node, []);
   if (leaves.length === 0) return null;
-  // Prefer highest purity × support leaf
   leaves.sort(
     (a, b) =>
       Math.abs(b.positiveRate - 0.5) * Math.sqrt(b.count) -
@@ -508,9 +732,6 @@ function extractTopRule(node: TreeNode): { conditions: string[]; positiveRate: n
   return leaves[0];
 }
 
-/**
- * Evaluates a shallow CART tree using expanding-window time-series cross-validation (no future leakage).
- */
 export function evaluateCartTimeSeriesCV(
   X: Array<Array<number | null>>,
   y: Array<0 | 1>,
@@ -536,9 +757,7 @@ export function evaluateCartTimeSeriesCV(
 
   for (let start = minTrain; start < n; start += step) {
     const end = Math.min(n, start + step);
-    const trainX = X.slice(0, start);
-    const trainY = y.slice(0, start);
-    const tree = buildCartTree(trainX, trainY, featureNames, 0, maxDepth, minLeaf);
+    const tree = buildCartTree(X.slice(0, start), y.slice(0, start), featureNames, 0, maxDepth, minLeaf);
     for (let i = start; i < end; i++) {
       const pred = predictCart(tree, X[i]);
       const actual = y[i];
@@ -552,15 +771,16 @@ export function evaluateCartTimeSeriesCV(
 
   const tpr = tp + fn > 0 ? tp / (tp + fn) : 0.5;
   const tnr = tn + fp > 0 ? tn / (tn + fp) : 0.5;
-  const cvBalancedAccuracy = (tpr + tnr) / 2;
-  const baselineBalancedAccuracy = 0.5; // Majority-class classifier always has balanced accuracy = 0.50
-
-  const fullTree = buildCartTree(X, y, featureNames, 0, maxDepth, minLeaf);
-  return { cvBalancedAccuracy, baselineBalancedAccuracy, fullTree, testCount };
+  return {
+    cvBalancedAccuracy: (tpr + tnr) / 2,
+    baselineBalancedAccuracy: 0.5,
+    fullTree: buildCartTree(X, y, featureNames, 0, maxDepth, minLeaf),
+    testCount,
+  };
 }
 
 /* =========================================================================
-   UNIFIED 3-LAYER PIPELINE ORCHESTRATOR
+   UNIFIED eunoia-insights-v2 PIPELINE ORCHESTRATOR
    ========================================================================= */
 
 export function runThreeLayerCorrelationAnalysis(
@@ -575,21 +795,17 @@ export function runThreeLayerCorrelationAnalysis(
 
   const insights: VerifiedCorrelationInsight[] = [];
 
+  // Precompute detrended + delta transforms for all targets (never zero-coerced!)
+  const targetTransforms = new Map<string, TargetTransformSeries>();
+  for (const t of targets) {
+    targetTransforms.set(t.key, buildTargetTransforms(sorted, t.key, cfg.detrendWindowDays));
+  }
+
   // -------------------------------------------------------------------------
-  // LAYER 1: Univariate Spearman + Lag-1 + Missingness Cohen's d + BH-FDR
+  // LAYER 1: Active-Window Scoped Detrended/Delta Spearman + Local Missingness + BH-FDR
   // -------------------------------------------------------------------------
-  interface Layer1Candidate {
-    id: string;
-    layer: 'univariate' | 'missingness';
-    feature: string;
-    target: string;
-    direction: 'positive' | 'negative';
-    effectSize: number;
-    effectLabel: string;
+  interface Layer1Candidate extends Omit<VerifiedCorrelationInsight, 'qValue'> {
     pValue: number;
-    sampleSize: number;
-    summary: string;
-    category: VerifiedCorrelationInsight['category'];
   }
 
   const l1Candidates: Layer1Candidate[] = [];
@@ -597,97 +813,146 @@ export function runThreeLayerCorrelationAnalysis(
   for (const feat of features) {
     for (const target of targets) {
       if (feat.key === target.key) continue;
+      // Skip tautological lab × lab pairs (e.g. Hb vs Hct, LDL vs Non-HDL) so BH-FDR stays sharp for cross-domain insights
+      if (feat.category === 'labs' && target.category === 'labs') continue;
 
-      // 1a. Same-day Spearman
-      const xs: number[] = [];
-      const ys: number[] = [];
-      const loggedY: number[] = [];
-      const missingY: number[] = [];
+      const overlap = getActiveOverlapWindow(sorted, feat.key, target.key);
+      if (!overlap || overlap.rows.length < cfg.minUnivariateN) continue;
 
-      for (const row of sorted) {
-        const yVal = row.values[target.key];
-        if (typeof yVal !== 'number' || !Number.isFinite(yVal)) continue;
-        const xVal = row.values[feat.key];
-        if (typeof xVal === 'number' && Number.isFinite(xVal)) {
-          xs.push(xVal);
-          ys.push(yVal);
-          loggedY.push(yVal);
-        } else {
-          missingY.push(yVal);
+      const transforms = targetTransforms.get(target.key)!;
+      const isLabTarget = target.category === 'labs';
+
+      // Sparse longitudinal labs use linear-detrended values across panels (skip 1d/7d deltas)
+      const transformSpecs: Array<{
+        kind: InsightTransform;
+        map: Map<string, number>;
+        labelSuffix: string;
+      }> = isLabTarget
+        ? [{ kind: 'detrended', map: transforms.detrended, labelSuffix: ' (detrended)' }]
+        : [
+            { kind: 'detrended', map: transforms.detrended, labelSuffix: ' (detrended)' },
+            { kind: 'delta_1d', map: transforms.delta1d, labelSuffix: ' (Δ1d)' },
+            { kind: 'delta_7d', map: transforms.delta7d, labelSuffix: ' (Δ7d)' },
+          ];
+
+      // 1a. Same-day Spearman on detrended / delta series (timeAdjusted: true)
+      for (const spec of transformSpecs) {
+        const xs: number[] = [];
+        const ys: number[] = [];
+        for (const row of overlap.rows) {
+          const xVal = row.values[feat.key];
+          const yVal = spec.map.get(row.date);
+          if (isObserved(xVal) && isObserved(yVal)) {
+            xs.push(xVal);
+            ys.push(yVal);
+          }
+        }
+        if (xs.length >= cfg.minUnivariateN) {
+          const { rho, pValue } = spearmanCorrelation(xs, ys);
+          if (Math.abs(rho) >= 0.25) {
+            l1Candidates.push({
+              id: `v2-spearman-${spec.kind}-${feat.key}-${target.key}`,
+              layer: 'univariate',
+              feature: feat.label,
+              target: `${target.label}${spec.labelSuffix}`,
+              direction: rho >= 0 ? 'positive' : 'negative',
+              effectSize: Number(rho.toFixed(3)),
+              effectLabel: `ρ = ${rho >= 0 ? '+' : ''}${rho.toFixed(2)}`,
+              pValue,
+              sampleSize: xs.length,
+              summary: `Within active overlap (${overlap.startDate}..${overlap.endDate}), higher ${feat.label} tracks ${rho >= 0 ? 'higher' : 'lower'} ${target.label} (${spec.kind}, trend removed).`,
+              category: feat.category,
+              activeWindowStart: overlap.startDate,
+              activeWindowEnd: overlap.endDate,
+              transform: spec.kind,
+              timeAdjusted: true,
+            });
+          }
         }
       }
 
-      if (xs.length >= cfg.minUnivariateN) {
-        const { rho, pValue } = spearmanCorrelation(xs, ys);
-        if (Math.abs(rho) >= 0.25) {
-          l1Candidates.push({
-            id: `l1-spearman-${feat.key}-${target.key}`,
-            layer: 'univariate',
-            feature: feat.label,
-            target: target.label,
-            direction: rho >= 0 ? 'positive' : 'negative',
-            effectSize: Number(rho.toFixed(3)),
-            effectLabel: `ρ = ${rho >= 0 ? '+' : ''}${rho.toFixed(2)}`,
-            pValue,
-            sampleSize: xs.length,
-            summary: `Higher ${feat.label} correlates ${rho >= 0 ? 'positively' : 'negatively'} with ${target.label} on the same day.`,
-            category: feat.category,
-          });
+      // 1b. Lag-1 Spearman (yesterday X -> today detrended/Δ1d Y)
+      if (!isLabTarget) {
+        for (const spec of [
+          { kind: 'delta_1d' as InsightTransform, map: transforms.delta1d, labelSuffix: ' (Δ1d)' },
+          { kind: 'detrended' as InsightTransform, map: transforms.detrended, labelSuffix: ' (detrended)' },
+        ]) {
+          const lagX: number[] = [];
+          const lagY: number[] = [];
+          for (let i = 1; i < overlap.rows.length; i++) {
+            const xPrev = overlap.rows[i - 1].values[feat.key];
+            const yCurr = spec.map.get(overlap.rows[i].date);
+            const dayGap = dateToDayNumber(overlap.rows[i].date) - dateToDayNumber(overlap.rows[i - 1].date);
+            if (dayGap <= 2 && isObserved(xPrev) && isObserved(yCurr)) {
+              lagX.push(xPrev);
+              lagY.push(yCurr);
+            }
+          }
+          if (lagX.length >= cfg.minUnivariateN) {
+            const { rho, pValue } = spearmanCorrelation(lagX, lagY);
+            if (Math.abs(rho) >= 0.25) {
+              l1Candidates.push({
+                id: `v2-lag1-${spec.kind}-${feat.key}-${target.key}`,
+                layer: 'univariate',
+                feature: `${feat.label} (prev day)`,
+                target: `${target.label}${spec.labelSuffix}`,
+                direction: rho >= 0 ? 'positive' : 'negative',
+                effectSize: Number(rho.toFixed(3)),
+                effectLabel: `ρ = ${rho >= 0 ? '+' : ''}${rho.toFixed(2)}`,
+                pValue,
+                sampleSize: lagX.length,
+                summary: `Yesterday's ${feat.label} predicts next-day ${spec.kind} change in ${target.label} within the active window.`,
+                category: feat.category,
+                activeWindowStart: overlap.startDate,
+                activeWindowEnd: overlap.endDate,
+                transform: spec.kind,
+                timeAdjusted: true,
+              });
+            }
+          }
         }
       }
 
-      // 1b. Lag-1 Spearman (yesterday X -> today Y)
-      const lagX: number[] = [];
-      const lagY: number[] = [];
-      for (let i = 1; i < sorted.length; i++) {
-        const xPrev = sorted[i - 1].values[feat.key];
-        const yCurr = sorted[i].values[target.key];
-        if (
-          typeof xPrev === 'number' &&
-          Number.isFinite(xPrev) &&
-          typeof yCurr === 'number' &&
-          Number.isFinite(yCurr)
-        ) {
-          lagX.push(xPrev);
-          lagY.push(yCurr);
-        }
-      }
-      if (lagX.length >= cfg.minUnivariateN) {
-        const { rho, pValue } = spearmanCorrelation(lagX, lagY);
-        if (Math.abs(rho) >= 0.25) {
-          l1Candidates.push({
-            id: `l1-lag1-${feat.key}-${target.key}`,
-            layer: 'univariate',
-            feature: `${feat.label} (prev day)`,
-            target: target.label,
-            direction: rho >= 0 ? 'positive' : 'negative',
-            effectSize: Number(rho.toFixed(3)),
-            effectLabel: `ρ = ${rho >= 0 ? '+' : ''}${rho.toFixed(2)}`,
-            pValue,
-            sampleSize: lagX.length,
-            summary: `Yesterday's ${feat.label} shifts next-day ${target.label} (${rho >= 0 ? 'higher' : 'lower'}).`,
-            category: feat.category,
-          });
-        }
-      }
+      // 1c. Local Missingness Signal (active window ONLY, excluding >7d downtime gaps, on detrended Y!)
+      if (!isLabTarget) {
+        const missPart = partitionActiveMissingness(overlap.rows, feat.key, cfg.maxSporadicGapDays);
+        const loggedY: number[] = [];
+        const sporadicMissingY: number[] = [];
 
-      // 1c. Missingness-as-feature (logged vs unlogged days)
-      if (loggedY.length >= cfg.minMissingGroupN && missingY.length >= cfg.minMissingGroupN) {
-        const { cohensD, pValue, diffMean } = missingnessEffectSize(loggedY, missingY);
-        if (Math.abs(cohensD) >= 0.35) {
-          l1Candidates.push({
-            id: `l1-missing-${feat.key}-${target.key}`,
-            layer: 'missingness',
-            feature: `Logging ${feat.label}`,
-            target: target.label,
-            direction: cohensD >= 0 ? 'positive' : 'negative',
-            effectSize: Number(cohensD.toFixed(3)),
-            effectLabel: `d = ${cohensD >= 0 ? '+' : ''}${cohensD.toFixed(2)}`,
-            pValue,
-            sampleSize: loggedY.length + missingY.length,
-            summary: `Days when ${feat.label} is logged average ${diffMean >= 0 ? '+' : ''}${diffMean.toFixed(2)} difference in ${target.label} vs unlogged days.`,
-            category: feat.category,
-          });
+        for (const r of overlap.rows) {
+          const yResid = transforms.detrended.get(r.date);
+          if (!isObserved(yResid)) continue;
+          if (missPart.loggedDates.has(r.date)) loggedY.push(yResid);
+          else if (missPart.sporadicUnloggedDates.has(r.date)) sporadicMissingY.push(yResid);
+        }
+
+        if (loggedY.length >= cfg.minMissingGroupN && sporadicMissingY.length >= cfg.minMissingGroupN) {
+          const { cohensD, pValue, diffMean } = missingnessEffectSize(loggedY, sporadicMissingY);
+          if (Math.abs(cohensD) >= 0.35) {
+            const possibleArtifact = Math.abs(cohensD) > cfg.artifactCohensDThreshold;
+            l1Candidates.push({
+              id: `v2-missing-${feat.key}-${target.key}`,
+              layer: 'missingness',
+              feature: `Logging ${feat.label}`,
+              target: `${target.label} (detrended)`,
+              direction: cohensD >= 0 ? 'positive' : 'negative',
+              effectSize: Number(cohensD.toFixed(3)),
+              effectLabel: `d = ${cohensD >= 0 ? '+' : ''}${cohensD.toFixed(2)}`,
+              pValue,
+              sampleSize: loggedY.length + sporadicMissingY.length,
+              summary: possibleArtifact
+                ? `AUDIT FLAG (|d| > ${cfg.artifactCohensDThreshold}): Extreme difference (${diffMean >= 0 ? '+' : ''}${diffMean.toFixed(2)}) in detrended ${target.label} on logged vs sporadic unlogged days (${missPart.downtimeDaysExcluded} downtime days excluded).`
+                : `Inside active tracking (${overlap.startDate}..${overlap.endDate}), logged days differ by ${diffMean >= 0 ? '+' : ''}${diffMean.toFixed(2)} vs sporadic unlogged days (${missPart.downtimeDaysExcluded} downtime days excluded).`,
+              category: feat.category,
+              activeWindowStart: overlap.startDate,
+              activeWindowEnd: overlap.endDate,
+              transform: 'detrended',
+              timeAdjusted: true,
+              possibleArtifact: possibleArtifact || undefined,
+              sporadicUnloggedCount: sporadicMissingY.length,
+              downtimeDaysExcluded: missPart.downtimeDaysExcluded,
+            });
+          }
         }
       }
     }
@@ -697,97 +962,131 @@ export function runThreeLayerCorrelationAnalysis(
   for (let i = 0; i < l1Candidates.length; i++) {
     const q = qValues[i];
     if (q < cfg.fdrAlpha) {
-      const c = l1Candidates[i];
+      const { pValue: _drop, ...rest } = l1Candidates[i];
       insights.push({
-        id: c.id,
-        layer: c.layer,
-        feature: c.feature,
-        target: c.target,
-        direction: c.direction,
-        effectSize: c.effectSize,
-        effectLabel: c.effectLabel,
+        ...rest,
         qValue: Number(q.toFixed(4)),
-        sampleSize: c.sampleSize,
-        summary: c.summary,
-        category: c.category,
       });
     }
   }
 
   // -------------------------------------------------------------------------
-  // LAYER 2: Multivariate Ridge Regression (with is_logged + lag-1 control)
+  // LAYER 2: Time- & Period-Controlled Multivariate Ridge + Collinearity Bundling
   // -------------------------------------------------------------------------
   for (const target of targets) {
+    if (target.category === 'labs') continue; // Sparse annual panels lack daily density for Ridge
+
     const eligibleRows: number[] = [];
     for (let i = 1; i < sorted.length; i++) {
-      const yCurr = sorted[i].values[target.key];
-      const yPrev = sorted[i - 1].values[target.key];
-      if (
-        typeof yCurr === 'number' &&
-        Number.isFinite(yCurr) &&
-        typeof yPrev === 'number' &&
-        Number.isFinite(yPrev)
-      ) {
+      if (isObserved(sorted[i].values[target.key]) && isObserved(sorted[i - 1].values[target.key])) {
         eligibleRows.push(i);
       }
     }
     if (eligibleRows.length < cfg.minRidgeN) continue;
 
-    const candidateFeats = features.filter((f) => f.key !== target.key).slice(0, 10);
+    const windowStart = sorted[eligibleRows[0]].date;
+    const windowEnd = sorted[eligibleRows[eligibleRows.length - 1]].date;
+    const candidateFeats = features
+      .filter((f) => f.key !== target.key && f.category !== 'labs')
+      .slice(0, 10);
+
     const colNames: string[] = [];
     const colCats: VerifiedCorrelationInsight['category'][] = [];
-    const colMeans: number[] = [];
+    const colClusters = new Map<string, string[]>();
+    const rawCols: number[][] = [];
+    const rawFlags: Array<{
+      label: string;
+      values: number[];
+      category: VerifiedCorrelationInsight['category'];
+    }> = [];
 
     for (const f of candidateFeats) {
       const obs: number[] = [];
       for (const idx of eligibleRows) {
         const v = sorted[idx].values[f.key];
-        if (typeof v === 'number' && Number.isFinite(v)) obs.push(v);
+        if (isObserved(v)) obs.push(v);
       }
-      colMeans.push(obs.length > 0 ? mean(obs) : 0);
+      if (obs.length === 0) continue;
+      const fillMean = mean(obs);
+      const colVals = eligibleRows.map((idx) => {
+        const v = sorted[idx].values[f.key];
+        return isObserved(v) ? v : fillMean;
+      });
       colNames.push(f.label);
       colCats.push(f.category);
-      // Explicit missingness indicator column when feature has real missingness
+      rawCols.push(colVals);
+
+      // Explicit binary `is_logged` indicator (only when genuine missingness exists)
       if (obs.length >= 4 && eligibleRows.length - obs.length >= 4) {
-        colNames.push(`Logged: ${f.label}`);
-        colCats.push(f.category);
+        const flagVals = eligibleRows.map((idx) => (isObserved(sorted[idx].values[f.key]) ? 1 : 0));
+        rawFlags.push({ label: `Logged: ${f.label}`, values: flagVals, category: f.category });
       }
     }
-    // Autocorrelation lag-1 control column
-    colNames.push(`Prev-day ${target.label}`);
+
+    // Cluster collinear binary `is_logged` flags (|r| > 0.90)
+    const bundles = clusterCollinearFlags(rawFlags, cfg.collinearityThreshold);
+    for (const b of bundles) {
+      colNames.push(b.label);
+      colCats.push(b.category);
+      rawCols.push(b.values);
+      if (b.members.length > 1) {
+        colClusters.set(b.label, b.members);
+      }
+    }
+
+    // Control 1: Autocorrelation lag-1 outcome
+    colNames.push(`__ctrl_prev_${target.key}`);
     colCats.push(target.category);
+    rawCols.push(eligibleRows.map((idx) => sorted[idx - 1].values[target.key] as number));
 
-    const XMat: number[][] = [];
-    const yVec: number[] = [];
+    // Control 2: Continuous time trend (day_index + quadratic term when n >= 45)
+    const dayNums = eligibleRows.map((idx) => dateToDayNumber(sorted[idx].date));
+    const dayMin = dayNums[0];
+    const relDays = dayNums.map((d) => d - dayMin);
+    const dayMean = mean(relDays);
+    colNames.push('__ctrl_day_index');
+    colCats.push(target.category);
+    rawCols.push(relDays);
 
-    for (const idx of eligibleRows) {
-      const rowVec: number[] = [];
-      for (let fi = 0; fi < candidateFeats.length; fi++) {
-        const f = candidateFeats[fi];
-        const v = sorted[idx].values[f.key];
-        const isObs = typeof v === 'number' && Number.isFinite(v);
-        rowVec.push(isObs ? v : colMeans[fi]);
-        if (colNames.includes(`Logged: ${f.label}`)) {
-          rowVec.push(isObs ? 1 : 0);
-        }
-      }
-      rowVec.push(sorted[idx - 1].values[target.key]!);
-      XMat.push(rowVec);
-      yVec.push(sorted[idx].values[target.key]!);
+    if (eligibleRows.length >= 45) {
+      colNames.push('__ctrl_day_index_sq');
+      colCats.push(target.category);
+      rawCols.push(relDays.map((d) => (d - dayMean) ** 2));
     }
+
+    // Control 3: Calendar month fixed effects (months with >= 5 rows; drop first reference month)
+    const monthCounts = new Map<string, number>();
+    for (const idx of eligibleRows) {
+      const m = sorted[idx].date.slice(0, 7);
+      monthCounts.set(m, (monthCounts.get(m) || 0) + 1);
+    }
+    const eligibleMonths = Array.from(monthCounts.entries())
+      .filter(([, count]) => count >= 5)
+      .map(([m]) => m)
+      .sort();
+    for (const month of eligibleMonths.slice(1)) {
+      colNames.push(`__ctrl_month_${month}`);
+      colCats.push(target.category);
+      rawCols.push(eligibleRows.map((idx) => (sorted[idx].date.startsWith(month) ? 1 : 0)));
+    }
+
+    const XMat = eligibleRows.map((_, rowIdx) => rawCols.map((col) => col[rowIdx]));
+    const yVec = eligibleRows.map((idx) => sorted[idx].values[target.key] as number);
 
     const ridge = fitStandardizedRidge(colNames, XMat, yVec, cfg.ridgeLambda);
     if (!ridge) continue;
 
     const topPredictors = ridge.coefficients
-      .filter((c) => !c.name.startsWith('Prev-day ') && Math.abs(c.beta) >= cfg.minRidgeAbsBeta)
+      .filter((c) => !c.name.startsWith('__ctrl_') && Math.abs(c.beta) >= cfg.minRidgeAbsBeta)
       .sort((a, b) => Math.abs(b.beta) - Math.abs(a.beta))
       .slice(0, 3);
 
     for (const pred of topPredictors) {
       const catIdx = colNames.indexOf(pred.name);
+      const cluster = colClusters.get(pred.name);
+      const possibleArtifact = Math.abs(pred.beta) > cfg.artifactBetaThreshold;
       insights.push({
-        id: `l2-ridge-${target.key}-${pred.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+        id: `v2-ridge-${target.key}-${pred.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
         layer: 'multivariate_ridge',
         feature: pred.name,
         target: target.label,
@@ -795,76 +1094,83 @@ export function runThreeLayerCorrelationAnalysis(
         effectSize: Number(pred.beta.toFixed(3)),
         effectLabel: `β = ${pred.beta >= 0 ? '+' : ''}${pred.beta.toFixed(2)}`,
         sampleSize: ridge.n,
-        summary: `Holding other habits, missingness flags, and prior-day ${target.label} constant, ${pred.name} uniquely predicts ${target.label} (R² = ${ridge.r2.toFixed(2)}).`,
+        summary: cluster
+          ? `Grouped ${cluster.length} collinear flags (${cluster.join(', ')}) controlling for time trend, month fixed effects, and prior-day ${target.label} (R² = ${ridge.r2.toFixed(2)}).`
+          : `Holding time trend, calendar months, collinear adherence flags, and prior-day ${target.label} constant, ${pred.name} uniquely predicts ${target.label} (R² = ${ridge.r2.toFixed(2)}).`,
         category: catIdx >= 0 ? colCats[catIdx] : target.category,
+        activeWindowStart: windowStart,
+        activeWindowEnd: windowEnd,
+        transform: 'raw',
+        timeAdjusted: true,
+        collinearityCluster: cluster,
+        possibleArtifact: possibleArtifact || undefined,
       });
     }
   }
 
   // -------------------------------------------------------------------------
-  // LAYER 3: Shallow CART Decision Tree Classifier (Native Missingness + TS-CV)
+  // LAYER 3: Shallow CART on DETRENDED Target (Native Missingness + TS-CV)
   // -------------------------------------------------------------------------
   for (const target of targets) {
-    const validRows = sorted.filter(
-      (r) => typeof r.values[target.key] === 'number' && Number.isFinite(r.values[target.key])
-    );
+    if (target.category === 'labs') continue;
+    const transforms = targetTransforms.get(target.key)!;
+    const validRows = sorted.filter((r) => isObserved(transforms.detrended.get(r.date)));
     if (validRows.length < cfg.minTreeN) continue;
 
-    const targetVals = validRows.map((r) => r.values[target.key] as number);
-    const sortedVals = [...targetVals].sort((a, b) => a - b);
-    const medianY = sortedVals[Math.floor(sortedVals.length / 2)];
-
-    const yBin: Array<0 | 1> = targetVals.map((v) => (v >= medianY ? 1 : 0));
-    const treeFeats = features.filter((f) => f.key !== target.key).slice(0, 12);
+    const targetVals = validRows.map((r) => transforms.detrended.get(r.date)!);
+    const yBin: Array<0 | 1> = targetVals.map((v) => (v >= 0 ? 1 : 0)); // above vs below local trend
+    const treeFeats = features.filter((f) => f.key !== target.key && f.category !== 'labs').slice(0, 12);
     const featNames = treeFeats.map((f) => f.label);
     const XTree: Array<Array<number | null>> = validRows.map((r) =>
       treeFeats.map((f) => {
         const v = r.values[f.key];
-        return typeof v === 'number' && Number.isFinite(v) ? v : null;
+        return isObserved(v) ? v : null;
       })
     );
 
-    const evalRes = evaluateCartTimeSeriesCV(
-      XTree,
-      yBin,
-      featNames,
-      cfg.treeMaxDepth,
-      cfg.treeMinLeaf
-    );
-
-    if (
-      evalRes.testCount >= 8 &&
-      evalRes.cvBalancedAccuracy >= evalRes.baselineBalancedAccuracy + cfg.treeMinLiftOverBaseline
-    ) {
+    const evalRes = evaluateCartTimeSeriesCV(XTree, yBin, featNames, cfg.treeMaxDepth, cfg.treeMinLeaf);
+    if (evalRes.testCount >= 8 && evalRes.cvBalancedAccuracy >= evalRes.baselineBalancedAccuracy + cfg.treeMinLiftOverBaseline) {
       const rule = extractTopRule(evalRes.fullTree);
       if (rule) {
-        const lift = evalRes.cvBalancedAccuracy - evalRes.baselineBalancedAccuracy;
         insights.push({
-          id: `l3-cart-${target.key}`,
+          id: `v2-cart-${target.key}`,
           layer: 'decision_tree',
           feature: rule.conditions.join(' AND '),
-          target: `High ${target.label}`,
+          target: `Above-trend ${target.label}`,
           direction: rule.prediction === 1 ? 'positive' : 'negative',
-          effectSize: Number(lift.toFixed(3)),
+          effectSize: Number((evalRes.cvBalancedAccuracy - evalRes.baselineBalancedAccuracy).toFixed(3)),
           effectLabel: `CV ${(evalRes.cvBalancedAccuracy * 100).toFixed(0)}%`,
           cvBalancedAccuracy: Number(evalRes.cvBalancedAccuracy.toFixed(3)),
           baselineAccuracy: Number(evalRes.baselineBalancedAccuracy.toFixed(3)),
           sampleSize: validRows.length,
-          summary: `IF ${rule.conditions.join(' AND ')} → ${Math.round(rule.positiveRate * 100)}% probability of above-median ${target.label} (n=${rule.count} in leaf, validated via expanding-window time-series CV).`,
+          summary: `IF ${rule.conditions.join(' AND ')} → ${Math.round(rule.positiveRate * 100)}% probability of above-trend ${target.label} (detrended, n=${rule.count} in leaf).`,
           category: target.category,
+          activeWindowStart: validRows[0].date,
+          activeWindowEnd: validRows[validRows.length - 1].date,
+          transform: 'detrended',
+          timeAdjusted: true,
         });
       }
     }
   }
 
-  return insights.sort((a, b) => Math.abs(b.effectSize) - Math.abs(a.effectSize));
+  // Push non-artifact verified signals ahead of audit-flagged items
+  return insights.sort((a, b) => {
+    const aFlag = a.possibleArtifact ? 1 : 0;
+    const bFlag = b.possibleArtifact ? 1 : 0;
+    if (aFlag !== bFlag) return aFlag - bFlag;
+    return Math.abs(b.effectSize) - Math.abs(a.effectSize);
+  });
 }
 
-/**
- * Extracts a daily feature matrix directly from a FitnessState snapshot
- * (habits, medications, workouts, cardio, calories, weights, sleep, mood).
- */
-export function buildDailyFeatureMatrixFromState(state: Partial<FitnessState>): {
+/* =========================================================================
+   STATE + LAB PANELS FEATURE MATRIX BUILDER (ZERO-COERCION SAFE)
+   ========================================================================= */
+
+export function buildDailyFeatureMatrixFromState(
+  state: Partial<FitnessState>,
+  labPanels?: LabPanel[]
+): {
   rows: DailyFeatureRow[];
   features: FeatureSpec[];
   targets: FeatureSpec[];
@@ -883,7 +1189,7 @@ export function buildDailyFeatureMatrixFromState(state: Partial<FitnessState>): 
   const features: FeatureSpec[] = [];
   const targets: FeatureSpec[] = [];
 
-  // 1. Habits (binary 1 when completed, null when not recorded so missingness or 0 can be inspected)
+  // 1. Habits
   const activeHabits = (state.habits || []).filter((h) => !h.archived);
   for (const h of activeHabits) {
     const k = `habit_${h.id}`;
@@ -893,7 +1199,7 @@ export function buildDailyFeatureMatrixFromState(state: Partial<FitnessState>): 
     }
   }
 
-  // 2. Medications (explicit tri-state: taken = 1, missed = 0, absent = null)
+  // 2. Medications (explicit tri-state: taken = 1, missed = 0, unlogged = absent/null)
   for (const med of state.medications || []) {
     const k = `med_${med.id}`;
     features.push({ key: k, label: med.name, category: 'medications' });
@@ -902,56 +1208,58 @@ export function buildDailyFeatureMatrixFromState(state: Partial<FitnessState>): 
     }
   }
 
-  // 3. Strength Volume
+  // 3. Strength Volume (ignore 0-kg empty wearable imports — never coerce missing to 0!)
   let hasWorkouts = false;
   for (const w of state.completedWorkouts || []) {
     if (!w.startTime || w.linkedSessionId) continue;
+    const vol = w.totalVolumeKg || 0;
+    if (vol <= 0) continue;
     const rec = ensure(w.startTime);
-    rec.strengthVolumeKg = (rec.strengthVolumeKg || 0) + (w.totalVolumeKg || 0);
+    rec.strengthVolumeKg = (rec.strengthVolumeKg || 0) + vol;
     hasWorkouts = true;
   }
   if (hasWorkouts) {
-    features.push({ key: 'strengthVolumeKg', label: 'Strength Volume (kg)', category: 'training' });
-    targets.push({ key: 'strengthVolumeKg', label: 'Strength Volume (kg)', category: 'training' });
+    features.push({ key: 'strengthVolumeKg', label: 'Strength Volume (kg)', category: 'training', isContinuous: true });
+    targets.push({ key: 'strengthVolumeKg', label: 'Strength Volume (kg)', category: 'training', isContinuous: true });
   }
 
-  // 4. Cardio Minutes
+  // 4. Cardio Minutes (> 0 only)
   let hasCardio = false;
   for (const c of state.cardioSessions || []) {
-    if (!c.date || c.linkedSessionId) continue;
+    if (!c.date || c.linkedSessionId || !c.durationMinutes || c.durationMinutes <= 0) continue;
     const rec = ensure(c.date);
-    rec.cardioMin = (rec.cardioMin || 0) + (c.durationMinutes || 0);
+    rec.cardioMin = (rec.cardioMin || 0) + c.durationMinutes;
     hasCardio = true;
   }
   if (hasCardio) {
-    features.push({ key: 'cardioMin', label: 'Cardio Minutes', category: 'training' });
+    features.push({ key: 'cardioMin', label: 'Cardio Minutes', category: 'training', isContinuous: true });
   }
 
-  // 5. Daily Calories Logged
+  // 5. Daily Calories Logged (> 0 only)
   let hasFoods = false;
   for (const f of state.loggedFoods || []) {
-    if (!f.loggedAt) continue;
+    if (!f.loggedAt || !f.calories || f.calories <= 0) continue;
     const rec = ensure(f.loggedAt);
-    rec.caloriesKcal = (rec.caloriesKcal || 0) + (f.calories || 0);
+    rec.caloriesKcal = (rec.caloriesKcal || 0) + f.calories;
     hasFoods = true;
   }
   if (hasFoods) {
-    features.push({ key: 'caloriesKcal', label: 'Calories Logged', category: 'biometrics' });
+    features.push({ key: 'caloriesKcal', label: 'Calories Logged', category: 'biometrics', isContinuous: true });
   }
 
-  // 6. Sleep Hours (feature + target)
+  // 6. Sleep Hours
   let hasSleep = false;
   for (const s of state.sleepRecords || []) {
-    if (!s.date || !s.durationMinutes) continue;
+    if (!s.date || !s.durationMinutes || s.durationMinutes <= 0) continue;
     ensure(s.date).sleepHours = Number((s.durationMinutes / 60).toFixed(2));
     hasSleep = true;
   }
   if (hasSleep) {
-    features.push({ key: 'sleepHours', label: 'Sleep Hours', category: 'biometrics' });
-    targets.push({ key: 'sleepHours', label: 'Sleep Hours', category: 'biometrics' });
+    features.push({ key: 'sleepHours', label: 'Sleep Hours', category: 'biometrics', isContinuous: true });
+    targets.push({ key: 'sleepHours', label: 'Sleep Hours', category: 'biometrics', isContinuous: true });
   }
 
-  // 7. Mood Pleasantness & Energy (targets + features)
+  // 7. Mood Pleasantness & Energy
   let hasMood = false;
   for (const r of state.reflections || []) {
     if (!r.date || !r.affectiveWeather) continue;
@@ -961,19 +1269,49 @@ export function buildDailyFeatureMatrixFromState(state: Partial<FitnessState>): 
     hasMood = true;
   }
   if (hasMood) {
-    targets.push({ key: 'moodPleasantness', label: 'Mood Pleasantness', category: 'mood' });
-    targets.push({ key: 'moodEnergy', label: 'Mood Energy', category: 'mood' });
+    targets.push({ key: 'moodPleasantness', label: 'Mood Pleasantness', category: 'mood', isContinuous: true });
+    targets.push({ key: 'moodEnergy', label: 'Mood Energy', category: 'mood', isContinuous: true });
   }
 
-  // 8. Body Weight (target)
+  // 8. Body Weight
   let hasWeights = false;
   for (const w of state.weights || []) {
-    if (!w.date || !w.weightKg) continue;
+    if (!w.date || !w.weightKg || w.weightKg <= 0) continue;
     ensure(w.date).weightKg = w.weightKg;
     hasWeights = true;
   }
   if (hasWeights) {
-    targets.push({ key: 'weightKg', label: 'Body Weight (kg)', category: 'biometrics' });
+    targets.push({ key: 'weightKg', label: 'Body Weight (kg)', category: 'biometrics', isContinuous: true });
+  }
+
+  // 9. Clinical Lab Biomarkers (all markers with >= 10 longitudinal panels enter detrended correlation layer!)
+  if (Array.isArray(labPanels) && labPanels.length > 0) {
+    const markerCounts = new Map<string, number>();
+    for (const panel of labPanels) {
+      if (!panel.date || !panel.markers) continue;
+      for (const [mk, val] of Object.entries(panel.markers)) {
+        if (!isObserved(val)) continue;
+        ensure(panel.date)[`lab_${mk}`] = val;
+        markerCounts.set(mk, (markerCounts.get(mk) || 0) + 1);
+      }
+    }
+    for (const [mk, count] of markerCounts.entries()) {
+      if (count >= 10) {
+        const info = getBiomarkerLabel(mk);
+        features.push({
+          key: `lab_${mk}`,
+          label: `Lab: ${info.label}`,
+          category: 'labs',
+          isContinuous: true,
+        });
+        targets.push({
+          key: `lab_${mk}`,
+          label: `Lab: ${info.label}`,
+          category: 'labs',
+          isContinuous: true,
+        });
+      }
+    }
   }
 
   const rows: DailyFeatureRow[] = Array.from(byDate.entries())
