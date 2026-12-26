@@ -16,6 +16,7 @@ import {
   calculateConsecutiveStreak,
   calculateWeightTrendProjection,
   calculateEffectiveLoadKg,
+  resolveCurrentBodyWeightKg,
   calculateWeeklyInferredIntake,
   sumNutritionTotals,
   buildWeightTimelineWithProjection,
@@ -356,6 +357,20 @@ test('calculateEffectiveLoadKg computes BW minus assistance with boundary clampi
   assert.equal(calculateEffectiveLoadKg(undefined, 20), 0);
   assert.equal(calculateEffectiveLoadKg(0, 20), 0);
   assert.equal(calculateEffectiveLoadKg(NaN, 20), 0);
+});
+
+test('resolveCurrentBodyWeightKg prefers latest weigh-in over frozen profile snapshot', () => {
+  const weights: WeightRecord[] = [
+    { date: '2026-10-01', weightKg: 82.0 },
+    { date: '2026-10-15', weightKg: 78.4 },
+    { date: '2026-10-08', weightKg: 80.1 },
+  ];
+  // Even when profile still holds old 85 kg snapshot, latest weigh-in (78.4) wins
+  assert.equal(resolveCurrentBodyWeightKg(weights, 85), 78.4);
+  // Falls back to profile when no valid weigh-in exists
+  assert.equal(resolveCurrentBodyWeightKg([], 85), 85);
+  assert.equal(resolveCurrentBodyWeightKg([{ date: '2026-10-01', weightKg: 0 }], 85), 85);
+  assert.equal(resolveCurrentBodyWeightKg([], undefined), 0);
 });
 
 test('calculateWorkoutVolume applies effective load for machine-assisted exercises', () => {

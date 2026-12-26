@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { X, Search, Award, Dumbbell, TrendingUp, ChevronDown, ChevronUp } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
-import { calculate1RM, calculateEffectiveLoadKg } from '../../utils/engine';
+import { calculate1RM, calculateEffectiveLoadKg, resolveCurrentBodyWeightKg } from '../../utils/engine';
 
 interface ExerciseAtlasModalProps {
   onClose: () => void;
@@ -19,16 +19,7 @@ export function ExerciseAtlasModal({ onClose }: ExerciseAtlasModalProps) {
 
   const muscles = ['all', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms'];
 
-  const latestLoggedWeightKg =
-    state.weights.length > 0
-      ? [...state.weights].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]?.weightKg
-      : undefined;
-  const userBodyWeightKg =
-    state.profile.weightKg && state.profile.weightKg > 0
-      ? state.profile.weightKg
-      : latestLoggedWeightKg && latestLoggedWeightKg > 0
-        ? latestLoggedWeightKg
-        : 0;
+  const userBodyWeightKg = resolveCurrentBodyWeightKg(state.weights, state.profile.weightKg);
 
   const getProgression = (exId: string, exName: string) => {
     const def = exercises.find((x) => x.id === exId || x.name.toLowerCase() === exName.toLowerCase());

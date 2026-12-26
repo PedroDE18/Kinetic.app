@@ -190,6 +190,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions (22 pairs)', () => {
       (mods) => React.createElement(mods['src/components/train/TrainView.tsx'].TrainView),
       {
         profile: { ...makeMinimalFitnessState().profile, weightKg: 85 },
+        weights: [{ date: '2026-12-26', weightKg: 85 }],
         activeWorkout: {
           name: 'Mixed Upper',
           startTime: new Date().toISOString(),

@@ -13,6 +13,7 @@ import {
   startRestTimer,
 } from '../../utils/workoutSession';
 import { playRestTimerCompleteSound, triggerHapticFeedback, unlockAudioContext } from '../../utils/audioHaptics';
+import { resolveCurrentBodyWeightKg } from '../../utils/engine';
 import { PlateCalculatorModal } from './PlateCalculatorModal';
 import { ActiveWorkoutExerciseCard } from './ActiveWorkoutExerciseCard';
 import { ExerciseSwapModal } from './ExerciseSwapModal';
@@ -314,12 +315,7 @@ export function ActiveWorkoutLogger({ onWorkoutCompleted }: ActiveWorkoutLoggerP
     node.querySelector<HTMLElement>('h4')?.focus({ preventScroll: true });
   };
 
-  const latestWeightKg =
-    weights.length > 0
-      ? [...weights].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]?.weightKg || 0
-      : 0;
-  const userBodyWeightKg =
-    profile.weightKg && profile.weightKg > 0 ? profile.weightKg : latestWeightKg > 0 ? latestWeightKg : 0;
+  const userBodyWeightKg = resolveCurrentBodyWeightKg(weights, profile.weightKg);
 
   return (
     <div className="space-y-4">

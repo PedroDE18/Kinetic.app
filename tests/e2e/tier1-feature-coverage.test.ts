@@ -429,6 +429,7 @@ describe('F05: Machine-Assisted Exercises & Effective Load Math (R3)', () => {
       (mods) => React.createElement(mods['src/components/train/TrainView.tsx'].TrainView),
       {
         profile: { ...makeMinimalFitnessState().profile, weightKg: 82 },
+        weights: [{ date: '2026-12-26', weightKg: 82 }],
         activeWorkout: {
           name: 'Assisted Pull',
           startTime: new Date().toISOString(),
@@ -452,6 +453,7 @@ describe('F05: Machine-Assisted Exercises & Effective Load Math (R3)', () => {
       (mods) => React.createElement(mods['src/components/train/TrainView.tsx'].TrainView),
       {
         profile: { ...makeMinimalFitnessState().profile, weightKg: 78 },
+        weights: [{ date: '2026-12-26', weightKg: 78 }],
         activeWorkout: {
           name: 'Assisted Dip Session',
           startTime: new Date().toISOString(),
@@ -477,6 +479,7 @@ describe('F05: Machine-Assisted Exercises & Effective Load Math (R3)', () => {
         (mods) => React.createElement(mods['src/components/train/TrainView.tsx'].TrainView),
         {
           profile: { ...makeMinimalFitnessState().profile, weightKg: bw },
+          weights: [{ date: '2026-12-26', weightKg: bw }],
           activeWorkout: {
             name: 'Assisted Test',
             startTime: new Date().toISOString(),

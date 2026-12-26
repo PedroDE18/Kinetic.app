@@ -544,6 +544,25 @@ export function calculate1RM(weightKg: number, reps: number): number {
 }
 
 /**
+ * Resolve the user's current bodyweight in kg, always preferring the most recent
+ * logged weigh-in over the static profile snapshot so assisted exercises track weigh-ins.
+ */
+export function resolveCurrentBodyWeightKg(
+  weights: WeightRecord[] | undefined,
+  profileWeightKg: number | undefined
+): number {
+  if (Array.isArray(weights) && weights.length > 0) {
+    const latest = [...weights]
+      .filter((w) => typeof w.weightKg === 'number' && Number.isFinite(w.weightKg) && w.weightKg > 0)
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+    if (latest) return latest.weightKg;
+  }
+  return typeof profileWeightKg === 'number' && Number.isFinite(profileWeightKg) && profileWeightKg > 0
+    ? profileWeightKg
+    : 0;
+}
+
+/**
  * Effective load moved on bodyweight-assisted machines (BW - Assistance),
  * clamped at 0 and resilient against missing/invalid numbers.
  */

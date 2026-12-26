@@ -47,6 +47,7 @@ import {
   calculateWorkoutVolume,
   calculate1RM,
   calculateEffectiveLoadKg,
+  resolveCurrentBodyWeightKg,
   getLocalDateString,
   getPreferredTheme,
 } from '../utils/engine';
@@ -753,11 +754,17 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
     };
     setState((prev) => {
       const filtered = prev.weights.filter((w) => w.date.slice(0, 10) !== normalizedRecord.date);
+      const sortedWeights = [...filtered, normalizedRecord].sort(
+        (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+      );
+      const latestWeight = sortedWeights[sortedWeights.length - 1];
       const next: FitnessState = {
         ...prev,
-        weights: [...filtered, normalizedRecord].sort(
-          (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-        ),
+        weights: sortedWeights,
+        profile:
+          latestWeight && latestWeight.weightKg > 0
+            ? { ...prev.profile, weightKg: latestWeight.weightKg }
+            : prev.profile,
       };
       writeStorageImmediate(next);
       return next;
@@ -899,16 +906,7 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
       durationOverrideSeconds >= 60
         ? Math.round(durationOverrideSeconds)
         : rawDurationSeconds;
-    const latestLoggedWeightKg =
-      snapshot.weights.length > 0
-        ? [...snapshot.weights].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]?.weightKg
-        : undefined;
-    const userBodyWeightKg =
-      snapshot.profile.weightKg && snapshot.profile.weightKg > 0
-        ? snapshot.profile.weightKg
-        : latestLoggedWeightKg && latestLoggedWeightKg > 0
-          ? latestLoggedWeightKg
-          : 0;
+    const userBodyWeightKg = resolveCurrentBodyWeightKg(snapshot.weights, snapshot.profile.weightKg);
     const exercisesById = Object.fromEntries(snapshot.exercises.map((e) => [e.id, e]));
     const totalVolumeKg = calculateWorkoutVolume(current.exercises, false, {
       userBodyWeightKg,
