@@ -94,19 +94,13 @@ export function MoodCheckInModal({ onClose }: MoodCheckInModalProps) {
             </div>
           ) : (
             <form onSubmit={handleSave} className="space-y-4">
-              {/* 4 Quadrants & Emotions Selector */}
+              {/* 4 Quadrants & Emotions Selector (HowWeFeel 2D Grid) */}
               <AffectiveWeatherSelector
                 selectedWeather={weather}
                 selectedEmotion={emotion}
                 selectedTags={tags}
-                onSelectWeather={(w) => {
-                  setWeather(w);
-                  const quad = AFFECTIVE_QUADRANTS.find((q) => q.id === w);
-                  if (quad && quad.emotions.length > 0) {
-                    setEmotion(quad.emotions[0].id);
-                  }
-                }}
-                onSelectEmotion={(e) => setEmotion(e)}
+                onSelectWeather={setWeather}
+                onSelectEmotion={setEmotion}
                 onToggleTag={handleToggleTag}
                 isPortuguese={isPt}
               />

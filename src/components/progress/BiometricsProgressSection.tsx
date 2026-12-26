@@ -12,6 +12,7 @@ import {
   filterByDateRange,
   ProgressTimeRange,
 } from '../../utils/progressAnalytics';
+import { MOOD_QUADRANTS } from '../../utils/moodTaxonomy';
 import { getDailyMetricsHistory } from '../../services/appleHealth/healthStorage';
 import { DailyAggregatedMetrics } from '../../services/appleHealth/types';
 
@@ -279,7 +280,7 @@ export function BiometricsProgressSection({
 
         <ChartCard
           title="Mood & Equanimity Over Time"
-          subtitle="1 = Distressed · 3 = Steady · 5 = Flourishing"
+          subtitle="Pleasantness (solid) & Energy (secondary) · 1–5 HowWeFeel scale"
         >
           {(expanded) => (
             <TrendChart
@@ -287,15 +288,47 @@ export function BiometricsProgressSection({
               data={moodSeries.map((m) => ({
                 xLabel: m.xLabel,
                 primaryValue: m.score,
+                secondaryValue: m.energy,
                 unit: '/5',
               }))}
-              primaryLabel="Mood"
-              emptyMessage="Complete at least 2 mood check-ins or reflections to see trends."
+              primaryLabel="Pleasantness"
+              secondaryLabel="Energy"
+              emptyMessage="Complete at least 2 mood check-ins to see trends."
               height={expanded ? 320 : 165}
               expanded={expanded}
             />
           )}
         </ChartCard>
+
+        {moodSeries.length >= 2 && (
+          <ChartCard
+            title="2D Mood Map (Pleasantness × Energy)"
+            subtitle="Color-coded by HowWeFeel quadrant"
+          >
+            {(expanded) => (
+              <ScatterChart
+                height={expanded ? 320 : 185}
+                expanded={expanded}
+                showTrendline={false}
+                data={moodSeries.map((m) => {
+                  const q = MOOD_QUADRANTS.find((item) => item.id === m.quadrant);
+                  return {
+                    x: m.score,
+                    y: m.energy,
+                    date: m.date,
+                    label: `${m.label} (${m.date.slice(5)})`,
+                    color: q?.accentHex || 'var(--color-accent)',
+                  };
+                })}
+                xLabel="Pleasantness (1–5)"
+                yLabel="Energy (1–5)"
+                xFormatter={(v) => v.toFixed(1)}
+                yFormatter={(v) => v.toFixed(1)}
+                ariaLabel="2D mood meter scatter plot"
+              />
+            )}
+          </ChartCard>
+        )}
 
         {rhrMetrics.length >= 2 && (
           <ChartCard title="Resting Heart Rate" subtitle="Lower trend typically indicates improved aerobic recovery">

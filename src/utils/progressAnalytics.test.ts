@@ -133,10 +133,14 @@ test('computeWeeklyWeightRateSeries, cardio volume, and mood series produce clea
 
   const reflections: ReflectionEntry[] = [
     { id: 'r1', date: '2026-12-20', type: 'evening', promptAnswers: {}, affectiveWeather: 'clear', createdAt: '2026-12-20T22:00:00Z' },
+    { id: 'r2', date: '2026-12-21', type: 'evening', promptAnswers: {}, affectiveWeather: 'turbulent', specificEmotion: 'anxious', createdAt: '2026-12-21T22:00:00Z' },
+    { id: 'r3', date: '2026-12-22', type: 'evening', promptAnswers: {}, affectiveWeather: 'radiant', specificEmotion: 'joyful', createdAt: '2026-12-22T22:00:00Z' },
   ];
   const mood = computeMoodSeries(reflections, '1M', '2026-12-26');
-  assert.equal(mood.length, 1);
-  assert.equal(mood[0].score, 4);
+  assert.equal(mood.length, 3);
+  assert.ok(mood[0].score > 4 && mood[0].energy < 3);
+  assert.ok(mood[1].score < 2 && mood[1].energy > 4);
+  assert.ok(mood[2].score > 4.5 && mood[2].energy > 4);
 
   const weeklyWeighIns = computeWeeklyWeighInCounts(
     [

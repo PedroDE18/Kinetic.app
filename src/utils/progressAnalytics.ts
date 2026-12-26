@@ -15,6 +15,7 @@ import {
   isSubstantiveCardio,
   resolveCurrentBodyWeightKg,
 } from './engine';
+import { resolveMoodCoordinates } from './moodTaxonomy';
 
 export type ProgressTimeRange = '1W' | '1M' | '3M' | '6M' | '1Y' | 'All';
 
@@ -422,25 +423,12 @@ export function buildHabitHeatmap(habits: EunoiaHabit[]): Map<string, number> {
   return map;
 }
 
-const MOOD_VALENCE_MAP: Record<string, number> = {
-  flourishing: 5,
-  equanimous: 4,
-  calm: 4,
-  clear: 4,
-  energized: 4,
-  steady: 3,
-  neutral: 3,
-  fatigued: 2,
-  tested: 2,
-  friction: 2,
-  overwhelmed: 1,
-  distressed: 1,
-};
-
 export interface MoodSeriesPoint {
   date: string;
   xLabel: string;
-  score: number;
+  score: number; // Pleasantness 1..5
+  energy: number; // Energy 1..5
+  quadrant: string;
   label: string;
 }
 
@@ -451,15 +439,16 @@ export function computeMoodSeries(
 ): MoodSeriesPoint[] {
   const filtered = filterByDateRange(reflections, (r) => r.date, range, todayStr);
   return filtered
-    .filter((r) => r.emotionalState || r.affectiveWeather)
+    .filter((r) => r.emotionalState || r.affectiveWeather || r.specificEmotion)
     .map((r) => {
-      const key = (r.affectiveWeather || r.emotionalState || 'steady').toLowerCase();
-      const score = MOOD_VALENCE_MAP[key] ?? 3;
+      const coords = resolveMoodCoordinates(r.affectiveWeather, r.specificEmotion, r.emotionalState);
       return {
         date: r.date.slice(0, 10),
         xLabel: r.date.slice(5, 10),
-        score,
-        label: r.specificEmotion || r.affectiveWeather || r.emotionalState || 'Steady',
+        score: Number(coords.pleasantness.toFixed(1)),
+        energy: Number(coords.energy.toFixed(1)),
+        quadrant: coords.quadrant,
+        label: r.specificEmotion || r.affectiveWeather || r.emotionalState || 'Clear',
       };
     })
     .sort((a, b) => a.date.localeCompare(b.date));
