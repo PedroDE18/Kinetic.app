@@ -51,11 +51,7 @@ export function calculateWeightTrend(
  * Energy balance: 1 kg tissue ≈ 7700 kcal (3500 kcal/lb).
  * Expenditure = Intake - (Weight Trend Delta * 7700 / deltaDays)
  */
-export function calculateAdaptiveTDEE(
-  weights: WeightRecord[],
-  loggedFoods: LoggedFood[],
-  windowDays = 21
-): {
+export interface AdaptiveTDEEResult {
   estimatedTdee: number;
   inferredActualIntake?: number;
   confidenceScore: number; // 0.0 - 1.0
@@ -66,7 +62,28 @@ export function calculateAdaptiveTDEE(
   excludedPartialDaysCount?: number;
   weighInCount: number;
   isConfident: boolean;
-} {
+  // MacroFactor-style transparency fields (v3.2)
+  status: 'updating' | 'holding';
+  holdingReason?: string;
+  baselineTdee: number;
+  rawEnergyBalanceTdee: number | null;
+  deltaDays: number;
+  totalDeltaKg: number;
+  energyBalanceOffsetKcal: number;
+  blendWeight: number;
+  factors: {
+    weighInDensity: number;
+    foodLoggingConsistency: number;
+    spanCoverage: number;
+  };
+}
+
+export function calculateAdaptiveTDEE(
+  weights: WeightRecord[],
+  loggedFoods: LoggedFood[],
+  windowDays = 21,
+  baselineTdeeOverride?: number
+): AdaptiveTDEEResult {
   // ---- Input sanitation: garbage in must not produce pseudoscience out ----
   // Implausible or malformed records are excluded from the ESTIMATE only;
   // nothing is deleted from the user's data.
@@ -79,6 +96,11 @@ export function calculateAdaptiveTDEE(
 
   const isFiniteNum = (v: unknown): v is number =>
     typeof v === 'number' && Number.isFinite(v);
+
+  const baselineTdee =
+    isFiniteNum(baselineTdeeOverride) && baselineTdeeOverride >= 1300 && baselineTdeeOverride <= 4500
+      ? Math.round(baselineTdeeOverride)
+      : 2400;
 
   const validWeights = (weights || []).filter((w) => {
     if (!w || typeof w !== 'object') return false;
@@ -99,18 +121,30 @@ export function calculateAdaptiveTDEE(
   });
 
   const trend = calculateWeightTrend(validWeights);
-  const fallbackConfidence = 0.2;
   if (trend.length < 3) {
     return {
-      estimatedTdee: 2400,
-      inferredActualIntake: 2150,
-      confidenceScore: fallbackConfidence,
-      avgDailyIntake: 2150,
-      avgProteinIntake: 160,
+      estimatedTdee: baselineTdee,
+      inferredActualIntake: undefined,
+      confidenceScore: 0.2,
+      avgDailyIntake: 0,
+      avgProteinIntake: 0,
       weeklyTrendDeltaKg: 0,
       loggedDaysCount: 0,
       weighInCount: trend.length,
       isConfident: false,
+      status: 'holding',
+      holdingReason: `Need at least 3 weigh-ins (${trend.length}/3 logged)`,
+      baselineTdee,
+      rawEnergyBalanceTdee: null,
+      deltaDays: 0,
+      totalDeltaKg: 0,
+      energyBalanceOffsetKcal: 0,
+      blendWeight: 0,
+      factors: {
+        weighInDensity: Number((trend.length / 7).toFixed(2)),
+        foodLoggingConsistency: 0,
+        spanCoverage: 0,
+      },
     };
   }
 
@@ -158,8 +192,8 @@ export function calculateAdaptiveTDEE(
 
   const totalCalories = completeDays.reduce((sum, d) => sum + d.cals, 0);
   const totalProtein = completeDays.reduce((sum, d) => sum + d.protein, 0);
-  const avgDailyIntake = loggedDaysCount > 0 ? Math.round(totalCalories / loggedDaysCount) : 2200;
-  const avgProteinIntake = loggedDaysCount > 0 ? Math.round(totalProtein / loggedDaysCount) : 160;
+  const avgDailyIntake = loggedDaysCount > 0 ? Math.round(totalCalories / loggedDaysCount) : 0;
+  const avgProteinIntake = loggedDaysCount > 0 ? Math.round(totalProtein / loggedDaysCount) : 0;
 
   // Weight Trend Rate of Change
   const firstPoint = effectiveTrend[0];
@@ -170,17 +204,16 @@ export function calculateAdaptiveTDEE(
       (1000 * 60 * 60 * 24)
   );
 
-  const totalDeltaKg = lastPoint.trendWeightKg - firstPoint.trendWeightKg;
+  const totalDeltaKg = Number((lastPoint.trendWeightKg - firstPoint.trendWeightKg).toFixed(3));
   const dailyWeightChangeKg = totalDeltaKg / deltaDays;
   const weeklyTrendDeltaKg = Number((dailyWeightChangeKg * 7).toFixed(2));
-
-  // Dampen with confidence: if confidence is low, blend toward default baseline 2400
-  const baselineTdee = 2400;
 
   // Physiological TDEE equation (anchor at baseline when zero complete food days exist)
   // Tissue deficit/surplus: 1 kg ~= 7700 kcal
   const energyBalanceOffset = dailyWeightChangeKg * 7700;
-  const calculatedTdee = loggedDaysCount > 0 ? avgDailyIntake - energyBalanceOffset : baselineTdee;
+  const rawEnergyBalanceTdee =
+    loggedDaysCount > 0 ? Math.round(avgDailyIntake - energyBalanceOffset) : null;
+  const calculatedTdee = rawEnergyBalanceTdee ?? baselineTdee;
 
   // Short observation windows cannot support confident energy estimates: a few
   // weigh-ins separated by a single day can swing the trend wildly. Dampen the
@@ -192,6 +225,14 @@ export function calculateAdaptiveTDEE(
 
   // Clamp within realistic human physiological bounds
   const clampedTdee = Math.round(Math.min(Math.max(blendedTdee, 1300), 4500));
+
+  const isUpdating = loggedDaysCount >= 3 && weighInCount >= 3;
+  const holdingReason =
+    !isUpdating
+      ? loggedDaysCount < 3
+        ? `Need at least 3 complete food days (${loggedDaysCount}/3 logged)`
+        : `Need at least 3 weigh-ins (${weighInCount}/3 logged)`
+      : undefined;
 
   // Inferred actual caloric intake derived from weight rate of change (7700 kcal/kg)
   const inferredActualIntake = Math.round(
@@ -209,7 +250,70 @@ export function calculateAdaptiveTDEE(
     excludedPartialDaysCount,
     weighInCount,
     isConfident: effectiveConfidence >= 0.65,
+    status: isUpdating ? 'updating' : 'holding',
+    holdingReason,
+    baselineTdee,
+    rawEnergyBalanceTdee,
+    deltaDays: Math.round(deltaDays),
+    totalDeltaKg: Number(totalDeltaKg.toFixed(2)),
+    energyBalanceOffsetKcal: Math.round(energyBalanceOffset),
+    blendWeight: Number(effectiveConfidence.toFixed(2)),
+    factors: {
+      weighInDensity: Number(weighInFactor.toFixed(2)),
+      foodLoggingConsistency: Number(foodLoggingFactor.toFixed(2)),
+      spanCoverage: Number(spanFactor.toFixed(2)),
+    },
   };
+}
+
+export interface ExpenditureHistoryPoint {
+  date: string;
+  xLabel: string;
+  estimatedTdee: number;
+  inferredIntake: number;
+  status: 'updating' | 'holding';
+}
+
+/**
+ * Causal rolling expenditure trajectory (MacroFactor-style expenditure over time)
+ * sampled weekly across available weigh-in history.
+ */
+export function calculateExpenditureHistory(
+  weights: WeightRecord[],
+  loggedFoods: LoggedFood[],
+  baselineTdee = 2400,
+  maxPoints = 16
+): ExpenditureHistoryPoint[] {
+  const trend = calculateWeightTrend(weights);
+  if (trend.length < 4) return [];
+
+  const sorted = [...trend].sort((a, b) => a.date.localeCompare(b.date));
+  const step = Math.max(1, Math.floor(sorted.length / maxPoints));
+  const out: ExpenditureHistoryPoint[] = [];
+
+  for (let i = 3; i < sorted.length; i += step) {
+    const endDate = sorted[i].date;
+    const endMs = new Date(`${endDate}T23:59:59`).getTime();
+    const startMs = endMs - 21 * 86_400_000;
+    const subWeights = weights.filter((w) => {
+      const t = new Date(w.date).getTime();
+      return t >= startMs && t <= endMs;
+    });
+    const subFoods = loggedFoods.filter((f) => {
+      const t = new Date(f.loggedAt).getTime();
+      return t >= startMs && t <= endMs;
+    });
+    if (subWeights.length < 3) continue;
+    const est = calculateAdaptiveTDEE(subWeights, subFoods, 21, baselineTdee);
+    out.push({
+      date: endDate,
+      xLabel: endDate.slice(5, 10),
+      estimatedTdee: est.estimatedTdee,
+      inferredIntake: est.inferredActualIntake ?? est.estimatedTdee,
+      status: est.status,
+    });
+  }
+  return out;
 }
 
 export interface WeeklyInferredIntakeEntry {

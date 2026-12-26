@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useFitness } from '../../context/FitnessContext';
-import { calculateAdaptiveTDEE } from '../../utils/engine';
+import { calculateAdaptiveTDEE, resolveCurrentBodyWeightKg } from '../../utils/engine';
+import { calculateRecommendedNutrition } from '../../utils/profileCalculator';
 import { getTranslations, resolveInitialLanguage } from '../../utils/i18n';
 import { PROGRESS_TIME_RANGES, ProgressTimeRange } from '../../utils/progressAnalytics';
 import { PhysicalProgressTab } from './PhysicalProgressTab';
@@ -20,9 +21,22 @@ export function ProgressView({
   const { weights, loggedFoods, profile } = state;
   const [globalRange, setGlobalRange] = useState<ProgressTimeRange>('3M');
 
+  const profileBaselineTdee = useMemo(() => {
+    const bw = resolveCurrentBodyWeightKg(weights, profile.weightKg) || 75;
+    return calculateRecommendedNutrition({
+      weightKg: bw,
+      heightCm: profile.heightCm || 175,
+      age: profile.age,
+      sex: profile.sex,
+      activityLevel: profile.activityLevel,
+      goal: profile.goal,
+      targetRateKgPerWeek: profile.targetRateKgPerWeek,
+    }).maintenanceCalories;
+  }, [weights, profile]);
+
   const tdeeData = useMemo(
-    () => calculateAdaptiveTDEE(weights, loggedFoods, 21),
-    [weights, loggedFoods]
+    () => calculateAdaptiveTDEE(weights, loggedFoods, 21, profileBaselineTdee),
+    [weights, loggedFoods, profileBaselineTdee]
   );
 
   const lang = profile.language || resolveInitialLanguage();

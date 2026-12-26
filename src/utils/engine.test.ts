@@ -22,6 +22,7 @@ import {
   buildWeightTimelineWithProjection,
   isSubstantiveWorkout,
   isSubstantiveCardio,
+  calculateExpenditureHistory,
 } from './engine';
 import { WeightRecord, LoggedFood, CompletedWorkout, CardioSession } from '../types';
 
@@ -414,6 +415,36 @@ test('isSubstantiveWorkout and isSubstantiveCardio filter out 0-value wearable i
     isSubstantiveCardio({ id: 'c1', type: 'running', date: '2026-12-20', durationMinutes: 30, distanceKm: 5, caloriesBurned: 300 }),
     true
   );
+});
+
+test('calculateAdaptiveTDEE reports honest holding state without fake 2150 and supports profile baseline + history', () => {
+  const holding = calculateAdaptiveTDEE([{ date: '2026-12-25', weightKg: 75 }], [], 21, 2250);
+  assert.equal(holding.status, 'holding');
+  assert.equal(holding.estimatedTdee, 2250);
+  assert.equal(holding.inferredActualIntake, undefined);
+  assert.ok(holding.holdingReason && holding.holdingReason.includes('3 weigh-ins'));
+
+  const weights: WeightRecord[] = Array.from({ length: 10 }, (_, i) => ({
+    date: `2026-12-${String(10 + i).padStart(2, '0')}`,
+    weightKg: 75 - i * 0.05,
+  }));
+  const foods: LoggedFood[] = Array.from({ length: 10 }, (_, i) => ({
+    id: `f-${i}`,
+    foodId: 'f1',
+    mealType: 'lunch',
+    name: 'Meal',
+    servingCount: 1,
+    servingSize: 100,
+    servingUnit: 'g',
+    calories: 2000,
+    protein: 150,
+    carbs: 200,
+    fat: 60,
+    loggedAt: `2026-12-${String(10 + i).padStart(2, '0')}T12:00:00Z`,
+  }));
+  const hist = calculateExpenditureHistory(weights, foods, 2250, 8);
+  assert.ok(hist.length >= 2);
+  assert.ok(hist.every((pt) => Number.isFinite(pt.estimatedTdee) && pt.estimatedTdee >= 1300));
 });
 
 test('calculateWorkoutVolume applies effective load for machine-assisted exercises', () => {

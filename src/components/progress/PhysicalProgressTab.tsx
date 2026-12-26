@@ -2,12 +2,10 @@ import { useState, useMemo } from 'react';
 import { Activity, BedDouble, ChevronDown, Dumbbell, Repeat, Scale, Sparkles, Timer } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import {
-  calculateAdaptiveTDEE,
+  AdaptiveTDEEResult,
   calculateConsecutiveStreak,
+  calculateExpenditureHistory,
   calculateWeeklyInferredIntake,
-  calculateWeightTrend,
-  buildWeightTimelineWithProjection,
-  formatWeight,
   getLocalDateString,
 } from '../../utils/engine';
 import {
@@ -19,13 +17,13 @@ import {
 import { TrendChart } from '../common/TrendChart';
 import { ChartCard } from '../common/charts/ChartCard';
 import { BarChart } from '../common/charts/BarChart';
-import { WeightProjectionCard } from './WeightProjectionCard';
+import { WeightTrajectoryCard } from './WeightTrajectoryCard';
 import { StrengthProgressSection } from './StrengthProgressSection';
 import { BiometricsProgressSection } from './BiometricsProgressSection';
 import { CardioProgressSection } from './CardioProgressSection';
 
 interface PhysicalProgressTabProps {
-  tdeeData: ReturnType<typeof calculateAdaptiveTDEE>;
+  tdeeData: AdaptiveTDEEResult;
   globalRange: ProgressTimeRange;
   onOpenWeighInModal: () => void;
   onOpenSleepModal?: () => void;
@@ -46,27 +44,9 @@ export function PhysicalProgressTab({
     'metabolic' | 'strength' | 'cardio' | 'biometrics'
   >('metabolic');
 
-  const weightTrend = useMemo(() => calculateWeightTrend(weights), [weights]);
-  const inferredDeltaKcal = tdeeData.inferredActualIntake
-    ? tdeeData.inferredActualIntake - tdeeData.estimatedTdee
-    : 0;
-
-  const lookbackDays =
-    globalRange === '1W'
-      ? 7
-      : globalRange === '1M'
-      ? 30
-      : globalRange === '3M'
-      ? 90
-      : globalRange === '6M'
-      ? 180
-      : globalRange === '1Y'
-      ? 365
-      : undefined;
-
-  const filteredPoints = useMemo(
-    () => buildWeightTimelineWithProjection(weightTrend, inferredDeltaKcal, undefined, lookbackDays),
-    [weightTrend, inferredDeltaKcal, lookbackDays]
+  const expenditureHistory = useMemo(
+    () => calculateExpenditureHistory(weights, loggedFoods, tdeeData.baselineTdee, 16),
+    [weights, loggedFoods, tdeeData.baselineTdee]
   );
 
   const weeklyInferredIntake = useMemo(
@@ -115,13 +95,6 @@ export function PhysicalProgressTab({
   }, [habits]);
 
   const latestSleep = sleepRecords[0];
-  const latestTrend = weightTrend[weightTrend.length - 1];
-  const latestTimelinePoint = filteredPoints[filteredPoints.length - 1];
-  const firstFiltered = filteredPoints[0];
-  const deltaPeriodKg =
-    latestTimelinePoint && firstFiltered
-      ? Number((latestTimelinePoint.trendWeightKg - firstFiltered.trendWeightKg).toFixed(2))
-      : 0;
 
   return (
     <div className="space-y-4">
@@ -183,9 +156,16 @@ export function PhysicalProgressTab({
       {/* WEIGHT & METABOLIC SUB-TAB */}
       {physicalCategory === 'metabolic' && (
         <div className="space-y-4">
-          {/* Row 1: Adaptive TDEE Hero + Primary Body Weight Trend */}
+          {/* Row 1: Unified Weight History + Goal Plan + Forward Projection (Full Width) */}
+          <WeightTrajectoryCard
+            tdeeData={tdeeData}
+            globalRange={globalRange}
+            onOpenWeighInModal={onOpenWeighInModal}
+          />
+
+          {/* Row 2: MacroFactor-Transparent Adaptive Expenditure + Rolling TDEE Curve */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-            <section className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl p-5 shadow-xs flex flex-col justify-between">
+            <section className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl p-5 shadow-xs flex flex-col justify-between space-y-3">
               <div>
                 <div className="flex justify-between items-start gap-2 mb-3">
                   <div>
@@ -203,111 +183,129 @@ export function PhysicalProgressTab({
                     </div>
                   </div>
 
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[var(--color-surface-raised)] text-[var(--color-text)] border border-[var(--color-border)] shrink-0 tabular-nums">
-                    {Math.round(tdeeData.confidenceScore * 100)}% conf.
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0 tabular-nums ${
+                      tdeeData.status === 'updating'
+                        ? 'bg-[var(--color-surface-raised)] text-[var(--color-text)] border-[var(--color-accent)]/40'
+                        : 'bg-[var(--color-surface-sunken)] text-[var(--color-text-muted)] border-[var(--color-border)]'
+                    }`}
+                  >
+                    {tdeeData.status === 'updating'
+                      ? `Updating · ${Math.round(tdeeData.confidenceScore * 100)}%`
+                      : 'Holding'}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 text-xs bg-[var(--color-surface-sunken)] p-3 rounded-2xl border border-[var(--color-border)] mb-3">
-                  <div>
+                {/* Flattened Hairline KPI Strip (Craft Floor: no nested cards) */}
+                <div className="grid grid-cols-3 divide-x divide-[var(--color-border)] border-y border-[var(--color-border)] py-2.5 text-xs">
+                  <div className="pr-2">
                     <span className="text-[var(--color-text-subtle)] block text-[11px] uppercase font-semibold">
                       Target
                     </span>
                     <span className="font-bold text-[var(--color-text)] tabular-nums">
                       {profile.targets.calories} kcal
                     </span>
-                    <span className="text-[11px] text-[var(--color-text-subtle)] block">Budget</span>
                   </div>
-                  <div>
+                  <div className="px-3">
                     <span className="text-[var(--color-text-subtle)] block text-[11px] uppercase font-semibold">
-                      Logged
+                      Logged Avg
                     </span>
                     <span className="font-bold text-[var(--color-text)] tabular-nums">
-                      {tdeeData.avgDailyIntake} kcal
+                      {tdeeData.loggedDaysCount > 0 ? `${tdeeData.avgDailyIntake} kcal` : '—'}
                     </span>
-                    <span className="text-[11px] text-[var(--color-text-subtle)] block">Diary avg</span>
                   </div>
-                  <div>
+                  <div className="pl-3">
                     <span className="text-[11px] uppercase font-semibold text-[var(--color-accent)] block">
                       Inferred
                     </span>
                     <span className="font-bold text-[var(--color-accent)] tabular-nums">
-                      {tdeeData.inferredActualIntake} kcal
+                      {tdeeData.status === 'updating' && tdeeData.inferredActualIntake
+                        ? `${tdeeData.inferredActualIntake} kcal`
+                        : '—'}
                     </span>
-                    <span className="text-[11px] text-[var(--color-text-subtle)] block">From BW Δ</span>
                   </div>
                 </div>
+
+                {tdeeData.holdingReason && (
+                  <p className="text-xs text-[var(--color-text-muted)] mt-2.5">
+                    <strong className="text-[var(--color-text)]">Holding at profile baseline ({tdeeData.baselineTdee} kcal):</strong>{' '}
+                    {tdeeData.holdingReason}.
+                  </p>
+                )}
               </div>
 
-              <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-                Mass balance estimate using real intake vs. smoothed trend. Current rate:{' '}
-                <span className="font-semibold text-[var(--color-text)] tabular-nums">
-                  {tdeeData.weeklyTrendDeltaKg > 0
-                    ? `+${tdeeData.weeklyTrendDeltaKg}`
-                    : tdeeData.weeklyTrendDeltaKg}{' '}
-                  kg/week
-                </span>
-                .
-                {(tdeeData.excludedPartialDaysCount || 0) > 0 && (
-                  <span className="block text-[11px] text-[var(--color-text-subtle)] mt-1">
-                    {tdeeData.excludedPartialDaysCount} partial low-calorie logging{' '}
-                    {tdeeData.excludedPartialDaysCount === 1 ? 'day' : 'days'} excluded.
-                  </span>
-                )}
-              </p>
+              {/* Transparent Formula Breakdown */}
+              <details className="group border-t border-[var(--color-border)] pt-2.5">
+                <summary className="cursor-pointer list-none flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] hover:text-[var(--color-text)] select-none">
+                  <span>Algorithm Breakdown &amp; Confidence Factors</span>
+                  <ChevronDown className="w-3.5 h-3.5 transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="mt-2.5 space-y-2 text-[11px] text-[var(--color-text-muted)] tabular-nums">
+                  <div className="font-mono text-[11px] bg-[var(--color-surface-sunken)] p-2.5 rounded-xl border border-[var(--color-border)] text-[var(--color-text)]">
+                    {tdeeData.rawEnergyBalanceTdee !== null ? (
+                      <>
+                        {tdeeData.avgDailyIntake} intake − ({tdeeData.energyBalanceOffsetKcal >= 0 ? '+' : ''}
+                        {tdeeData.energyBalanceOffsetKcal} Δtissue) = <strong>{tdeeData.rawEnergyBalanceTdee}</strong> raw
+                        <br />
+                        Blend ({Math.round(tdeeData.blendWeight * 100)}% data + {Math.round((1 - tdeeData.blendWeight) * 100)}% baseline {tdeeData.baselineTdee}) →{' '}
+                        <strong>{tdeeData.estimatedTdee} kcal</strong>
+                      </>
+                    ) : (
+                      <>
+                        Baseline (Mifflin-St Jeor): <strong>{tdeeData.baselineTdee} kcal</strong> · Window: {tdeeData.deltaDays}d ({tdeeData.totalDeltaKg >= 0 ? '+' : ''}{tdeeData.totalDeltaKg} kg)
+                      </>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 pt-0.5">
+                    <div>
+                      <div className="flex justify-between"><span>Weigh-ins</span><span>{Math.round(tdeeData.factors.weighInDensity * 100)}%</span></div>
+                      <div className="h-1.5 rounded-full bg-[var(--color-surface-sunken)] mt-1 overflow-hidden">
+                        <div className="h-full bg-[var(--color-accent)]" style={{ width: `${Math.round(tdeeData.factors.weighInDensity * 100)}%` }} />
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex justify-between"><span>Food logs</span><span>{Math.round(tdeeData.factors.foodLoggingConsistency * 100)}%</span></div>
+                      <div className="h-1.5 rounded-full bg-[var(--color-surface-sunken)] mt-1 overflow-hidden">
+                        <div className="h-full bg-[var(--color-accent)]" style={{ width: `${Math.round(tdeeData.factors.foodLoggingConsistency * 100)}%` }} />
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex justify-between"><span>Span</span><span>{Math.round(tdeeData.factors.spanCoverage * 100)}%</span></div>
+                      <div className="h-1.5 rounded-full bg-[var(--color-surface-sunken)] mt-1 overflow-hidden">
+                        <div className="h-full bg-[var(--color-accent)]" style={{ width: `${Math.round(tdeeData.factors.spanCoverage * 100)}%` }} />
+                      </div>
+                    </div>
+                  </div>
+                  {(tdeeData.excludedPartialDaysCount || 0) > 0 && (
+                    <p className="text-[11px] text-[var(--color-text-subtle)]">
+                      {tdeeData.excludedPartialDaysCount} partial low-calorie day(s) excluded automatically.
+                    </p>
+                  )}
+                </div>
+              </details>
             </section>
 
             <ChartCard
-              title="Body Weight & Trend"
-              subtitle={
-                latestTrend
-                  ? `${formatWeight(latestTrend.trendWeightKg, profile.unitSystem)} (${deltaPeriodKg > 0 ? `+${deltaPeriodKg}` : deltaPeriodKg} kg in ${globalRange})`
-                  : 'Log weigh-ins to track trend'
-              }
-              rightBadge={
-                <button
-                  type="button"
-                  onClick={onOpenWeighInModal}
-                  className="text-[11px] text-[var(--color-accent)] font-bold hover:underline shrink-0"
-                >
-                  + Weigh-in
-                </button>
-              }
-              legend={[
-                { label: 'EWMA Trend', color: 'var(--color-accent)', swatch: 'line' },
-                { label: 'Raw Scale', color: 'var(--color-text-muted)', swatch: 'dot' },
-                ...(filteredPoints.some((p) => p.isProjected)
-                  ? [{ label: 'Expected', color: 'var(--color-accent)', dashed: true, swatch: 'line' as const }]
-                  : []),
-              ]}
+              title="Expenditure Over Time"
+              subtitle="Causal 21-day rolling adaptive TDEE trajectory"
+              legend={[{ label: 'Est. TDEE', color: 'var(--color-accent)', swatch: 'line' }]}
             >
               {(expanded) => (
                 <TrendChart
-                  title="Scale Weight vs Trend"
-                  data={filteredPoints.map((p) => ({
-                    xLabel: p.date.length >= 10 ? p.date.slice(5) : p.date,
-                    primaryValue: p.trendWeightKg,
-                    secondaryValue: p.actualWeightKg,
-                    isProjected: p.isProjected,
-                    unit: 'kg',
+                  title="Adaptive Expenditure History"
+                  data={expenditureHistory.map((pt) => ({
+                    xLabel: pt.xLabel,
+                    primaryValue: pt.estimatedTdee,
+                    unit: 'kcal',
                   }))}
-                  primaryLabel="Trend (EWMA)"
-                  secondaryLabel="Raw Scale"
-                  emptyMessage="Collecting more weigh-ins for chart..."
-                  height={expanded ? 340 : 175}
+                  primaryLabel="TDEE"
+                  emptyMessage="Log 4+ weigh-ins across multiple days to plot TDEE history."
+                  height={expanded ? 320 : 175}
                   expanded={expanded}
                 />
               )}
             </ChartCard>
           </div>
-
-          {/* Row 2: Weight Projection Cone (Full Width for readability) */}
-          <WeightProjectionCard
-            estimatedTdee={tdeeData.estimatedTdee}
-            avgDailyIntake={tdeeData.avgDailyIntake}
-            loggedDaysCount={tdeeData.loggedDaysCount}
-            inferredActualIntake={tdeeData.inferredActualIntake}
-          />
 
           {/* Row 3: 4 New Scientific Editorial Analytics Charts */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
