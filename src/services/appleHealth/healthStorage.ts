@@ -1,8 +1,15 @@
-import { CardioSession, CompletedWorkout, SleepRecord, WeightRecord } from '../../types';
+import {
+  BodyMeasurementRecord,
+  CardioSession,
+  CompletedWorkout,
+  LabPanel,
+  SleepRecord,
+  WeightRecord,
+} from '../../types';
 import { DailyAggregatedMetrics } from './types';
 
 const DB_NAME = 'eunoia_health_db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbInstance: IDBDatabase | null = null;
 
@@ -40,6 +47,14 @@ export async function getHealthDb(): Promise<IDBDatabase | null> {
       }
       if (!db.objectStoreNames.contains('metadata')) {
         db.createObjectStore('metadata', { keyPath: 'key' });
+      }
+      if (!db.objectStoreNames.contains('labPanels')) {
+        const store = db.createObjectStore('labPanels', { keyPath: 'id' });
+        store.createIndex('date', 'date', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('bodyMeasurements')) {
+        const store = db.createObjectStore('bodyMeasurements', { keyPath: 'id' });
+        store.createIndex('date', 'date', { unique: false });
       }
     };
 
@@ -182,5 +197,96 @@ export async function saveSleepBatch(sleep: SleepRecord[]): Promise<void> {
     }
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
+  });
+}
+
+/**
+ * Persists clinical lab panels into IndexedDB (kept outside Firestore's 800 KB state document).
+ */
+export async function saveLabPanelsBatch(panels: LabPanel[]): Promise<void> {
+  const db = await getHealthDb();
+  if (!db || panels.length === 0) return;
+
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('labPanels', 'readwrite');
+    const store = tx.objectStore('labPanels');
+    for (const panel of panels) {
+      store.put(panel);
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('eunoia:lab-panels-updated'));
+  }
+}
+
+export async function getLabPanels(): Promise<LabPanel[]> {
+  const db = await getHealthDb();
+  if (!db || !db.objectStoreNames.contains('labPanels')) return [];
+
+  return new Promise((resolve) => {
+    const tx = db.transaction('labPanels', 'readonly');
+    const store = tx.objectStore('labPanels');
+    const req = store.getAll();
+    req.onsuccess = () => {
+      const all: LabPanel[] = req.result || [];
+      all.sort((a, b) => a.date.localeCompare(b.date));
+      resolve(all);
+    };
+    req.onerror = () => resolve([]);
+  });
+}
+
+export async function deleteLabPanel(id: string): Promise<void> {
+  const db = await getHealthDb();
+  if (!db || !db.objectStoreNames.contains('labPanels')) return;
+
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('labPanels', 'readwrite');
+    tx.objectStore('labPanels').delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('eunoia:lab-panels-updated'));
+  }
+}
+
+export async function saveBodyMeasurementsBatch(records: BodyMeasurementRecord[]): Promise<void> {
+  const db = await getHealthDb();
+  if (!db || records.length === 0) return;
+
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('bodyMeasurements', 'readwrite');
+    const store = tx.objectStore('bodyMeasurements');
+    for (const r of records) {
+      store.put(r);
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('eunoia:lab-panels-updated'));
+  }
+}
+
+export async function getBodyMeasurements(): Promise<BodyMeasurementRecord[]> {
+  const db = await getHealthDb();
+  if (!db || !db.objectStoreNames.contains('bodyMeasurements')) return [];
+
+  return new Promise((resolve) => {
+    const tx = db.transaction('bodyMeasurements', 'readonly');
+    const store = tx.objectStore('bodyMeasurements');
+    const req = store.getAll();
+    req.onsuccess = () => {
+      const all: BodyMeasurementRecord[] = req.result || [];
+      all.sort((a, b) => a.date.localeCompare(b.date));
+      resolve(all);
+    };
+    req.onerror = () => resolve([]);
   });
 }

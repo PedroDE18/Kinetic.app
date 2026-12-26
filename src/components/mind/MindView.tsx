@@ -12,9 +12,11 @@ import {
   Edit2,
   Search,
   Smile,
+  Pill,
+  X,
 } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
-import { EunoiaHabit, ReflectionType } from '../../types';
+import { EunoiaHabit, MedicationItem, ReflectionType } from '../../types';
 import { ReflectionModal } from './ReflectionModal';
 import { MoodCheckInModal } from './MoodCheckInModal';
 import { HabitModal } from '../systems/HabitModal';
@@ -36,9 +38,12 @@ export function MindView({ onOpenMoodCheckIn }: MindViewProps = {}) {
     toggleHabitDate,
     deleteHabit,
     deleteReflectionEntry,
+    addMedication,
+    deleteMedication,
+    cycleMedicationLog,
   } = useFitness();
 
-  const { profile, habits, reflections } = state;
+  const { profile, habits, reflections, medications } = state;
   const lang = profile.language || resolveInitialLanguage();
   const t = getTranslations(lang);
   const todayStr = useMemo(() => getLocalDateString(), []);
@@ -86,6 +91,33 @@ export function MindView({ onOpenMoodCheckIn }: MindViewProps = {}) {
   const [reflectionModalType, setReflectionModalType] = useState<ReflectionType>('morning');
   const [showLocalMoodModal, setShowLocalMoodModal] = useState(false);
   const [journalSearch, setJournalSearch] = useState('');
+
+  // 4. Medications & Supplements (tri-state: unlogged -> taken -> missed -> unlogged)
+  const [showAddMed, setShowAddMed] = useState(false);
+  const [medName, setMedName] = useState('');
+  const [medDose, setMedDose] = useState('');
+  const [medSchedule, setMedSchedule] = useState<MedicationItem['schedule']>('daily');
+  const [medSlot, setMedSlot] = useState<NonNullable<MedicationItem['timeSlot']>>('morning');
+
+  const activeMedications = useMemo(() => (medications || []).filter((m) => m.active), [medications]);
+
+  const handleAddMedication = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = medName.trim();
+    if (!cleanName) return;
+    addMedication({
+      id: `med-${Date.now()}`,
+      name: cleanName,
+      dose: medDose.trim() || undefined,
+      schedule: medSchedule,
+      timeSlot: medSlot,
+      active: true,
+      logs: {},
+    });
+    setMedName('');
+    setMedDose('');
+    setShowAddMed(false);
+  };
 
   const filteredReflections = useMemo(() => {
     if (!journalSearch.trim()) return reflections;
@@ -340,6 +372,189 @@ export function MindView({ onOpenMoodCheckIn }: MindViewProps = {}) {
           </div>
         )}
       </section>
+
+      {/* SECTION 2B: Medications & Supplements (Tri-State: unlogged -> taken -> missed) */}
+      <details
+        open={activeMedications.length > 0}
+        className="group bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl shadow-xs overflow-hidden"
+      >
+        <summary className="p-5 cursor-pointer select-none flex items-center justify-between gap-2 list-none">
+          <div>
+            <div className="text-[11px] uppercase font-bold tracking-wider text-[var(--color-accent)] flex items-center gap-1.5">
+              <Pill className="w-3.5 h-3.5" />
+              <span>Medications &amp; Supplements</span>
+            </div>
+            <div className="text-xs text-[var(--color-text-subtle)] mt-0.5 tabular-nums">
+              {activeMedications.length === 0
+                ? 'Track prescriptions or supplements (taken / missed / unlogged)'
+                : `${activeMedications.filter((m) => m.logs?.[selectedHabitDate] === 'taken').length} of ${activeMedications.length} taken ${selectedHabitDate === todayStr ? 'today' : `on ${formatDisplayDate(selectedHabitDate)}`}`}
+            </div>
+          </div>
+          <span className="text-[11px] font-semibold text-[var(--color-accent)] group-open:hidden">Expand</span>
+          <span className="text-[11px] font-semibold text-[var(--color-text-subtle)] hidden group-open:inline">Hide</span>
+        </summary>
+
+        <div className="px-5 pb-5 pt-1 border-t border-[var(--color-border)]/70 space-y-3">
+          <div className="flex items-center justify-between gap-2 pt-2">
+            <span className="text-[11px] text-[var(--color-text-subtle)]">
+              Tap a day pill to cycle: empty → taken (✓) → missed (×).
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowAddMed((v) => !v)}
+              className="min-h-[34px] px-3 py-1 bg-[var(--color-accent)] text-[var(--color-on-accent)] rounded-xl text-xs font-bold inline-flex items-center gap-1 shrink-0"
+            >
+              {showAddMed ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+              <span>{showAddMed ? 'Cancel' : 'Add'}</span>
+            </button>
+          </div>
+
+          {showAddMed && (
+            <form
+              onSubmit={handleAddMedication}
+              className="p-3 rounded-2xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)] space-y-2.5"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  required
+                  value={medName}
+                  onChange={(e) => setMedName(e.target.value)}
+                  placeholder="Medication or supplement (e.g. Creatine, Vitamin D)"
+                  className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-xs text-[var(--color-text)]"
+                />
+                <input
+                  type="text"
+                  value={medDose}
+                  onChange={(e) => setMedDose(e.target.value)}
+                  placeholder="Dose (e.g. 5g, 20mg, 5000 IU)"
+                  className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-xs text-[var(--color-text)]"
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <select
+                    aria-label="Medication schedule"
+                    value={medSchedule}
+                    onChange={(e) => setMedSchedule(e.target.value as MedicationItem['schedule'])}
+                    className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-[var(--color-text)]"
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="as_needed">As needed</option>
+                  </select>
+                  <select
+                    aria-label="Medication time slot"
+                    value={medSlot}
+                    onChange={(e) => setMedSlot(e.target.value as NonNullable<MedicationItem['timeSlot']>)}
+                    className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-[var(--color-text)]"
+                  >
+                    <option value="morning">Morning</option>
+                    <option value="afternoon">Afternoon</option>
+                    <option value="evening">Evening</option>
+                  </select>
+                </div>
+                <button
+                  type="submit"
+                  className="px-3.5 py-1.5 bg-[var(--color-accent)] text-[var(--color-on-accent)] rounded-xl text-xs font-bold"
+                >
+                  Save
+                </button>
+              </div>
+            </form>
+          )}
+
+          {activeMedications.length === 0 ? (
+            <div className="p-4 text-center rounded-2xl border border-dashed border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
+              No active medications logged yet. Keeping explicit taken/missed/unlogged states improves pattern analysis.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {activeMedications.map((med) => {
+                const statusOnSelected = med.logs?.[selectedHabitDate];
+                return (
+                  <div
+                    key={med.id}
+                    className="p-3 rounded-2xl bg-[var(--color-surface-sunken)]/70 border border-[var(--color-border)] space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => cycleMedicationLog(med.id, selectedHabitDate)}
+                        className="flex items-center gap-2.5 text-left flex-1 min-w-0"
+                      >
+                        <div
+                          className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs font-black transition-all ${
+                            statusOnSelected === 'taken'
+                              ? 'bg-[var(--color-success)] text-white'
+                              : statusOnSelected === 'missed'
+                              ? 'bg-[var(--color-danger)] text-white'
+                              : 'border-2 border-[var(--color-border)] text-[var(--color-text-subtle)]'
+                          }`}
+                        >
+                          {statusOnSelected === 'taken' ? (
+                            <Check className="w-3.5 h-3.5 stroke-[3]" />
+                          ) : statusOnSelected === 'missed' ? (
+                            <X className="w-3.5 h-3.5 stroke-[3]" />
+                          ) : null}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[var(--color-text)] truncate">
+                            {med.name}
+                            {med.dose && (
+                              <span className="font-normal text-[var(--color-text-subtle)] ml-1.5">
+                                {med.dose}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-[var(--color-text-subtle)] capitalize">
+                            {med.schedule.replace('_', ' ')}
+                            {med.timeSlot ? ` · ${med.timeSlot}` : ''}
+                            {statusOnSelected ? ` · ${statusOnSelected}` : ' · unlogged'}
+                          </div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => deleteMedication(med.id)}
+                        aria-label={`Delete ${med.name}`}
+                        className="p-1.5 rounded-lg text-[var(--color-text-subtle)] hover:text-[var(--color-danger)]"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-1 pt-0.5">
+                      {recent7Days.map((d) => {
+                        const st = med.logs?.[d];
+                        const labelDay = d === todayStr ? 'T' : d.slice(-2);
+                        return (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => cycleMedicationLog(med.id, d)}
+                            aria-label={`${med.name} on ${d}: ${st || 'unlogged'}`}
+                            className={`h-6 rounded-lg text-[11px] font-bold transition-all border ${
+                              st === 'taken'
+                                ? 'bg-[var(--color-success)] text-white border-transparent'
+                                : st === 'missed'
+                                ? 'bg-[var(--color-danger)]/85 text-white border-transparent'
+                                : 'bg-[var(--color-surface)] text-[var(--color-text-subtle)] border-[var(--color-border)] hover:border-[var(--color-accent)]/50'
+                            }`}
+                          >
+                            {st === 'taken' ? '✓' : st === 'missed' ? '×' : labelDay}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </details>
 
       {/* SECTION 3: Mood & Simple Daily Reflection */}
       <section className="p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl shadow-xs space-y-3.5">

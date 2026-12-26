@@ -14,6 +14,8 @@ import {
   Repeat,
   Check,
   Clock,
+  Pill,
+  X,
 } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { TabType } from '../Navigation';
@@ -49,6 +51,7 @@ export function TodayView({
     addWater,
     startWorkout,
     toggleHabitDate,
+    cycleMedicationLog,
   } = useFitness();
 
   const {
@@ -62,6 +65,7 @@ export function TodayView({
     cardioSessions,
     sleepRecords,
     habits,
+    medications,
     fastingConfig,
     activeFast,
     fastingLogs,
@@ -160,6 +164,10 @@ export function TodayView({
 
   const todayHabits = useMemo(() => habits.filter((h) => !h.archived), [habits]);
   const habitsCompletedToday = todayHabits.filter((h) => h.completedDates.includes(todayStr)).length;
+  const activeDailyMeds = useMemo(
+    () => (medications || []).filter((m) => m.active && m.schedule === 'daily'),
+    [medications]
+  );
   const latestSleep = sleepRecords[0];
 
   const greeting = useMemo(() => {
@@ -539,6 +547,49 @@ export function TodayView({
                 </button>
               );
             })}
+          </div>
+        )}
+
+        {/* Compact Daily Medications Strip (only renders when user has active daily meds) */}
+        {activeDailyMeds.length > 0 && (
+          <div className="pt-2 border-t border-[var(--color-border)]/70 space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+              <span className="flex items-center gap-1.5">
+                <Pill className="w-3.5 h-3.5 text-[var(--color-accent)]" />
+                <span>Daily Medications</span>
+              </span>
+              <span className="tabular-nums text-[var(--color-accent)]">
+                {activeDailyMeds.filter((m) => m.logs?.[todayStr] === 'taken').length}/{activeDailyMeds.length}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {activeDailyMeds.map((med) => {
+                const st = med.logs?.[todayStr];
+                return (
+                  <button
+                    key={med.id}
+                    type="button"
+                    onClick={() => cycleMedicationLog(med.id, todayStr)}
+                    className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
+                      st === 'taken'
+                        ? 'bg-[var(--color-success)]/15 border-[var(--color-success)]/50 text-[var(--color-text)]'
+                        : st === 'missed'
+                        ? 'bg-[var(--color-danger)]/15 border-[var(--color-danger)]/50 text-[var(--color-text-muted)]'
+                        : 'bg-[var(--color-surface-sunken)] border-[var(--color-border)] text-[var(--color-text)]'
+                    }`}
+                  >
+                    {st === 'taken' ? (
+                      <Check className="w-3.5 h-3.5 text-[var(--color-success)] stroke-[3]" />
+                    ) : st === 'missed' ? (
+                      <X className="w-3.5 h-3.5 text-[var(--color-danger)] stroke-[3]" />
+                    ) : (
+                      <span className="w-2.5 h-2.5 rounded-full border border-[var(--color-text-subtle)]" />
+                    )}
+                    <span>{med.name}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
       </section>
