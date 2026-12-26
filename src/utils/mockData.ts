@@ -9125,56 +9125,106 @@ export const mockExercises: ExerciseDefinition[] = [
     defaultRestSeconds: 90,
     instructions: 'Position incline bench in Smith cage. Guided bar allows intense upper-chest overload with safety stops.',
   },
+  {
+    id: 'ex-mach-38',
+    name: 'Glute Kickback Machine',
+    muscleGroup: 'Legs',
+    primaryMuscles: ['Gluteus Maximus'],
+    secondaryMuscles: ['Hamstrings', 'Core'],
+    equipment: 'Machine',
+    defaultRestSeconds: 75,
+    instructions: 'Brace core with chest on pad and drive heel backward into full hip extension without hyperextending the lower back.',
+  },
+  {
+    id: 'ex-roman-knee-raise',
+    name: 'Roman Chair Knee Raise',
+    muscleGroup: 'Core',
+    primaryMuscles: ['Rectus Abdominis'],
+    secondaryMuscles: ['Iliopsoas', 'Obliques'],
+    equipment: 'Bodyweight',
+    defaultRestSeconds: 60,
+    instructions: 'Support forearms firmly on pads. Curl pelvis upward dynamically on each rep and lower with control (no swinging).',
+  },
+  {
+    id: 'ex-db-bicep-curl',
+    name: 'Dumbbell Bicep Curl',
+    muscleGroup: 'Arms',
+    primaryMuscles: ['Biceps'],
+    secondaryMuscles: ['Brachialis', 'Brachioradialis'],
+    equipment: 'Dumbbell',
+    defaultRestSeconds: 75,
+    instructions: 'Keep elbows pinned at your sides, supinate smoothly through the top half, and control the eccentric lowering.',
+  },
 ];
 
 export const mockTemplates: WorkoutTemplate[] = [
   {
     id: 'tmpl-push',
-    name: 'Push (Chest, Delts & Triceps)',
-    targetSplit: 'Push / Pull / Legs',
-    description: 'Horizontal and vertical pressing volume with tricep isolation.',
+    name: 'Push (~35–45 min)',
+    targetSplit: 'Push / Pull / Pernas Ant. / Post.',
+    description: 'Máquinas e halteres (zero cabos). Descanso 90–120 s compostos / 60–90 s isoladores · 1–3 RIR.',
     exercises: [
-      { exerciseId: 'ex-1', defaultSets: 3, defaultReps: 8 },
-      { exerciseId: 'ex-2', defaultSets: 3, defaultReps: 10 },
-      { exerciseId: 'ex-5', defaultSets: 3, defaultReps: 6 },
-      { exerciseId: 'ex-8', defaultSets: 3, defaultReps: 15 },
-      { exerciseId: 'ex-9', defaultSets: 3, defaultReps: 12 },
+      { exerciseId: 'ex-17', defaultSets: 3, defaultReps: 10 },        // Machine Chest Press (3x8-12)
+      { exerciseId: 'ex-mach-3', defaultSets: 3, defaultReps: 12 },    // Peck Deck / Machine Fly (3x10-12)
+      { exerciseId: 'ex-43', defaultSets: 3, defaultReps: 10 },        // Seated Dumbbell Shoulder Press (3x8-12)
+      { exerciseId: 'ex-44', defaultSets: 3, defaultReps: 15 },        // Dumbbell Lateral Raise (3x12-15)
+      { exerciseId: 'ex-mach-12', defaultSets: 3, defaultReps: 10 },   // Assisted Dip Machine (3x8-12)
+      { exerciseId: 'ex-mach-20', defaultSets: 3, defaultReps: 10 },   // Machine Tricep Dip Seated (3x8-12)
+      { exerciseId: 'ex-mach-34', defaultSets: 3, defaultReps: 12 },   // Machine Abdominal Crunch (3x10-15)
     ],
   },
   {
     id: 'tmpl-pull',
-    name: 'Pull (Back, Rear Delts & Biceps)',
-    targetSplit: 'Push / Pull / Legs',
-    description: 'Vertical and horizontal pulling with heavy lat and bicep emphasis.',
+    name: 'Pull (~40–45 min)',
+    targetSplit: 'Push / Pull / Pernas Ant. / Post.',
+    description: 'Espessura e largura de costas, deltoide posterior, bíceps e abdômen dinâmico (zero cabos).',
     exercises: [
-      { exerciseId: 'ex-6', defaultSets: 3, defaultReps: 6 },
-      { exerciseId: 'ex-7', defaultSets: 3, defaultReps: 10 },
-      { exerciseId: 'ex-8', defaultSets: 3, defaultReps: 15 },
-      { exerciseId: 'ex-10', defaultSets: 3, defaultReps: 10 },
+      { exerciseId: 'ex-26', defaultSets: 3, defaultReps: 10 },              // Chest-Supported T-Bar Row (3x8-12)
+      { exerciseId: 'ex-24', defaultSets: 3, defaultReps: 10 },              // Wide-Grip Lat Pulldown (3x8-12)
+      { exerciseId: 'ex-mach-11', defaultSets: 3, defaultReps: 10 },         // Assisted Pull-Up Machine (3x8-10)
+      { exerciseId: 'ex-mach-17', defaultSets: 3, defaultReps: 15 },         // Reverse Pec Deck (3x12-15)
+      { exerciseId: 'ex-db-bicep-curl', defaultSets: 3, defaultReps: 12 },   // Dumbbell Bicep Curl (3x10-12)
+      { exerciseId: 'ex-roman-knee-raise', defaultSets: 3, defaultReps: 12 },// Roman Chair Knee Raise (3x10-15)
     ],
   },
   {
-    id: 'tmpl-legs',
-    name: 'Legs & Core (Quads, Posterior Chain & Abs)',
-    targetSplit: 'Push / Pull / Legs',
-    description: 'Quad strength, posterior chain hinge, and abdominal control.',
+    id: 'tmpl-legs-ant',
+    name: 'Pernas Anterior (~45–50 min)',
+    targetSplit: 'Push / Pull / Pernas Ant. / Post.',
+    description: 'Foco quadríceps, sóleo e abdômen dinâmico. Adutora opcional no final.',
     exercises: [
-      { exerciseId: 'ex-3', defaultSets: 3, defaultReps: 6 },
-      { exerciseId: 'ex-4', defaultSets: 3, defaultReps: 8 },
-      { exerciseId: 'ex-11', defaultSets: 3, defaultReps: 10 },
-      { exerciseId: 'ex-12', defaultSets: 3, defaultReps: 15 },
+      { exerciseId: 'ex-11', defaultSets: 3, defaultReps: 10 },        // Leg Press 45° (3x8-12)
+      { exerciseId: 'ex-32', defaultSets: 3, defaultReps: 10 },        // Bulgarian Split Squat (3x8-12/perna)
+      { exerciseId: 'ex-35', defaultSets: 3, defaultReps: 12 },        // Leg Extension (3x10-12)
+      { exerciseId: 'ex-38', defaultSets: 3, defaultReps: 15 },        // Seated Calf Raise (3x12-15)
+      { exerciseId: 'ex-mach-34', defaultSets: 3, defaultReps: 12 },   // Machine Abdominal Crunch (3x10-15)
+      { exerciseId: 'ex-mach-33', defaultSets: 3, defaultReps: 15 },   // Optional: Hip Adduction (3x12-15)
+    ],
+  },
+  {
+    id: 'tmpl-legs-post',
+    name: 'Pernas Posterior (~45–50 min)',
+    targetSplit: 'Push / Pull / Pernas Ant. / Post.',
+    description: 'Foco isquiotibiais, glúteo máximo, gastrocnêmio e core dinâmico. Abdutora opcional no final.',
+    exercises: [
+      { exerciseId: 'ex-41', defaultSets: 3, defaultReps: 10 },              // Dumbbell RDL / Stiff (3x8-12)
+      { exerciseId: 'ex-33', defaultSets: 3, defaultReps: 12 },              // Seated Leg Curl (3x10-12)
+      { exerciseId: 'ex-mach-38', defaultSets: 3, defaultReps: 12 },         // Glute Kickback Machine (3x10-12/perna)
+      { exerciseId: 'ex-37', defaultSets: 3, defaultReps: 12 },              // Standing Calf Raise (3x10-15)
+      { exerciseId: 'ex-roman-knee-raise', defaultSets: 3, defaultReps: 12 },// Roman Chair Knee Raise (3x10-15)
+      { exerciseId: 'ex-mach-32', defaultSets: 3, defaultReps: 15 },         // Optional: Hip Abduction (3x12-15)
     ],
   },
 ];
 
 export const defaultWeeklySchedule = [
-  { dayIndex: 0, dayName: 'Sunday', type: 'active_recovery' as const, focusName: 'Active Recovery: Walk & Mobility' },
-  { dayIndex: 1, dayName: 'Monday', type: 'training' as const, templateId: 'tmpl-push', focusName: 'Push: Chest, Shoulders & Triceps' },
-  { dayIndex: 2, dayName: 'Tuesday', type: 'active_recovery' as const, focusName: 'Active Recovery: Zone 2 Cardio & Stretch' },
-  { dayIndex: 3, dayName: 'Wednesday', type: 'training' as const, templateId: 'tmpl-pull', focusName: 'Pull: Back, Rear Delts & Biceps' },
-  { dayIndex: 4, dayName: 'Thursday', type: 'active_recovery' as const, focusName: 'Active Recovery: 8,000 Steps & Mobility' },
-  { dayIndex: 5, dayName: 'Friday', type: 'training' as const, templateId: 'tmpl-legs', focusName: 'Legs: Quads, Hamstrings & Core' },
-  { dayIndex: 6, dayName: 'Saturday', type: 'active_recovery' as const, focusName: 'Active Recovery: Outdoor Light Ride or Walk' },
+  { dayIndex: 0, dayName: 'Sunday', type: 'active_recovery' as const, focusName: 'Descanso Total' },
+  { dayIndex: 1, dayName: 'Monday', type: 'training' as const, templateId: 'tmpl-push', focusName: 'Push + Fartlek A (~1h05–1h10)' },
+  { dayIndex: 2, dayName: 'Tuesday', type: 'training' as const, templateId: 'tmpl-legs-ant', focusName: 'Pernas Anterior + Zona 2 (~1h20–1h30)' },
+  { dayIndex: 3, dayName: 'Wednesday', type: 'active_recovery' as const, focusName: 'Descanso / Mobilidade / Caminhada' },
+  { dayIndex: 4, dayName: 'Thursday', type: 'training' as const, templateId: 'tmpl-pull', focusName: 'Pull + Fartlek B (~1h10–1h15)' },
+  { dayIndex: 5, dayName: 'Friday', type: 'training' as const, templateId: 'tmpl-legs-post', focusName: 'Pernas Posterior + Zona 2 (~1h20–1h30)' },
+  { dayIndex: 6, dayName: 'Saturday', type: 'active_recovery' as const, focusName: 'Descanso / Livre (ou Z2 opcional)' },
 ];
 
 export const initialCardioSessions: CardioSession[] = [

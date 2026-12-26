@@ -23,6 +23,8 @@ import { HealthSyncModal } from '../sync/HealthSyncModal';
 import { ActiveWorkoutLogger } from './ActiveWorkoutLogger';
 import { CardioSessionRow } from './CardioSessionRow';
 import { TrainingHistoryModals } from './TrainingHistoryModals';
+import { RunningPlanPanel } from './RunningPlanPanel';
+import { defaultWeeklySchedule, mockTemplates } from '../../utils/mockData';
 import {
   calculateCardioStats,
   formatDisplayDate,
@@ -31,10 +33,11 @@ import {
 } from '../../utils/engine';
 
 export function TrainView() {
-  const { state, startWorkout, removeCardioSession } = useFitness();
+  const { state, startWorkout, removeCardioSession, replaceFitnessState } = useFitness();
   const { activeWorkout, templates, exercises, completedWorkouts, cardioSessions, profile } = state;
 
   const [trainingTab, setTrainingTab] = useState<'strength' | 'cardio'>('strength');
+  const [cardioSubTab, setCardioSubTab] = useState<'overview' | 'plan'>('plan');
   const [showProgramBuilder, setShowProgramBuilder] = useState(false);
   const [showCardioLogger, setShowCardioLogger] = useState(false);
   const [showAtlas, setShowAtlas] = useState(false);
@@ -47,6 +50,17 @@ export function TrainView() {
   const [historyWorkout, setHistoryWorkout] = useState<CompletedWorkout | null>(null);
 
   const cardioStats = calculateCardioStats(cardioSessions, profile.unitSystem);
+  const hasNewFourDaySplit =
+    templates.some((t) => t.id === 'tmpl-legs-ant') &&
+    templates.some((t) => t.id === 'tmpl-legs-post');
+
+  const handleApplyNewPlanSplit = () => {
+    replaceFitnessState({
+      ...state,
+      templates: mockTemplates,
+      weeklySchedule: defaultWeeklySchedule,
+    });
+  };
 
   return (
     <div className="space-y-4 animate-in fade-in duration-150">
@@ -124,6 +138,21 @@ export function TrainView() {
 
           {trainingTab === 'strength' ? (
             <div className="space-y-4">
+              {!hasNewFourDaySplit && (
+                <section className="p-3.5 rounded-2xl bg-[var(--color-accent-soft)] border border-[var(--color-accent)]/30 flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="text-xs text-[var(--color-text)] min-w-0">
+                    <strong>Novo Plano 4 dias pronto:</strong> Push / Pull / Pernas Anterior / Pernas Posterior (zero cabos).
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleApplyNewPlanSplit}
+                    className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold shrink-0"
+                  >
+                    Aplicar Split 4 Dias
+                  </button>
+                </section>
+              )}
+
               <div className="space-y-3">
                 {templates.map((tmpl) => {
                   const routinePrimaryMuscles = Array.from(
@@ -310,6 +339,36 @@ export function TrainView() {
             </div>
           ) : (
             <div className="space-y-4">
+              {/* Cardio Sub-Tabs: Progression Plan vs Overview & History */}
+              <div className="grid grid-cols-2 bg-[var(--color-surface)] p-1 rounded-2xl border border-[var(--color-border)]">
+                <button
+                  type="button"
+                  onClick={() => setCardioSubTab('plan')}
+                  className={`min-h-[36px] py-1.5 px-3 rounded-xl text-xs font-bold transition-all ${
+                    cardioSubTab === 'plan'
+                      ? 'bg-[var(--color-surface-raised)] text-[var(--color-accent)] shadow-xs'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  Plano 6 Fases (Corrida)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCardioSubTab('overview')}
+                  className={`min-h-[36px] py-1.5 px-3 rounded-xl text-xs font-bold transition-all ${
+                    cardioSubTab === 'overview'
+                      ? 'bg-[var(--color-surface-raised)] text-[var(--color-accent)] shadow-xs'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  Resumo &amp; Histórico ({cardioSessions.length})
+                </button>
+              </div>
+
+              {cardioSubTab === 'plan' ? (
+                <RunningPlanPanel onOpenLogger={() => setShowCardioLogger(true)} />
+              ) : (
+                <>
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="k-card-raised rounded-2xl p-3.5 space-y-1">
                   <div className="flex items-center gap-1.5 text-[var(--color-text-subtle)] text-[10px] font-semibold uppercase tracking-wider">
@@ -417,6 +476,8 @@ export function TrainView() {
                   </>
                 )}
               </section>
+                </>
+              )}
             </div>
           )}
         </div>

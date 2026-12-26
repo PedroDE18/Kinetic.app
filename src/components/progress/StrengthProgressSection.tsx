@@ -15,7 +15,8 @@ import {
   filterByDateRange,
   ProgressTimeRange,
 } from '../../utils/progressAnalytics';
-import { AnatomicalMuscle, computeMuscleOutputAnalysis } from '../../utils/muscleScore';
+import { computeMuscleOutputAnalysis } from '../../utils/muscleScore';
+import { AnatomicalBodyMap } from './AnatomicalBodyMap';
 import { TrendChart } from '../common/TrendChart';
 import { ChartCard } from '../common/charts/ChartCard';
 import { BarChart } from '../common/charts/BarChart';
@@ -31,7 +32,6 @@ export function StrengthProgressSection({ range }: StrengthProgressSectionProps)
 
   const [selectedRoutine, setSelectedRoutine] = useState<string>('all');
   const [selectedExerciseId, setSelectedExerciseId] = useState<string>('');
-  const [selectedMuscle, setSelectedMuscle] = useState<AnatomicalMuscle | ''>('');
   const [hideZeroImports, setHideZeroImports] = useState<boolean>(true);
 
   const visibleWorkouts = useMemo(
@@ -120,13 +120,6 @@ export function StrengthProgressSection({ range }: StrengthProgressSectionProps)
     () => computeMuscleOutputAnalysis(completedWorkouts, exercises, weights, profile.weightKg, range),
     [completedWorkouts, exercises, weights, profile.weightKg, range]
   );
-
-  const activeMuscle: AnatomicalMuscle | '' =
-    selectedMuscle && muscleOutput.ranked.some((m) => m.muscle === selectedMuscle)
-      ? selectedMuscle
-      : muscleOutput.ranked[0]?.muscle || '';
-
-  const activeMuscleTrend = activeMuscle ? muscleOutput.trendsByMuscle[activeMuscle] || [] : [];
 
   const recentPrs = useMemo(
     () => computeRecentPrs(completedWorkouts, exercises, weights, profile.weightKg, 6),
@@ -284,65 +277,14 @@ export function StrengthProgressSection({ range }: StrengthProgressSectionProps)
             />
           )}
         </ChartCard>
-
-        {/* 5. Anatomical Muscle Output Score (RI-weighted 24-muscle matrix) */}
-        <ChartCard
-          title="Muscle Output Score"
-          subtitle="Relative-intensity weighted output (Volume × RI × recruitment)"
-        >
-          {() => (
-            <BarChart
-              horizontal
-              ariaLabel="Anatomical muscle output scores"
-              data={muscleOutput.ranked.slice(0, 12).map((m) => ({
-                label: m.muscle,
-                value: m.totalOutput,
-                subLabel: `· ${m.weightedSets} sets (${m.avgOutputPerSession.toLocaleString()}/sess)`,
-              }))}
-              valueFormatter={(v) => `${Math.round(v).toLocaleString()} pts`}
-              emptyMessage="Log working strength sets to compute anatomical muscle output."
-            />
-          )}
-        </ChartCard>
-
-        {/* 6. Per-Muscle Output Progression */}
-        <ChartCard
-          title="Muscle Output Progression"
-          subtitle="Session-by-session weighted mechanical output"
-          rightBadge={
-            muscleOutput.ranked.length > 0 ? (
-              <select
-                aria-label="Select anatomical muscle"
-                value={activeMuscle}
-                onChange={(e) => setSelectedMuscle(e.target.value as AnatomicalMuscle)}
-                className="max-w-[155px] bg-[var(--color-surface-sunken)] border border-[var(--color-border)] rounded-xl px-2 py-1 text-[11px] font-semibold text-[var(--color-text)] focus:outline-none"
-              >
-                {muscleOutput.ranked.map((m) => (
-                  <option key={m.muscle} value={m.muscle}>
-                    {m.muscle}
-                  </option>
-                ))}
-              </select>
-            ) : null
-          }
-          legend={[{ label: 'Output Score', color: 'var(--color-accent)', swatch: 'line' }]}
-        >
-          {(expanded) => (
-            <TrendChart
-              title="Muscle Output Trend"
-              data={activeMuscleTrend.map((pt) => ({
-                xLabel: pt.xLabel,
-                primaryValue: pt.outputScore,
-                unit: 'pts',
-              }))}
-              primaryLabel={activeMuscle || 'Output'}
-              emptyMessage="Log at least 2 sessions targeting this muscle in range."
-              height={expanded ? 320 : 175}
-              expanded={expanded}
-            />
-          )}
-        </ChartCard>
       </div>
+
+      {/* 5. 2D Monochrome Anatomical Muscle Output Map (click muscle -> progression popup) */}
+      <AnatomicalBodyMap
+        ranked={muscleOutput.ranked}
+        trendsByMuscle={muscleOutput.trendsByMuscle}
+        contributionsByMuscle={muscleOutput.contributionsByMuscle}
+      />
 
       {/* 5. Recent Personal Records */}
       <section className="p-4 sm:p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl space-y-3 shadow-xs">

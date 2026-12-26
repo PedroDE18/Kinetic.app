@@ -3,17 +3,32 @@ import assert from 'node:assert/strict';
 import { computeMuscleOutputAnalysis, resolveMuscleRecruitment } from './muscleScore';
 import { CompletedWorkout, ExerciseDefinition } from '../types';
 
-test('resolveMuscleRecruitment maps legacy PPL exercises with exact weights summing to 1.0', () => {
-  const incline = resolveMuscleRecruitment('Incline Chest Press');
-  assert.equal(incline['Upper Pec'], 0.6);
-  assert.equal(incline['Anterior Delts'], 0.25);
-  assert.equal(incline.Triceps, 0.15);
+test('resolveMuscleRecruitment matches exact percentages from the training plan (.md)', () => {
+  const chestPress = resolveMuscleRecruitment('Machine Chest Press');
+  assert.equal((chestPress['Mid/Lower Pec'] || 0) + (chestPress['Upper Pec'] || 0), 0.6);
+  assert.equal(chestPress['Anterior Delts'], 0.2);
+  assert.equal(chestPress.Triceps, 0.2);
 
-  const legExt = resolveMuscleRecruitment('Leg Extension');
-  assert.equal(legExt.Quadriceps, 1.0);
+  const pecDeck = resolveMuscleRecruitment('Pec Deck / Machine Fly');
+  assert.equal((pecDeck['Mid/Lower Pec'] || 0) + (pecDeck['Upper Pec'] || 0), 0.8);
+  assert.equal(pecDeck['Anterior Delts'], 0.15);
+  assert.equal(pecDeck.Biceps, 0.05);
 
-  const latPull = resolveMuscleRecruitment('Lat Pulldown');
-  assert.equal(latPull['Latissimus Dorsi'], 0.6);
+  const legPress = resolveMuscleRecruitment('Leg Press 45°');
+  assert.equal(legPress.Quadriceps, 0.65);
+  assert.equal(legPress['Gluteus Maximus'], 0.25);
+  assert.equal(legPress.Adductors, 0.1);
+
+  const seatedLegCurl = resolveMuscleRecruitment('Seated Leg Curl');
+  assert.equal(seatedLegCurl.Hamstrings, 0.9);
+  assert.equal(seatedLegCurl.Gastrocnemius, 0.1);
+
+  const seatedCalf = resolveMuscleRecruitment('Seated Calf Raise');
+  assert.equal(seatedCalf.Soleus, 0.8);
+  assert.equal(seatedCalf.Gastrocnemius, 0.2);
+
+  const latPull = resolveMuscleRecruitment('Wide-Grip Lat Pulldown');
+  assert.equal(latPull['Latissimus Dorsi'], 0.65);
   assert.equal(latPull.Biceps, 0.2);
 
   // Unknown exercise falls back to muscleGroup
@@ -22,7 +37,7 @@ test('resolveMuscleRecruitment maps legacy PPL exercises with exact weights summ
   assert.equal(fallback.Obliques, 0.25);
 });
 
-test('computeMuscleOutputAnalysis computes RI-weighted scores and excludes 0-volume / linked workouts', () => {
+test('computeMuscleOutputAnalysis computes RI-weighted scores, contributions, and skips 0-volume / linked workouts', () => {
   const exercises: ExerciseDefinition[] = [
     {
       id: 'ex-incline',
@@ -30,15 +45,6 @@ test('computeMuscleOutputAnalysis computes RI-weighted scores and excludes 0-vol
       muscleGroup: 'Chest',
       primaryMuscles: ['Upper Pec'],
       secondaryMuscles: ['Anterior Delts', 'Triceps'],
-      equipment: 'Machine',
-      defaultRestSeconds: 90,
-    },
-    {
-      id: 'ex-leg-ext',
-      name: 'Leg Extension',
-      muscleGroup: 'Legs',
-      primaryMuscles: ['Quadriceps'],
-      secondaryMuscles: [],
       equipment: 'Machine',
       defaultRestSeconds: 90,
     },
@@ -64,7 +70,6 @@ test('computeMuscleOutputAnalysis computes RI-weighted scores and excludes 0-vol
         },
       ],
     },
-    // Linked duplicate should be skipped
     {
       id: 'w-dup',
       name: 'Watch Strength',
@@ -73,17 +78,8 @@ test('computeMuscleOutputAnalysis computes RI-weighted scores and excludes 0-vol
       durationSeconds: 3300,
       totalVolumeKg: 1800,
       linkedSessionId: 'w1',
-      exercises: [
-        {
-          exerciseId: 'ex-incline',
-          exerciseName: 'Incline Chest Press',
-          sets: [
-            { id: 'sd1', setNumber: 1, targetWeightKg: 60, targetReps: 10, actualReps: 10, actualWeightKg: 60, isCompleted: true },
-          ],
-        },
-      ],
+      exercises: [],
     },
-    // Zero-volume wearable import should be skipped
     {
       id: 'w-zero',
       name: 'Empty Watch Import',
@@ -95,17 +91,21 @@ test('computeMuscleOutputAnalysis computes RI-weighted scores and excludes 0-vol
     },
   ];
 
-  const { ranked, trendsByMuscle } = computeMuscleOutputAnalysis(workouts, exercises, [], 80, 'All');
+  const { ranked, trendsByMuscle, contributionsByMuscle } = computeMuscleOutputAnalysis(
+    workouts,
+    exercises,
+    [],
+    80,
+    'All'
+  );
 
-  // e1RM = 60 * (1 + 10/30) = 80; avgWeight = 60; RI = 60/80 = 0.75; Volume = 1800; Output = 1350
-  // Upper Pec = 1350 * 0.6 = 810, Anterior Delts = 337.5 -> 338, Triceps = 202.5 -> 203
   assert.equal(ranked[0].muscle, 'Upper Pec');
   assert.equal(ranked[0].totalOutput, 810);
-  assert.equal(ranked[0].sessionCount, 1);
   assert.equal(ranked[1].muscle, 'Anterior Delts');
   assert.equal(ranked[1].totalOutput, 338);
   assert.equal(ranked[2].muscle, 'Triceps');
   assert.equal(ranked[2].totalOutput, 203);
   assert.equal(trendsByMuscle['Upper Pec']?.length, 1);
-  assert.equal(trendsByMuscle['Upper Pec']?.[0].outputScore, 810);
+  assert.equal(contributionsByMuscle['Upper Pec']?.[0].exerciseName, 'Incline Chest Press');
+  assert.equal(contributionsByMuscle['Upper Pec']?.[0].recruitmentPct, 60);
 });

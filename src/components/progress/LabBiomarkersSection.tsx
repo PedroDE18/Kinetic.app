@@ -5,8 +5,10 @@ import { useFitness } from '../../context/FitnessContext';
 import {
   deleteLabPanel,
   getLabPanels,
+  saveBodyMeasurementsBatch,
   saveLabPanelsBatch,
 } from '../../services/appleHealth/healthStorage';
+import { mergeLegacyImportIntoState } from '../../utils/legacyImport';
 import {
   BIOMARKER_CATALOG,
   computeDerivedLabRatios,
@@ -40,10 +42,46 @@ const QUICK_ENTRY_MARKERS = [
 ];
 
 export function LabBiomarkersSection() {
-  const { state } = useFitness();
+  const { state, replaceFitnessState } = useFitness();
   const [panels, setPanels] = useState<LabPanel[]>([]);
   const [selectedMarker, setSelectedMarker] = useState<string>('glucose');
   const [showAddForm, setShowAddForm] = useState(false);
+  const [localBundleAvailable, setLocalBundleAvailable] = useState(false);
+  const [localImportStatus, setLocalImportStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/legacy-import', { method: 'GET' })
+      .then((res) => {
+        if (active && res.ok) setLocalBundleAvailable(true);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleLoadLocalLegacy = async () => {
+    try {
+      const res = await fetch('/api/legacy-import');
+      if (!res.ok) return;
+      const parsed = await res.json();
+      if (Array.isArray(parsed.labPanels) && parsed.labPanels.length > 0) {
+        await saveLabPanelsBatch(parsed.labPanels);
+      }
+      if (Array.isArray(parsed.bodyMeasurements) && parsed.bodyMeasurements.length > 0) {
+        await saveBodyMeasurementsBatch(parsed.bodyMeasurements);
+      }
+      const { nextState, counts } = mergeLegacyImportIntoState(state, parsed);
+      replaceFitnessState(nextState);
+      setLocalImportStatus(
+        `Loaded ${parsed.labPanels?.length || 0} lab panels, ${counts.weightsAdded} weights, ${counts.cardioAdded} cardio, ${counts.habitsMerged} habits.`
+      );
+      setTimeout(() => setLocalImportStatus(null), 5000);
+    } catch {
+      setLocalImportStatus('Could not load local legacy bundle.');
+    }
+  };
 
   const [formDate, setFormDate] = useState(() => getLocalDateString());
   const [formSource, setFormSource] = useState('');
@@ -165,18 +203,29 @@ export function LabBiomarkersSection() {
       </summary>
 
       <div className="px-4 sm:px-5 pb-4 pt-1 border-t border-[var(--color-border)]/70 space-y-4">
-        <div className="flex items-center justify-between gap-2 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
           <p className="text-[11px] text-[var(--color-text-subtle)]">
-            Import legacy panels via Settings → Data or log a new blood panel below.
+            {localImportStatus || 'Import legacy panels via Settings → Data or log a new blood panel below.'}
           </p>
-          <button
-            type="button"
-            onClick={() => setShowAddForm((v) => !v)}
-            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold inline-flex items-center gap-1 shrink-0"
-          >
-            {showAddForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-            <span>{showAddForm ? 'Cancel' : 'Add Panel'}</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {localBundleAvailable && (
+              <button
+                type="button"
+                onClick={handleLoadLocalLegacy}
+                className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--color-surface-sunken)] border border-[var(--color-accent)]/40 text-[var(--color-accent)] text-xs font-bold"
+              >
+                Carregar Meus Exames Locais (16)
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowAddForm((v) => !v)}
+              className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold inline-flex items-center gap-1 shrink-0"
+            >
+              {showAddForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+              <span>{showAddForm ? 'Cancel' : 'Add Panel'}</span>
+            </button>
+          </div>
         </div>
 
         {showAddForm && (
