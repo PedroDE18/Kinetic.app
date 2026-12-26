@@ -398,15 +398,15 @@ export function ProfileModal({ onClose, onOpenAuth }: ProfileModalProps) {
 
             <div className="grid grid-cols-3 gap-1.5 text-center text-xs">
               <div className="bg-[var(--color-surface-raised)] p-1.5 rounded-lg">
-                <span className="text-[9px] text-[var(--color-success)] uppercase font-semibold block">Protein</span>
+                <span className="text-[11px] text-[var(--color-success)] uppercase font-semibold block">Protein</span>
                 <span className="font-bold text-[var(--color-text)]">{recommended.macros.proteinGrams}g</span>
               </div>
               <div className="bg-[var(--color-surface-raised)] p-1.5 rounded-lg">
-                <span className="text-[9px] text-[var(--color-warning)] uppercase font-semibold block">Carbs</span>
+                <span className="text-[11px] text-[var(--color-warning)] uppercase font-semibold block">Carbs</span>
                 <span className="font-bold text-[var(--color-text)]">{recommended.macros.carbsGrams}g</span>
               </div>
               <div className="bg-[var(--color-surface-raised)] p-1.5 rounded-lg">
-                <span className="text-[9px] text-[var(--color-danger)] uppercase font-semibold block">Fat</span>
+                <span className="text-[11px] text-[var(--color-danger)] uppercase font-semibold block">Fat</span>
                 <span className="font-bold text-[var(--color-text)]">{recommended.macros.fatGrams}g</span>
               </div>
             </div>

@@ -215,7 +215,7 @@ export function FoodView({ onOpenAddModal }: FoodViewProps) {
                     : 'bg-[var(--color-surface-sunken)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
                 }`}
               >
-                <span className="text-[9px] uppercase opacity-75">{dayInitial}</span>
+                <span className="text-[11px] uppercase opacity-75">{dayInitial}</span>
                 <span className="font-semibold tabular-nums mt-0.5">{dayNum}</span>
                 {hasFood && !isSel && (
                   <span className="w-1 h-1 rounded-full bg-[var(--color-accent)] absolute bottom-1" />

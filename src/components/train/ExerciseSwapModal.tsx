@@ -82,7 +82,7 @@ export function ExerciseSwapModal({
                       {cand.name}
                     </span>
                     {isSameGroup && (
-                      <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] font-bold">
+                      <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] font-bold">
                         Same Muscle
                       </span>
                     )}

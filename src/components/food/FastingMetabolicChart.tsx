@@ -187,7 +187,7 @@ export function FastingMetabolicChart({ elapsedMs }: FastingMetabolicChartProps)
       </svg>
 
       {/* Legend & Active Fuel Metadata */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[9px] text-[var(--color-text-muted)] pt-0.5 border-t border-[var(--color-border)]/60">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--color-text-muted)] pt-0.5 border-t border-[var(--color-border)]/60">
         <div className="flex items-center gap-2.5">
           <span className="flex items-center gap-1">
             <span className="w-2.5 h-0.5 bg-[var(--color-text-muted)] inline-block" />

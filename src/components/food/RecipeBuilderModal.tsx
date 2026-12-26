@@ -400,7 +400,7 @@ export function RecipeBuilderModal({
                   />
                   <div className="grid grid-cols-4 gap-2">
                     <div>
-                      <span className="text-[9px] text-[var(--color-text-muted)] block uppercase font-semibold">Amount</span>
+                      <span className="text-[11px] text-[var(--color-text-muted)] block uppercase font-semibold">Amount</span>
                       <input
                         type="number"
                         value={customAmount}
@@ -409,7 +409,7 @@ export function RecipeBuilderModal({
                       />
                     </div>
                     <div>
-                      <span className="text-[9px] text-[var(--color-text-muted)] block uppercase font-semibold">Calories</span>
+                      <span className="text-[11px] text-[var(--color-text-muted)] block uppercase font-semibold">Calories</span>
                       <input
                         type="number"
                         value={customCals}
@@ -418,7 +418,7 @@ export function RecipeBuilderModal({
                       />
                     </div>
                     <div>
-                      <span className="text-[9px] text-[var(--color-success)] block uppercase font-semibold">Protein (g)</span>
+                      <span className="text-[11px] text-[var(--color-success)] block uppercase font-semibold">Protein (g)</span>
                       <input
                         type="number"
                         value={customProtein}
@@ -427,7 +427,7 @@ export function RecipeBuilderModal({
                       />
                     </div>
                     <div>
-                      <span className="text-[9px] text-[var(--color-warning)] block uppercase font-semibold">Carbs (g)</span>
+                      <span className="text-[11px] text-[var(--color-warning)] block uppercase font-semibold">Carbs (g)</span>
                       <input
                         type="number"
                         value={customCarbs}

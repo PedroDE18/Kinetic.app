@@ -1,23 +1,24 @@
-import { useState, useEffect, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import { FitnessProvider, useFitness } from './context/FitnessContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Header } from './components/Header';
 import { Navigation, TabType } from './components/Navigation';
 import { TodayView } from './components/today/TodayView';
-import { FoodView } from './components/food/FoodView';
-import { TrainView } from './components/train/TrainView';
-import { MindView } from './components/mind/MindView';
-import { ProgressView } from './components/progress/ProgressView';
 import { AddFoodModal } from './components/food/AddFoodModal';
 import { WeighInModal } from './components/weighin/WeighInModal';
-import { SettingsModal } from './components/settings/SettingsModal';
-import { HealthSyncModal } from './components/sync/HealthSyncModal';
 import { InstallPwaModal } from './components/pwa/InstallPwaModal';
 import { ProfileModal } from './components/profile/ProfileModal';
 import { AuthModal } from './components/auth/AuthModal';
 import { SleepModal } from './components/recovery/SleepModal';
 import { MoodCheckInModal } from './components/mind/MoodCheckInModal';
-import { FrictionFeedbackModal } from './components/feedback/FrictionFeedbackModal';
+
+const FoodView = lazy(() => import('./components/food/FoodView').then((m) => ({ default: m.FoodView })));
+const TrainView = lazy(() => import('./components/train/TrainView').then((m) => ({ default: m.TrainView })));
+const MindView = lazy(() => import('./components/mind/MindView').then((m) => ({ default: m.MindView })));
+const ProgressView = lazy(() => import('./components/progress/ProgressView').then((m) => ({ default: m.ProgressView })));
+const SettingsModal = lazy(() => import('./components/settings/SettingsModal').then((m) => ({ default: m.SettingsModal })));
+const HealthSyncModal = lazy(() => import('./components/sync/HealthSyncModal').then((m) => ({ default: m.HealthSyncModal })));
+const FrictionFeedbackModal = lazy(() => import('./components/feedback/FrictionFeedbackModal').then((m) => ({ default: m.FrictionFeedbackModal })));
 import { checkUrlForHealthSync } from './services/healthSync';
 import {
   saveUserFitnessState,
@@ -265,6 +266,7 @@ function AppContent() {
     >
       {/* Top Header */}
       <Header
+        wide={activeTab === 'progress'}
         onOpenSettings={() => setShowSettingsModal(true)}
         onOpenProfile={() => setShowProfileModal(true)}
         onOpenFeedback={() => setShowFeedbackModal(true)}
@@ -279,35 +281,47 @@ function AppContent() {
       )}
 
       {/* Main Viewport Container */}
-      <main className="flex-1 pb-32 px-4 pt-3.5 max-w-md mx-auto w-full overflow-x-clip">
-        {activeTab === 'progress' && (
-          <ProgressView
-            onOpenWeighInModal={() => setShowWeighInModal(true)}
-            onOpenSleepModal={() => setShowSleepModal(true)}
-            onOpenHealthSync={() => setShowHealthSyncModal(true)}
-          />
-        )}
+      <main
+        className={`flex-1 pb-32 px-4 pt-3.5 mx-auto w-full overflow-x-clip transition-[max-width] duration-200 ${
+          activeTab === 'progress' ? 'max-w-md md:max-w-4xl' : 'max-w-md'
+        }`}
+      >
+        <Suspense
+          fallback={
+            <div className="py-12 text-center text-xs text-[var(--color-text-subtle)]">
+              Loading…
+            </div>
+          }
+        >
+          {activeTab === 'progress' && (
+            <ProgressView
+              onOpenWeighInModal={() => setShowWeighInModal(true)}
+              onOpenSleepModal={() => setShowSleepModal(true)}
+              onOpenHealthSync={() => setShowHealthSyncModal(true)}
+            />
+          )}
 
-        {activeTab === 'today' && (
-          <TodayView
-            onOpenFoodModal={() => handleOpenAddFood('breakfast')}
-            onOpenWeighInModal={() => setShowWeighInModal(true)}
-            onOpenSleepModal={() => setShowSleepModal(true)}
-            onNavigateTab={(tab) => setActiveTab(tab)}
-          />
-        )}
+          {activeTab === 'today' && (
+            <TodayView
+              onOpenFoodModal={() => handleOpenAddFood('breakfast')}
+              onOpenWeighInModal={() => setShowWeighInModal(true)}
+              onOpenSleepModal={() => setShowSleepModal(true)}
+              onNavigateTab={(tab) => setActiveTab(tab)}
+            />
+          )}
 
-        {activeTab === 'food' && (
-          <FoodView
-            onOpenAddModal={(mealType, targetDate) => handleOpenAddFood(mealType, targetDate)}
-          />
-        )}
+          {activeTab === 'food' && (
+            <FoodView
+              onOpenAddModal={(mealType, targetDate) => handleOpenAddFood(mealType, targetDate)}
+            />
+          )}
 
-        {activeTab === 'train' && <TrainView />}
+          {activeTab === 'train' && <TrainView />}
 
-        {activeTab === 'mind' && (
-          <MindView onOpenMoodCheckIn={() => setShowMoodCheckInModal(true)} />
-        )}
+          {activeTab === 'mind' && (
+            <MindView onOpenMoodCheckIn={() => setShowMoodCheckInModal(true)} />
+          )}
+        </Suspense>
       </main>
 
       {/* Floating Active Workout Pill (if working out while on another tab) */}
@@ -353,27 +367,37 @@ function AppContent() {
         <WeighInModal onClose={() => setShowWeighInModal(false)} />
       )}
 
-      {showSettingsModal && (
-        <SettingsModal
-          onClose={() => setShowSettingsModal(false)}
-          onOpenProfile={() => {
-            setShowSettingsModal(false);
-            setShowProfileModal(true);
-          }}
-          onOpenFeedback={() => {
-            setShowSettingsModal(false);
-            setShowFeedbackModal(true);
-          }}
-          onOpenHealthSync={() => {
-            setShowSettingsModal(false);
-            setShowHealthSyncModal(true);
-          }}
-          onOpenInstallPwa={() => {
-            setShowSettingsModal(false);
-            setShowInstallPwaModal(true);
-          }}
-        />
-      )}
+      <Suspense fallback={null}>
+        {showSettingsModal && (
+          <SettingsModal
+            onClose={() => setShowSettingsModal(false)}
+            onOpenProfile={() => {
+              setShowSettingsModal(false);
+              setShowProfileModal(true);
+            }}
+            onOpenFeedback={() => {
+              setShowSettingsModal(false);
+              setShowFeedbackModal(true);
+            }}
+            onOpenHealthSync={() => {
+              setShowSettingsModal(false);
+              setShowHealthSyncModal(true);
+            }}
+            onOpenInstallPwa={() => {
+              setShowSettingsModal(false);
+              setShowInstallPwaModal(true);
+            }}
+          />
+        )}
+
+        {showHealthSyncModal && (
+          <HealthSyncModal onClose={() => setShowHealthSyncModal(false)} isOpen={showHealthSyncModal} />
+        )}
+
+        {showFeedbackModal && (
+          <FrictionFeedbackModal onClose={() => setShowFeedbackModal(false)} />
+        )}
+      </Suspense>
 
       {showProfileModal && (
         <ProfileModal
@@ -397,16 +421,8 @@ function AppContent() {
         <MoodCheckInModal onClose={() => setShowMoodCheckInModal(false)} />
       )}
 
-      {showHealthSyncModal && (
-        <HealthSyncModal onClose={() => setShowHealthSyncModal(false)} isOpen={showHealthSyncModal} />
-      )}
-
       {showInstallPwaModal && (
         <InstallPwaModal onClose={() => setShowInstallPwaModal(false)} isOpen={showInstallPwaModal} />
-      )}
-
-      {showFeedbackModal && (
-        <FrictionFeedbackModal onClose={() => setShowFeedbackModal(false)} />
       )}
     </div>
   );

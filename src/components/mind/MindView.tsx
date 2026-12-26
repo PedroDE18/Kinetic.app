@@ -323,7 +323,7 @@ export function MindView({ onOpenMoodCheckIn }: MindViewProps = {}) {
                           onClick={() => toggleHabitDate(habit.id, d)}
                           aria-pressed={doneOnDay}
                           aria-label={`Toggle ${habit.title} for ${d}`}
-                          className={`h-6 rounded-lg text-[9px] font-bold transition-all border ${
+                          className={`h-6 rounded-lg text-[11px] font-bold transition-all border ${
                             doneOnDay
                               ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-transparent'
                               : 'bg-[var(--color-surface)] text-[var(--color-text-subtle)] border-[var(--color-border)] hover:border-[var(--color-accent)]/50'

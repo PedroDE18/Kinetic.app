@@ -3,12 +3,13 @@ import { useFitness } from '../context/FitnessContext';
 import { useAuth } from '../context/AuthContext';
 
 interface HeaderProps {
+  wide?: boolean;
   onOpenSettings: () => void;
   onOpenProfile: () => void;
   onOpenFeedback?: () => void;
 }
 
-export function Header({ onOpenSettings, onOpenProfile, onOpenFeedback }: HeaderProps) {
+export function Header({ wide = false, onOpenSettings, onOpenProfile, onOpenFeedback }: HeaderProps) {
   const { state, updateProfile } = useFitness();
   const { currentUser } = useAuth();
   const isLight = state.profile.theme === 'light';
@@ -21,7 +22,11 @@ export function Header({ onOpenSettings, onOpenProfile, onOpenFeedback }: Header
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-[color-mix(in_srgb,var(--color-bg)_94%,transparent)] backdrop-blur-md border-b border-[var(--color-border)] px-4 notch-header-padding pb-2.5 flex items-center justify-between max-w-md mx-auto w-full transition-colors">
+    <header
+      className={`sticky top-0 z-30 bg-[color-mix(in_srgb,var(--color-bg)_94%,transparent)] backdrop-blur-md border-b border-[var(--color-border)] px-4 notch-header-padding pb-2.5 flex items-center justify-between mx-auto w-full transition-[max-width,background-color] ${
+        wide ? 'max-w-md md:max-w-4xl' : 'max-w-md'
+      }`}
+    >
       <button
         onClick={onOpenProfile}
         className="flex items-center gap-2.5 text-left active:scale-[0.98] transition-all group"

@@ -113,7 +113,7 @@ function NavButton({
         {icon}
         {badge && (
           <span
-            className={`absolute -top-1 -right-1 px-1 min-w-[12px] h-3 flex items-center justify-center text-[9px] font-black rounded-full shadow-xs ${badgeColor}`}
+            className={`absolute -top-1 -right-1 px-1 min-w-[12px] h-3 flex items-center justify-center text-[11px] font-black rounded-full shadow-xs ${badgeColor}`}
           >
             {badge}
           </span>

@@ -226,7 +226,7 @@ export function WeightProjectionConeChart({
                 x={width - padRight}
                 y={targetY - 5}
                 textAnchor="end"
-                className="text-[9px] font-bold fill-[var(--color-accent)] opacity-85 uppercase tracking-wider"
+                className="text-[11px] font-bold fill-[var(--color-accent)] opacity-85 uppercase tracking-wider"
               >
                 Goal {displayVal(projection.targetWeightKg!)} {unit}
               </text>
@@ -315,7 +315,7 @@ export function WeightProjectionConeChart({
                   x={c.x}
                   y={height - 8}
                   textAnchor="middle"
-                  className="text-[9px] fill-[var(--color-text-subtle)] font-medium"
+                  className="text-[11px] fill-[var(--color-text-subtle)] font-medium"
                 >
                   {idx === 0 ? 'Today' : `W${idx}`}
                 </text>
@@ -420,7 +420,7 @@ export function WeightProjectionConeChart({
               </div>
             )}
             {showPrimary && activeCoord.point.weeksFromNow > 0 && (
-              <div className="text-[9px] text-[var(--color-text-muted)] mt-0.5">
+              <div className="text-[11px] text-[var(--color-text-muted)] mt-0.5">
                 Range: {displayVal(activeCoord.point.conservativeKg)} –{' '}
                 {displayVal(activeCoord.point.aggressiveKg)} {unit}
               </div>
