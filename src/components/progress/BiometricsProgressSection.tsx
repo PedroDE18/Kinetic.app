@@ -2,16 +2,30 @@ import { useState, useMemo, useEffect } from 'react';
 import { Activity, Flame, Heart, Moon, Upload, Watch } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { TrendChart } from '../common/TrendChart';
+import { ChartCard } from '../common/charts/ChartCard';
+import { BarChart } from '../common/charts/BarChart';
+import { ScatterChart } from '../common/charts/ScatterChart';
+import { HeatmapGrid } from '../common/charts/HeatmapGrid';
+import {
+  buildHabitHeatmap,
+  computeMoodSeries,
+  filterByDateRange,
+  ProgressTimeRange,
+} from '../../utils/progressAnalytics';
 import { getDailyMetricsHistory } from '../../services/appleHealth/healthStorage';
 import { DailyAggregatedMetrics } from '../../services/appleHealth/types';
 
 interface BiometricsProgressSectionProps {
   onOpenHealthSync?: () => void;
+  range?: ProgressTimeRange;
 }
 
-export function BiometricsProgressSection({ onOpenHealthSync }: BiometricsProgressSectionProps) {
+export function BiometricsProgressSection({
+  onOpenHealthSync,
+  range = '3M',
+}: BiometricsProgressSectionProps) {
   const { state } = useFitness();
-  const { weights, completedWorkouts, cardioSessions, sleepRecords } = state;
+  const { weights, completedWorkouts, cardioSessions, sleepRecords, habits, reflections } = state;
 
   const [dailyMetrics, setDailyMetrics] = useState<DailyAggregatedMetrics[]>([]);
 
@@ -35,281 +49,302 @@ export function BiometricsProgressSection({ onOpenHealthSync }: BiometricsProgre
   }, [completedWorkouts.length, cardioSessions.length, sleepRecords.length, weights.length]);
 
   const rhrMetrics = useMemo(() => {
-    return dailyMetrics
+    const valid = dailyMetrics
       .filter((m) => typeof m.restingHeartRateBpm === 'number' && m.restingHeartRateBpm > 0)
       .sort((a, b) => a.date.localeCompare(b.date));
-  }, [dailyMetrics]);
+    return filterByDateRange(valid, (m) => m.date, range);
+  }, [dailyMetrics, range]);
 
   const hrvMetrics = useMemo(() => {
-    return dailyMetrics
+    const valid = dailyMetrics
       .filter((m) => typeof m.hrvSdnnMs === 'number' && m.hrvSdnnMs > 0)
       .sort((a, b) => a.date.localeCompare(b.date));
-  }, [dailyMetrics]);
+    return filterByDateRange(valid, (m) => m.date, range);
+  }, [dailyMetrics, range]);
 
   const stepMetrics = useMemo(() => {
-    return dailyMetrics
+    const valid = dailyMetrics
       .filter((m) => typeof m.steps === 'number' && m.steps > 0)
       .sort((a, b) => a.date.localeCompare(b.date));
-  }, [dailyMetrics]);
+    return filterByDateRange(valid, (m) => m.date, range);
+  }, [dailyMetrics, range]);
 
   const sleepSeries = useMemo(() => {
-    if (sleepRecords && sleepRecords.length > 0) {
-      return [...sleepRecords].sort((a, b) => a.date.localeCompare(b.date));
-    }
-    return dailyMetrics
-      .filter((m) => typeof m.sleepDurationMinutes === 'number' && m.sleepDurationMinutes > 0)
-      .map((m) => ({
-        id: `m-sleep-${m.date}`,
-        date: m.date,
-        durationMinutes: m.sleepDurationMinutes!,
-        asleepMinutes: m.sleepDurationMinutes!,
-        source: 'Apple Health',
-      }))
-      .sort((a, b) => a.date.localeCompare(b.date));
-  }, [sleepRecords, dailyMetrics]);
+    const base: Array<{ id: string; date: string; durationMinutes: number }> =
+      sleepRecords && sleepRecords.length > 0
+        ? [...sleepRecords].sort((a, b) => a.date.localeCompare(b.date))
+        : dailyMetrics
+            .filter((m) => typeof m.sleepDurationMinutes === 'number' && m.sleepDurationMinutes > 0)
+            .map((m) => ({
+              id: `m-sleep-${m.date}`,
+              date: m.date,
+              durationMinutes: m.sleepDurationMinutes!,
+            }))
+            .sort((a, b) => a.date.localeCompare(b.date));
+    return filterByDateRange(base, (s) => s.date, range);
+  }, [sleepRecords, dailyMetrics, range]);
+
+  const sleepVsHrvScatter = useMemo(() => {
+    const hrvByDate = new Map(hrvMetrics.map((m) => [m.date.slice(0, 10), m.hrvSdnnMs!]));
+    return sleepSeries
+      .map((s) => {
+        const key = s.date.slice(0, 10);
+        const hrv = hrvByDate.get(key);
+        if (!hrv || !s.durationMinutes) return null;
+        return {
+          x: Number((s.durationMinutes / 60).toFixed(2)),
+          y: hrv,
+          date: key,
+          label: key,
+        };
+      })
+      .filter((p): p is NonNullable<typeof p> => p !== null);
+  }, [sleepSeries, hrvMetrics]);
+
+  const habitHeatmap = useMemo(() => buildHabitHeatmap(habits), [habits]);
+  const moodSeries = useMemo(() => computeMoodSeries(reflections, range), [reflections, range]);
 
   const latestRhr = rhrMetrics[rhrMetrics.length - 1]?.restingHeartRateBpm;
   const recentRhrAvg = useMemo(() => {
     const recent = rhrMetrics.slice(-7);
     if (recent.length === 0) return null;
-    const sum = recent.reduce((acc, m) => acc + (m.restingHeartRateBpm || 0), 0);
-    return Math.round(sum / recent.length);
+    return Math.round(recent.reduce((acc, m) => acc + (m.restingHeartRateBpm || 0), 0) / recent.length);
   }, [rhrMetrics]);
 
   const latestHrv = hrvMetrics[hrvMetrics.length - 1]?.hrvSdnnMs;
   const recentHrvAvg = useMemo(() => {
     const recent = hrvMetrics.slice(-7);
     if (recent.length === 0) return null;
-    const sum = recent.reduce((acc, m) => acc + (m.hrvSdnnMs || 0), 0);
-    return Math.round(sum / recent.length);
+    return Math.round(recent.reduce((acc, m) => acc + (m.hrvSdnnMs || 0), 0) / recent.length);
   }, [hrvMetrics]);
 
   const recentStepsAvg = useMemo(() => {
     const recent = stepMetrics.slice(-7);
     if (recent.length === 0) return null;
-    const sum = recent.reduce((acc, m) => acc + (m.steps || 0), 0);
-    return Math.round(sum / recent.length);
+    return Math.round(recent.reduce((acc, m) => acc + (m.steps || 0), 0) / recent.length);
   }, [stepMetrics]);
 
   const recentSleepAvgMinutes = useMemo(() => {
     const recent = sleepSeries.slice(-7);
     if (recent.length === 0) return null;
-    const sum = recent.reduce((acc, s) => acc + (s.durationMinutes || 0), 0);
-    return Math.round(sum / recent.length);
+    return Math.round(recent.reduce((acc, s) => acc + (s.durationMinutes || 0), 0) / recent.length);
   }, [sleepSeries]);
+
+  const hasAnyBiometrics =
+    rhrMetrics.length > 0 || hrvMetrics.length > 0 || stepMetrics.length > 0 || sleepSeries.length > 0;
+  const heatmapWeeks = range === '1Y' || range === 'All' ? 20 : range === '6M' ? 16 : 12;
 
   return (
     <div className="space-y-4">
-      {/* Wearable Hero Card */}
-      <section className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl p-5 shadow-xs">
-        <div className="flex justify-between items-start mb-3">
-          <div>
-            <div className="flex items-center gap-1.5 text-[var(--color-accent)] text-[10px] font-bold uppercase tracking-wider">
-              <Heart className="w-3.5 h-3.5 text-[var(--color-danger)]" />
-              <span>Cardiovascular & Autonomic State</span>
+      {/* Compact sync strip if no wearable metrics */}
+      {!hasAnyBiometrics && (
+        <section className="p-4 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)] flex items-center justify-center text-[var(--color-accent)] shrink-0">
+              <Watch className="w-5 h-5" />
             </div>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-3xl font-black text-[var(--color-text)]">
-                {recentRhrAvg ? `${recentRhrAvg}` : '--'}
-              </span>
-              <span className="text-xs font-semibold text-[var(--color-text-muted)]">
-                bpm (7d Resting HR)
-              </span>
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-[var(--color-text)]">No wearable metrics in range</div>
+              <div className="text-[11px] text-[var(--color-text-subtle)] truncate">
+                Sync Apple Health or Garmin for RHR, HRV, Steps &amp; Sleep.
+              </div>
             </div>
           </div>
-
           {onOpenHealthSync && (
             <button
+              type="button"
               onClick={onOpenHealthSync}
-              className="px-3 py-1.5 rounded-xl bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-sunken)] border border-[var(--color-border)] text-xs font-semibold text-[var(--color-accent)] transition-all flex items-center gap-1.5 active:scale-95 shadow-xs"
-            >
-              <Watch className="w-3.5 h-3.5" />
-              <span>Sync Data</span>
-            </button>
-          )}
-        </div>
-
-        {/* 4-Stat Metric Summary */}
-        <div className="grid grid-cols-2 gap-2 text-xs bg-[var(--color-surface-sunken)] p-3 rounded-2xl border border-[var(--color-border)] mb-3">
-          <div>
-            <span className="text-[var(--color-text-subtle)] block text-[10px] uppercase font-semibold">
-              Resting Heart Rate
-            </span>
-            <span className="font-bold text-[var(--color-text)]">
-              {latestRhr ? `${Math.round(latestRhr)} bpm (latest)` : recentRhrAvg ? `${recentRhrAvg} bpm (avg)` : '--'}
-            </span>
-          </div>
-          <div>
-            <span className="text-[var(--color-text-subtle)] block text-[10px] uppercase font-semibold">
-              Heart Rate Variability
-            </span>
-            <span className="font-bold text-[var(--color-text)]">
-              {recentHrvAvg ? `${recentHrvAvg} ms (SDNN)` : latestHrv ? `${Math.round(latestHrv)} ms` : '--'}
-            </span>
-          </div>
-          <div>
-            <span className="text-[var(--color-text-subtle)] block text-[10px] uppercase font-semibold">
-              Daily Step Volume
-            </span>
-            <span className="font-bold text-[var(--color-text)]">
-              {recentStepsAvg ? `${recentStepsAvg.toLocaleString()} steps/day` : '--'}
-            </span>
-          </div>
-          <div>
-            <span className="text-[var(--color-text-subtle)] block text-[10px] uppercase font-semibold">
-              Sleep Duration
-            </span>
-            <span className="font-bold text-[var(--color-text)]">
-              {recentSleepAvgMinutes ? `${Math.floor(recentSleepAvgMinutes / 60)}h ${recentSleepAvgMinutes % 60}m` : '--'}
-            </span>
-          </div>
-        </div>
-
-        <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-          Autonomic recovery and cardiovascular adaptation derived from Apple Health & wearable sensors.
-          Lower resting HR reflects stroke volume efficiency; HRV indicates parasympathetic readiness.
-        </p>
-      </section>
-
-      {/* 1. Resting Heart Rate Trend Chart */}
-      <section className="p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl space-y-3 shadow-xs">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Heart className="w-4 h-4 text-[var(--color-accent)]" />
-            <span className="text-xs uppercase font-bold tracking-wider text-[var(--color-text-muted)]">
-              Resting Heart Rate (RHR)
-            </span>
-          </div>
-          {recentRhrAvg && (
-            <span className="text-xs font-bold text-[var(--color-accent)]">
-              {recentRhrAvg} bpm avg
-            </span>
-          )}
-        </div>
-
-        <TrendChart
-          title="Resting Heart Rate Progression"
-          data={rhrMetrics.slice(-60).map((m) => ({
-            xLabel: m.date.slice(5),
-            primaryValue: Math.round(m.restingHeartRateBpm!),
-            unit: 'bpm',
-          }))}
-          primaryLabel="Resting HR"
-          emptyMessage="Import Apple Health data to view Resting Heart Rate trends..."
-          height={150}
-        />
-      </section>
-
-      {/* 2. Heart Rate Variability (HRV) Trend Chart */}
-      <section className="p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl space-y-3 shadow-xs">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Activity className="w-4 h-4 text-[var(--color-accent)]" />
-            <span className="text-xs uppercase font-bold tracking-wider text-[var(--color-text-muted)]">
-              Heart Rate Variability (HRV)
-            </span>
-          </div>
-          {recentHrvAvg && (
-            <span className="text-xs font-bold text-[var(--color-accent)]">
-              {recentHrvAvg} ms baseline
-            </span>
-          )}
-        </div>
-
-        <TrendChart
-          title="HRV Autonomic Recovery"
-          data={hrvMetrics.slice(-60).map((m) => ({
-            xLabel: m.date.slice(5),
-            primaryValue: Math.round(m.hrvSdnnMs!),
-            unit: 'ms',
-          }))}
-          primaryLabel="HRV (SDNN)"
-          emptyMessage="Import Apple Health data to view HRV recovery trends..."
-          height={150}
-        />
-      </section>
-
-      {/* 3. Daily Steps Trend */}
-      <section className="p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl space-y-3 shadow-xs">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Flame className="w-4 h-4 text-[var(--color-accent)]" />
-            <span className="text-xs uppercase font-bold tracking-wider text-[var(--color-text-muted)]">
-              Daily Step Volume & NEAT
-            </span>
-          </div>
-          {recentStepsAvg && (
-            <span className="text-xs font-bold text-[var(--color-accent)]">
-              {recentStepsAvg.toLocaleString()} / day
-            </span>
-          )}
-        </div>
-
-        <TrendChart
-          title="Daily Step Volume"
-          data={stepMetrics.slice(-30).map((m) => ({
-            xLabel: m.date.slice(5),
-            primaryValue: m.steps!,
-            unit: 'steps',
-          }))}
-          primaryLabel="Steps"
-          emptyMessage="Import Apple Health data to view daily step trends..."
-          height={150}
-        />
-      </section>
-
-      {/* 4. Sleep Duration Trend */}
-      <section className="p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl space-y-3 shadow-xs">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Moon className="w-4 h-4 text-[var(--color-accent)]" />
-            <span className="text-xs uppercase font-bold tracking-wider text-[var(--color-text-muted)]">
-              Sleep Duration & Restorative Recovery
-            </span>
-          </div>
-          {recentSleepAvgMinutes && (
-            <span className="text-xs font-bold text-[var(--color-accent)]">
-              {(recentSleepAvgMinutes / 60).toFixed(1)} hrs / night
-            </span>
-          )}
-        </div>
-
-        <TrendChart
-          title="Sleep Duration (Hours)"
-          data={sleepSeries.slice(-30).map((s) => ({
-            xLabel: s.date.slice(5),
-            primaryValue: parseFloat((s.durationMinutes / 60).toFixed(1)),
-            unit: 'hrs',
-          }))}
-          primaryLabel="Sleep"
-          emptyMessage="Log sleep or import Apple Health data to view sleep trends..."
-          height={150}
-        />
-      </section>
-
-      {/* Empty / Zero Data Prompt */}
-      {rhrMetrics.length === 0 && hrvMetrics.length === 0 && stepMetrics.length === 0 && (
-        <div className="p-6 text-center border-2 border-dashed border-[var(--color-border)] rounded-3xl bg-[var(--color-surface)] space-y-3">
-          <div className="w-12 h-12 mx-auto rounded-2xl bg-[var(--color-accent-soft)] text-[var(--color-accent)] flex items-center justify-center">
-            <Watch className="w-6 h-6" />
-          </div>
-          <h4 className="text-sm font-bold text-[var(--color-text)]">
-            Connect Apple Health or Garmin
-          </h4>
-          <p className="text-xs text-[var(--color-text-muted)] max-w-[280px] mx-auto leading-relaxed">
-            Import your historical export.zip or export.xml to populate Resting Heart Rate, HRV, Sleep stages, and Step trends.
-          </p>
-          {onOpenHealthSync && (
-            <button
-              onClick={onOpenHealthSync}
-              className="py-2.5 px-5 rounded-2xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-semibold hover:bg-[var(--color-accent-hover)] transition-all inline-flex items-center gap-1.5 shadow-xs"
+              className="px-3 py-2 bg-[var(--color-accent)] text-[var(--color-on-accent)] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
             >
               <Upload className="w-3.5 h-3.5" />
-              <span>Import Health Data</span>
+              <span>Sync</span>
             </button>
           )}
+        </section>
+      )}
+
+      {/* Biometric KPI Strip */}
+      {hasAnyBiometrics && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="p-3.5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)]">
+            <div className="flex items-center justify-between text-[11px] text-[var(--color-text-subtle)] font-semibold uppercase">
+              <span>RHR</span>
+              <Heart className="w-3.5 h-3.5 text-[var(--color-text-muted)]" />
+            </div>
+            <div className="text-lg font-black text-[var(--color-text)] tabular-nums mt-1">
+              {latestRhr ?? '--'} <span className="text-[11px] font-medium text-[var(--color-text-subtle)]">bpm</span>
+            </div>
+            {recentRhrAvg && (
+              <div className="text-[11px] text-[var(--color-text-subtle)] tabular-nums">7d avg {recentRhrAvg}</div>
+            )}
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)]">
+            <div className="flex items-center justify-between text-[11px] text-[var(--color-text-subtle)] font-semibold uppercase">
+              <span>HRV</span>
+              <Activity className="w-3.5 h-3.5 text-[var(--color-text-muted)]" />
+            </div>
+            <div className="text-lg font-black text-[var(--color-text)] tabular-nums mt-1">
+              {latestHrv ?? '--'} <span className="text-[11px] font-medium text-[var(--color-text-subtle)]">ms</span>
+            </div>
+            {recentHrvAvg && (
+              <div className="text-[11px] text-[var(--color-text-subtle)] tabular-nums">7d avg {recentHrvAvg}</div>
+            )}
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)]">
+            <div className="flex items-center justify-between text-[11px] text-[var(--color-text-subtle)] font-semibold uppercase">
+              <span>Steps</span>
+              <Flame className="w-3.5 h-3.5 text-[var(--color-text-muted)]" />
+            </div>
+            <div className="text-lg font-black text-[var(--color-text)] tabular-nums mt-1">
+              {recentStepsAvg ? recentStepsAvg.toLocaleString() : '--'}
+            </div>
+            <div className="text-[11px] text-[var(--color-text-subtle)]">7d avg/day</div>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)]">
+            <div className="flex items-center justify-between text-[11px] text-[var(--color-text-subtle)] font-semibold uppercase">
+              <span>Sleep</span>
+              <Moon className="w-3.5 h-3.5 text-[var(--color-text-muted)]" />
+            </div>
+            <div className="text-lg font-black text-[var(--color-text)] tabular-nums mt-1">
+              {recentSleepAvgMinutes
+                ? `${Math.floor(recentSleepAvgMinutes / 60)}h ${recentSleepAvgMinutes % 60}m`
+                : '--'}
+            </div>
+            <div className="text-[11px] text-[var(--color-text-subtle)]">7d avg</div>
+          </div>
         </div>
       )}
+
+      {/* Responsive 2-column scientific charts */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <ChartCard
+          title="Sleep Duration vs 8h Goal"
+          subtitle="Nightly hours logged or synced"
+          legend={[{ label: '8h Target', color: 'var(--color-text-muted)', dashed: true, swatch: 'line' }]}
+        >
+          {(expanded) => (
+            <BarChart
+              height={expanded ? 320 : 185}
+              unit="h"
+              referenceValue={8}
+              referenceLabel="8h goal"
+              ariaLabel="Sleep duration versus 8 hour target"
+              data={sleepSeries.slice(-28).map((s) => ({
+                label: s.date.slice(5, 10),
+                value: Number((s.durationMinutes / 60).toFixed(2)),
+              }))}
+              emptyMessage="Log or sync sleep records to inspect consistency."
+            />
+          )}
+        </ChartCard>
+
+        <ChartCard
+          title="Sleep × HRV Correlation"
+          subtitle="Recovery response by nightly sleep duration"
+          legend={[{ label: 'Trend (OLS)', color: 'var(--color-text-muted)', dashed: true, swatch: 'line' }]}
+        >
+          {(expanded) => (
+            <ScatterChart
+              height={expanded ? 320 : 185}
+              data={sleepVsHrvScatter}
+              xLabel="Sleep (h)"
+              yLabel="HRV (ms)"
+              xFormatter={(v) => v.toFixed(1)}
+              yFormatter={(v) => `${Math.round(v)}`}
+              ariaLabel="Sleep duration versus HRV correlation"
+              emptyMessage="Need at least 2 days with both Sleep and HRV synced."
+            />
+          )}
+        </ChartCard>
+
+        <ChartCard
+          title="Habit Consistency"
+          subtitle="Daily completed disciplines across active habits"
+        >
+          {() => (
+            <HeatmapGrid
+              values={habitHeatmap}
+              weeks={heatmapWeeks}
+              unitLabel="habits"
+              ariaLabel="Habit consistency heatmap"
+            />
+          )}
+        </ChartCard>
+
+        <ChartCard
+          title="Mood & Equanimity Over Time"
+          subtitle="1 = Distressed · 3 = Steady · 5 = Flourishing"
+        >
+          {(expanded) => (
+            <TrendChart
+              title="Mood Valence Trend"
+              data={moodSeries.map((m) => ({
+                xLabel: m.xLabel,
+                primaryValue: m.score,
+                unit: '/5',
+              }))}
+              primaryLabel="Mood"
+              emptyMessage="Complete at least 2 mood check-ins or reflections to see trends."
+              height={expanded ? 320 : 165}
+            />
+          )}
+        </ChartCard>
+
+        {rhrMetrics.length >= 2 && (
+          <ChartCard title="Resting Heart Rate" subtitle="Lower trend typically indicates improved aerobic recovery">
+            {(expanded) => (
+              <TrendChart
+                title="RHR Trend"
+                data={rhrMetrics.map((m) => ({
+                  xLabel: m.date.slice(5, 10),
+                  primaryValue: m.restingHeartRateBpm!,
+                  unit: 'bpm',
+                }))}
+                primaryLabel="RHR"
+                height={expanded ? 320 : 165}
+              />
+            )}
+          </ChartCard>
+        )}
+
+        {hrvMetrics.length >= 2 && (
+          <ChartCard title="Heart Rate Variability (SDNN)" subtitle="Autonomic recovery trend">
+            {(expanded) => (
+              <TrendChart
+                title="HRV Trend"
+                data={hrvMetrics.map((m) => ({
+                  xLabel: m.date.slice(5, 10),
+                  primaryValue: m.hrvSdnnMs!,
+                  unit: 'ms',
+                }))}
+                primaryLabel="HRV"
+                height={expanded ? 320 : 165}
+              />
+            )}
+          </ChartCard>
+        )}
+
+        {stepMetrics.length >= 2 && (
+          <ChartCard title="Daily Steps" subtitle="Active NEAT movement volume">
+            {(expanded) => (
+              <BarChart
+                height={expanded ? 320 : 175}
+                unit="steps"
+                referenceValue={8000}
+                referenceLabel="8k"
+                ariaLabel="Daily steps"
+                data={stepMetrics.slice(-28).map((m) => ({
+                  label: m.date.slice(5, 10),
+                  value: m.steps!,
+                }))}
+              />
+            )}
+          </ChartCard>
+        )}
+      </div>
     </div>
   );
 }

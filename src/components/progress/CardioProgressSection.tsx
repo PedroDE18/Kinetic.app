@@ -1,21 +1,39 @@
 import { useState, useMemo } from 'react';
 import { useFitness } from '../../context/FitnessContext';
 import { calculateCardioStats, formatDistance, formatPace, formatSpeed } from '../../utils/engine';
+import {
+  computeWeeklyCardioVolume,
+  filterByDateRange,
+  ProgressTimeRange,
+} from '../../utils/progressAnalytics';
 import { TrendChart } from '../common/TrendChart';
+import { ChartCard } from '../common/charts/ChartCard';
+import { BarChart } from '../common/charts/BarChart';
+import { ScatterChart } from '../common/charts/ScatterChart';
 
-export function CardioProgressSection() {
+interface CardioProgressSectionProps {
+  range?: ProgressTimeRange;
+}
+
+export function CardioProgressSection({ range = '3M' }: CardioProgressSectionProps) {
   const { state } = useFitness();
   const { cardioSessions, profile } = state;
   const [selectedCardioModality, setSelectedCardioModality] = useState<string>('all');
+  const [volumeMetric, setVolumeMetric] = useState<'distance' | 'minutes'>('distance');
+
+  const isImperial = profile.unitSystem === 'imperial';
 
   const filteredCardioSessions = useMemo(() => {
-    if (selectedCardioModality === 'all') return cardioSessions;
-    return cardioSessions.filter(
-      (s) =>
-        (s.activity || s.type) === selectedCardioModality ||
-        (selectedCardioModality === 'cycling' && (s.activity || s.type) === 'stationary_bike')
-    );
-  }, [cardioSessions, selectedCardioModality]);
+    const byModality =
+      selectedCardioModality === 'all'
+        ? cardioSessions
+        : cardioSessions.filter(
+            (s) =>
+              (s.activity || s.type) === selectedCardioModality ||
+              (selectedCardioModality === 'cycling' && (s.activity || s.type) === 'stationary_bike')
+          );
+    return filterByDateRange(byModality, (s) => s.date, range);
+  }, [cardioSessions, selectedCardioModality, range]);
 
   const cardioStats = useMemo(
     () => calculateCardioStats(filteredCardioSessions, profile.unitSystem),
@@ -27,11 +45,11 @@ export function CardioProgressSection() {
     return [...filteredCardioSessions]
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
       .map((s) => ({
-        xLabel: s.date.slice(5),
-        primaryValue: parseFloat((s.distanceKm || 0).toFixed(2)),
-        unit: profile.unitSystem === 'imperial' ? 'mi' : 'km',
+        xLabel: s.date.slice(5, 10),
+        primaryValue: parseFloat((isImperial ? (s.distanceKm || 0) * 0.621371 : s.distanceKm || 0).toFixed(2)),
+        unit: isImperial ? 'mi' : 'km',
       }));
-  }, [filteredCardioSessions, profile.unitSystem]);
+  }, [filteredCardioSessions, isImperial]);
 
   const cardioSpeedTrend = useMemo(() => {
     if (filteredCardioSessions.length < 2) return [];
@@ -40,17 +58,46 @@ export function CardioProgressSection() {
       .filter((s) => (s.distanceKm || 0) > 0 && s.durationMinutes > 0)
       .map((s) => {
         const speedKmh = ((s.distanceKm || 0) / s.durationMinutes) * 60;
+        const speed = isImperial ? speedKmh * 0.621371 : speedKmh;
         return {
-          xLabel: s.date.slice(5),
-          primaryValue: parseFloat(speedKmh.toFixed(1)),
-          unit: profile.unitSystem === 'imperial' ? 'mph' : 'km/h',
+          xLabel: s.date.slice(5, 10),
+          primaryValue: parseFloat(speed.toFixed(1)),
+          unit: isImperial ? 'mph' : 'km/h',
         };
       });
-  }, [filteredCardioSessions, profile.unitSystem]);
+  }, [filteredCardioSessions, isImperial]);
+
+  const weeklyVolume = useMemo(
+    () => computeWeeklyCardioVolume(filteredCardioSessions, range),
+    [filteredCardioSessions, range]
+  );
+
+  const efficiencyScatter = useMemo(() => {
+    return filteredCardioSessions
+      .filter((s) => (s.distanceKm || 0) > 0 && s.durationMinutes > 0 && (s.avgHeartRateBpm || 0) > 0)
+      .map((s) => {
+        const speedKmh = ((s.distanceKm || 0) / s.durationMinutes) * 60;
+        return {
+          x: Number((isImperial ? speedKmh * 0.621371 : speedKmh).toFixed(2)),
+          y: s.avgHeartRateBpm!,
+          date: s.date.slice(0, 10),
+          label: `${s.activity || s.type || 'Cardio'} · ${s.date.slice(5, 10)}`,
+        };
+      });
+  }, [filteredCardioSessions, isImperial]);
+
+  const bestPace = cardioStats.bestPaceSecPerKm ?? 0;
+  const bestSpeedDisplay =
+    bestPace > 0
+      ? selectedCardioModality === 'cycling'
+        ? formatSpeed(bestPace, profile.unitSystem)
+        : formatPace(bestPace, profile.unitSystem)
+      : '--';
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+      {/* Modality filter rail */}
+      <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
         {[
           { id: 'all', label: 'All Activities' },
           { id: 'running', label: 'Running' },
@@ -61,8 +108,9 @@ export function CardioProgressSection() {
         ].map((mod) => (
           <button
             key={mod.id}
+            type="button"
             onClick={() => setSelectedCardioModality(mod.id)}
-            className={`min-h-[32px] px-3.5 py-1 rounded-xl text-xs font-bold capitalize whitespace-nowrap transition-all border shrink-0 ${
+            className={`min-h-[34px] px-3.5 py-1 rounded-xl text-xs font-semibold capitalize whitespace-nowrap transition-all border shrink-0 ${
               selectedCardioModality === mod.id
                 ? 'bg-[var(--color-accent)] border-[var(--color-accent)] text-[var(--color-on-accent)] shadow-xs'
                 : 'bg-[var(--color-surface-sunken)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
@@ -73,24 +121,25 @@ export function CardioProgressSection() {
         ))}
       </div>
 
-      <section className="p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl space-y-3 shadow-xs">
+      {/* PR Summary Strip */}
+      <section className="p-4 sm:p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl space-y-3 shadow-xs">
         <div className="flex items-center justify-between">
           <span className="text-xs uppercase font-bold tracking-wider text-[var(--color-text-muted)]">
             {selectedCardioModality === 'all'
               ? 'Cardio Performance PRs'
               : `${selectedCardioModality} Personal Bests`}
           </span>
-          <span className="text-xs font-bold text-[var(--color-accent)]">
-            {cardioStats.totalSessions} sessions
+          <span className="text-xs font-bold text-[var(--color-accent)] tabular-nums">
+            {cardioStats.totalSessions} sessions ({range})
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-2.5">
           <div className="bg-[var(--color-surface-sunken)] p-3 rounded-2xl border border-[var(--color-border)] text-center">
-            <span className="text-[10px] text-[var(--color-text-subtle)] uppercase font-bold block mb-1">
+            <span className="text-[11px] text-[var(--color-text-subtle)] uppercase font-semibold block mb-1">
               Longest Dist
             </span>
-            <span className="text-sm font-black text-[var(--color-text)] block">
+            <span className="text-sm font-black text-[var(--color-text)] tabular-nums block">
               {cardioStats.longestDistanceKm > 0
                 ? formatDistance(cardioStats.longestDistanceKm, profile.unitSystem)
                 : '--'}
@@ -98,124 +147,122 @@ export function CardioProgressSection() {
           </div>
 
           <div className="bg-[var(--color-surface-sunken)] p-3 rounded-2xl border border-[var(--color-border)] text-center">
-            <span className="text-[10px] text-[var(--color-text-subtle)] uppercase font-bold block mb-1">
+            <span className="text-[11px] text-[var(--color-text-subtle)] uppercase font-semibold block mb-1">
               {selectedCardioModality === 'cycling' ? 'Best Speed' : 'Best Pace'}
             </span>
-            <span className="text-sm font-black text-[var(--color-text)] block">
-              {selectedCardioModality === 'cycling'
-                ? cardioStats.bestSpeedKmh && cardioStats.bestSpeedKmh > 0
-                  ? formatSpeed(cardioStats.bestSpeedKmh, profile.unitSystem)
-                  : '--'
-                : cardioStats.bestPaceMinPerKm !== '--:--'
-                  ? `${cardioStats.bestPaceMinPerKm} ${profile.unitSystem === 'imperial' ? '/mi' : '/km'}`
-                  : '--'}
+            <span className="text-sm font-black text-[var(--color-text)] tabular-nums block">
+              {bestSpeedDisplay}
             </span>
           </div>
 
           <div className="bg-[var(--color-surface-sunken)] p-3 rounded-2xl border border-[var(--color-border)] text-center">
-            <span className="text-[10px] text-[var(--color-text-subtle)] uppercase font-bold block mb-1">
-              Longest Time
+            <span className="text-[11px] text-[var(--color-text-subtle)] uppercase font-semibold block mb-1">
+              Total Dist
             </span>
-            <span className="text-sm font-black text-[var(--color-text)] block">
-              {cardioStats.longestDurationMinutes > 0
-                ? `${cardioStats.longestDurationMinutes}m`
+            <span className="text-sm font-black text-[var(--color-text)] tabular-nums block">
+              {cardioStats.totalDistanceKm > 0
+                ? formatDistance(cardioStats.totalDistanceKm, profile.unitSystem)
                 : '--'}
             </span>
           </div>
         </div>
       </section>
 
-      <section className="p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl space-y-4 shadow-xs">
-        <div className="flex items-center justify-between">
-          <span className="text-xs uppercase font-bold tracking-wider text-[var(--color-text-muted)]">
-            {selectedCardioModality === 'all' ? 'Cardio Distance Progression' : `${selectedCardioModality} Distance Evolution`}
-          </span>
-          <span className="text-xs font-bold text-[var(--color-accent)]">
-            {formatDistance(cardioStats.totalDistanceKm, profile.unitSystem)} total
-          </span>
-        </div>
-
-        <TrendChart
-          title="Distance Trajectory"
-          data={cardioDistanceTrend}
-          primaryLabel="Distance"
-          emptyMessage="Log 2 or more cardio sessions to graph distance evolution curves..."
-          height={150}
-        />
-
-        {cardioSpeedTrend.length >= 2 && (
-          <div className="pt-3 border-t border-[var(--color-border)]">
-            <span className="text-xs uppercase font-bold tracking-wider text-[var(--color-text-muted)] block mb-2">
-              Speed / Pace Trajectory
-            </span>
-            <TrendChart
-              title="Speed Evolution"
-              data={cardioSpeedTrend}
-              primaryLabel="Avg Speed"
-              height={140}
+      {/* Responsive 2-column scientific chart grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <ChartCard
+          title="Weekly Cardio Volume"
+          subtitle="Aggregated by ISO week (Mon–Sun)"
+          rightBadge={
+            <div className="flex bg-[var(--color-surface-sunken)] rounded-lg p-0.5 border border-[var(--color-border)] text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => setVolumeMetric('distance')}
+                className={`px-2 py-0.5 rounded-md ${
+                  volumeMetric === 'distance' ? 'bg-[var(--color-surface-raised)] text-[var(--color-accent)]' : 'text-[var(--color-text-subtle)]'
+                }`}
+              >
+                {isImperial ? 'mi' : 'km'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setVolumeMetric('minutes')}
+                className={`px-2 py-0.5 rounded-md ${
+                  volumeMetric === 'minutes' ? 'bg-[var(--color-surface-raised)] text-[var(--color-accent)]' : 'text-[var(--color-text-subtle)]'
+                }`}
+              >
+                min
+              </button>
+            </div>
+          }
+        >
+          {(expanded) => (
+            <BarChart
+              height={expanded ? 320 : 185}
+              ariaLabel="Weekly cardio volume"
+              unit={volumeMetric === 'distance' ? (isImperial ? 'mi' : 'km') : 'min'}
+              data={weeklyVolume.map((w) => ({
+                label: w.label,
+                value:
+                  volumeMetric === 'distance'
+                    ? Number((isImperial ? w.distanceKm * 0.621371 : w.distanceKm).toFixed(1))
+                    : w.minutes,
+                subLabel: `${w.sessions} sess.`,
+              }))}
+              emptyMessage="Log cardio sessions to visualize weekly volume."
             />
-          </div>
-        )}
-      </section>
+          )}
+        </ChartCard>
 
-      <section className="p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl space-y-3 shadow-xs">
-        <span className="text-xs uppercase font-bold tracking-wider text-[var(--color-text-muted)]">
-          {selectedCardioModality === 'all' ? 'Cardio History' : `${selectedCardioModality} History`}
-        </span>
+        <ChartCard
+          title="Aerobic Efficiency"
+          subtitle={`Speed (${isImperial ? 'mph' : 'km/h'}) vs Average HR (bpm)`}
+          legend={[{ label: 'Trend (OLS)', color: 'var(--color-text-muted)', dashed: true, swatch: 'line' }]}
+        >
+          {(expanded) => (
+            <ScatterChart
+              height={expanded ? 320 : 185}
+              data={efficiencyScatter}
+              xLabel={isImperial ? 'mph' : 'km/h'}
+              yLabel="bpm"
+              xFormatter={(v) => v.toFixed(1)}
+              yFormatter={(v) => `${Math.round(v)}`}
+              ariaLabel="Cardio speed versus average heart rate"
+              emptyMessage="Log at least 2 sessions with distance, duration, and Avg HR."
+            />
+          )}
+        </ChartCard>
 
-        {filteredCardioSessions.length === 0 ? (
-          <div className="p-6 text-center text-xs text-[var(--color-text-muted)] border border-dashed border-[var(--color-border)] rounded-2xl">
-            {selectedCardioModality === 'all'
-              ? 'No cardio sessions logged yet. Log runs, walks, or cycling in the Body tab.'
-              : `No ${selectedCardioModality} sessions logged yet.`}
-          </div>
-        ) : (
-          <div className="divide-y divide-[var(--color-border)]">
-            {[...filteredCardioSessions]
-              .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-              .map((session) => (
-                <div key={session.id} className="py-3 flex items-center justify-between">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-[var(--color-text)] capitalize">
-                        {(session.activity || session.type).replace('_', ' ')}
-                      </span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--color-surface-raised)] text-[var(--color-text)] font-semibold border border-[var(--color-border)]">
-                        {(session.activity || session.type) === 'cycling' || session.type === 'stationary_bike'
-                          ? formatSpeed(
-                              ((session.distanceKm || 0) / Math.max(session.durationMinutes, 1)) * 60,
-                              profile.unitSystem
-                            )
-                          : session.avgPaceMinPerKm
-                            ? `${session.avgPaceMinPerKm} ${profile.unitSystem === 'imperial' ? '/mi' : '/km'}`
-                            : session.avgPaceSecPerKm
-                              ? formatPace(session.avgPaceSecPerKm, profile.unitSystem)
-                              : session.distanceKm && session.durationMinutes
-                                ? `${formatPace(session.durationMinutes, session.distanceKm, profile.unitSystem)} ${profile.unitSystem === 'imperial' ? '/mi' : '/km'}`
-                                : '--:--'}
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-[var(--color-text-muted)] mt-0.5">
-                      {session.date} • {formatDistance(session.distanceKm || 0, profile.unitSystem)} in{' '}
-                      {session.durationMinutes} mins
-                    </div>
-                  </div>
+        <ChartCard
+          title="Distance Per Session"
+          subtitle={`Trend across ${filteredCardioSessions.length} sessions`}
+        >
+          {(expanded) => (
+            <TrendChart
+              title="Cardio Distance Curve"
+              data={cardioDistanceTrend}
+              primaryLabel="Distance"
+              emptyMessage="Log at least 2 cardio sessions to see distance trends."
+              height={expanded ? 320 : 165}
+            />
+          )}
+        </ChartCard>
 
-                  <div className="text-right">
-                    <div className="text-xs font-bold text-[var(--color-text)]">
-                      {session.caloriesBurned} kcal
-                    </div>
-                    {session.avgHeartRateBpm && (
-                      <span className="text-[10px] text-[var(--color-danger)] font-medium">
-                        {session.avgHeartRateBpm} bpm
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
-          </div>
-        )}
-      </section>
+        <ChartCard
+          title="Speed Progression"
+          subtitle={`Average pace converted to ${isImperial ? 'mph' : 'km/h'}`}
+        >
+          {(expanded) => (
+            <TrendChart
+              title="Cardio Speed Curve"
+              data={cardioSpeedTrend}
+              primaryLabel="Speed"
+              emptyMessage="Log at least 2 cardio sessions with distance and duration."
+              height={expanded ? 320 : 165}
+            />
+          )}
+        </ChartCard>
+      </div>
     </div>
   );
 }
