@@ -191,7 +191,7 @@ function AppContent() {
     return () => unsubscribe();
   }, [currentUser?.uid, importHealthBatch]);
 
-  // Check URL query for iOS Health Shortcut ?health_sync=...
+  // Check URL query for iOS Health Shortcut ?health_sync=... and PWA shortcut ?action=...
   useEffect(() => {
     const shortcutResult = checkUrlForHealthSync();
     if (shortcutResult) {
@@ -201,7 +201,55 @@ function AppContent() {
       );
       setTimeout(() => setHealthSyncToast(null), 5000);
     }
+
+    const params = new URLSearchParams(window.location.search);
+    const action = params.get('action');
+    if (action) {
+      if (action === 'food') {
+        setActiveTab('food');
+        setAddFoodInitialMeal('breakfast');
+        setShowAddFoodModal(true);
+      } else if (action === 'weighin') {
+        setShowWeighInModal(true);
+      } else if (action === 'train') {
+        setActiveTab('train');
+      }
+      params.delete('action');
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+      window.history.replaceState({}, '', nextUrl);
+    }
   }, [importHealthBatch]);
+
+  // Close topmost open modal on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (showAuthModal) setShowAuthModal(false);
+      else if (showFeedbackModal) setShowFeedbackModal(false);
+      else if (showInstallPwaModal) setShowInstallPwaModal(false);
+      else if (showHealthSyncModal) setShowHealthSyncModal(false);
+      else if (showMoodCheckInModal) setShowMoodCheckInModal(false);
+      else if (showSleepModal) setShowSleepModal(false);
+      else if (showProfileModal) setShowProfileModal(false);
+      else if (showSettingsModal) setShowSettingsModal(false);
+      else if (showWeighInModal) setShowWeighInModal(false);
+      else if (showAddFoodModal) setShowAddFoodModal(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    showAuthModal,
+    showFeedbackModal,
+    showInstallPwaModal,
+    showHealthSyncModal,
+    showMoodCheckInModal,
+    showSleepModal,
+    showProfileModal,
+    showSettingsModal,
+    showWeighInModal,
+    showAddFoodModal,
+  ]);
 
   const handleOpenAddFood = (mealType?: MealType, targetDate?: string) => {
     setAddFoodInitialMeal(mealType || 'breakfast');
@@ -264,10 +312,11 @@ function AppContent() {
 
       {/* Floating Active Workout Pill (if working out while on another tab) */}
       {hasActiveWorkout && activeTab !== 'train' && (
-        <aside
-          aria-label="Active Workout in progress"
+        <button
+          type="button"
+          aria-label="Resume active workout"
           onClick={() => setActiveTab('train')}
-          className="fixed bottom-20 left-4 right-4 max-w-md mx-auto bg-[var(--color-surface-raised)] border border-[var(--color-accent)]/50 backdrop-blur-md rounded-2xl p-3 flex items-center justify-between shadow-xl cursor-pointer z-20 active:scale-[0.98] transition-all"
+          className="fixed bottom-20 left-4 right-4 max-w-md mx-auto bg-[var(--color-surface-raised)] border border-[var(--color-accent)]/50 backdrop-blur-md rounded-2xl p-3 flex items-center justify-between text-left shadow-xl cursor-pointer z-20 active:scale-[0.98] transition-all"
         >
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-[var(--color-accent)] text-[var(--color-on-accent)] flex items-center justify-center font-bold">
@@ -281,7 +330,7 @@ function AppContent() {
             </div>
           </div>
           <ChevronRight className="w-4 h-4 text-[var(--color-accent)]" />
-        </aside>
+        </button>
       )}
 
       {/* Persistent Bottom Tab Navigation */}

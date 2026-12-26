@@ -10,6 +10,26 @@
   "background_color": "#F4F2EC",
   "theme_color": "#F4F2EC",
   "categories": ["fitness", "health", "lifestyle"],
+  "shortcuts": [
+    {
+      "name": "Log Food",
+      "short_name": "Food",
+      "url": "./?action=food",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Weigh In",
+      "short_name": "Weigh In",
+      "url": "./?action=weighin",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Start Workout",
+      "short_name": "Train",
+      "url": "./?action=train",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    }
+  ],
   "icons": [
     {
       "src": "./apple-touch-icon.png",

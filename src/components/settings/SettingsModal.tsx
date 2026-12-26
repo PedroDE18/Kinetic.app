@@ -31,6 +31,7 @@ import { useAuth } from '../../context/AuthContext';
 import { saveUserFitnessState, loadUserFitnessState } from '../../services/firebase';
 import { FitnessGoal, UnitSystem } from '../../types';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
+import { NumericInput } from '../common/NumericInput';
 import {
   resolveInitialLanguage,
   SupportedLanguage,
@@ -402,11 +403,13 @@ export function SettingsModal({ onClose, onOpenProfile, onOpenHealthSync, onOpen
 
             <div className="flex justify-between items-center text-xs">
               <span className="text-[var(--color-text-muted)]">Daily Calories:</span>
-              <input
-                type="number"
-                step="25"
+              <NumericInput
+                integer
+                min={500}
+                max={10000}
+                fallback={2000}
                 value={calories}
-                onChange={(e) => setCalories(parseInt(e.target.value) || 2000)}
+                onCommit={setCalories}
                 className="w-20 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-1 text-center font-bold text-[var(--color-text)] focus:outline-none"
               />
             </div>
@@ -414,28 +417,37 @@ export function SettingsModal({ onClose, onOpenProfile, onOpenHealthSync, onOpen
             <div className="grid grid-cols-3 gap-2 text-center pt-1">
               <div>
                 <label className="text-[10px] text-[var(--color-success)] font-semibold block">Protein (g)</label>
-                <input
-                  type="number"
+                <NumericInput
+                  integer
+                  min={0}
+                  max={600}
+                  fallback={150}
                   value={protein}
-                  onChange={(e) => setProtein(parseInt(e.target.value) || 150)}
+                  onCommit={setProtein}
                   className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-1 text-center text-xs font-bold text-[var(--color-text)]"
                 />
               </div>
               <div>
                 <label className="text-[10px] text-[var(--color-warning)] font-semibold block">Carbs (g)</label>
-                <input
-                  type="number"
+                <NumericInput
+                  integer
+                  min={0}
+                  max={1000}
+                  fallback={200}
                   value={carbs}
-                  onChange={(e) => setCarbs(parseInt(e.target.value) || 200)}
+                  onCommit={setCarbs}
                   className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-1 text-center text-xs font-bold text-[var(--color-text)]"
                 />
               </div>
               <div>
                 <label className="text-[10px] text-[var(--color-danger)] font-semibold block">Fat (g)</label>
-                <input
-                  type="number"
+                <NumericInput
+                  integer
+                  min={0}
+                  max={400}
+                  fallback={60}
                   value={fat}
-                  onChange={(e) => setFat(parseInt(e.target.value) || 60)}
+                  onCommit={setFat}
                   className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-1 text-center text-xs font-bold text-[var(--color-text)]"
                 />
               </div>
@@ -443,11 +455,13 @@ export function SettingsModal({ onClose, onOpenProfile, onOpenHealthSync, onOpen
 
             <div className="flex justify-between items-center text-xs pt-1">
               <span className="text-[var(--color-text-muted)]">Water Goal (ml):</span>
-              <input
-                type="number"
-                step="250"
+              <NumericInput
+                integer
+                min={500}
+                max={10000}
+                fallback={3000}
                 value={waterMl}
-                onChange={(e) => setWaterMl(parseInt(e.target.value) || 3000)}
+                onCommit={setWaterMl}
                 className="w-20 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-1 text-center font-bold text-[var(--color-text)] focus:outline-none"
               />
             </div>
@@ -487,13 +501,13 @@ export function SettingsModal({ onClose, onOpenProfile, onOpenHealthSync, onOpen
                   </label>
                   <div className="flex items-center gap-1 mt-1">
                     <span className="text-xs text-[var(--color-success)] font-bold">+</span>
-                    <input
-                      type="number"
-                      step="50"
-                      min="0"
-                      max="1000"
+                    <NumericInput
+                      integer
+                      min={0}
+                      max={1000}
+                      fallback={0}
                       value={trainingOffset}
-                      onChange={(e) => setTrainingOffset(Math.abs(parseInt(e.target.value) || 0))}
+                      onCommit={(v) => setTrainingOffset(Math.abs(v))}
                       className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-1.5 text-center text-xs font-bold text-[var(--color-text)] focus:outline-none"
                     />
                     <span className="text-[10px] text-[var(--color-text-muted)]">kcal</span>
@@ -506,13 +520,13 @@ export function SettingsModal({ onClose, onOpenProfile, onOpenHealthSync, onOpen
                   </label>
                   <div className="flex items-center gap-1 mt-1">
                     <span className="text-xs text-[var(--color-danger)] font-bold">-</span>
-                    <input
-                      type="number"
-                      step="50"
-                      min="0"
-                      max="1000"
+                    <NumericInput
+                      integer
+                      min={0}
+                      max={1000}
+                      fallback={0}
                       value={Math.abs(restOffset)}
-                      onChange={(e) => setRestOffset(-Math.abs(parseInt(e.target.value) || 0))}
+                      onCommit={(v) => setRestOffset(-Math.abs(v))}
                       className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-1.5 text-center text-xs font-bold text-[var(--color-text)] focus:outline-none"
                     />
                     <span className="text-[10px] text-[var(--color-text-muted)]">kcal</span>

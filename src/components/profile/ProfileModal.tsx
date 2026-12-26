@@ -16,6 +16,7 @@ import { FitnessGoal, SexType, ActivityLevel } from '../../types';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { calculateRecommendedNutrition } from '../../utils/profileCalculator';
 import { saveUserFitnessState } from '../../services/firebase';
+import { NumericInput } from '../common/NumericInput';
 
 interface ProfileModalProps {
   onClose: () => void;
@@ -238,12 +239,13 @@ export function ProfileModal({ onClose, onOpenAuth }: ProfileModalProps) {
               <label className="text-[10px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider block mb-1">
                 Age
               </label>
-              <input
-                type="number"
-                min="14"
-                max="100"
+              <NumericInput
+                min={14}
+                max={100}
+                integer
+                fallback={25}
                 value={age}
-                onChange={(e) => setAge(parseInt(e.target.value) || 25)}
+                onCommit={setAge}
                 className="w-full bg-[var(--color-surface-sunken)] border border-[var(--color-border)] rounded-xl p-2 text-center text-xs font-bold text-[var(--color-text)] focus:outline-none"
               />
             </div>
@@ -265,12 +267,13 @@ export function ProfileModal({ onClose, onOpenAuth }: ProfileModalProps) {
               <label className="text-[10px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider block mb-1">
                 Height (cm)
               </label>
-              <input
-                type="number"
-                min="120"
-                max="240"
+              <NumericInput
+                min={120}
+                max={240}
+                integer
+                fallback={175}
                 value={heightCm}
-                onChange={(e) => setHeightCm(parseInt(e.target.value) || 175)}
+                onCommit={setHeightCm}
                 className="w-full bg-[var(--color-surface-sunken)] border border-[var(--color-border)] rounded-xl p-2 text-center text-xs font-bold text-[var(--color-text)] focus:outline-none"
               />
             </div>
@@ -282,13 +285,12 @@ export function ProfileModal({ onClose, onOpenAuth }: ProfileModalProps) {
               <span className="text-[10px] text-[var(--color-text-muted)] uppercase font-semibold block">
                 Current Weight (kg)
               </span>
-              <input
-                type="number"
-                step="0.1"
-                min="35"
-                max="250"
+              <NumericInput
+                min={35}
+                max={250}
+                fallback={75}
                 value={weightKg}
-                onChange={(e) => setWeightKg(parseFloat(e.target.value) || 75)}
+                onCommit={setWeightKg}
                 className="w-full bg-transparent text-left font-bold text-base text-[var(--color-text)] focus:outline-none mt-1"
               />
             </div>
@@ -296,13 +298,12 @@ export function ProfileModal({ onClose, onOpenAuth }: ProfileModalProps) {
               <span className="text-[10px] text-[var(--color-accent)] uppercase font-semibold block">
                 Target Weight (kg)
               </span>
-              <input
-                type="number"
-                step="0.1"
-                min="35"
-                max="250"
+              <NumericInput
+                min={35}
+                max={250}
+                fallback={70}
                 value={targetWeightKg}
-                onChange={(e) => setTargetWeightKg(parseFloat(e.target.value) || 70)}
+                onCommit={setTargetWeightKg}
                 className="w-full bg-transparent text-left font-bold text-base text-[var(--color-text)] focus:outline-none mt-1"
               />
             </div>
