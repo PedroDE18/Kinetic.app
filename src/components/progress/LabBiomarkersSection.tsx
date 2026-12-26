@@ -53,7 +53,10 @@ export function LabBiomarkersSection() {
     let active = true;
     fetch('/api/legacy-import', { method: 'GET' })
       .then((res) => {
-        if (active && res.ok) setLocalBundleAvailable(true);
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (active && res.ok && ct.includes('application/json')) {
+          setLocalBundleAvailable(true);
+        }
       })
       .catch(() => {});
     return () => {

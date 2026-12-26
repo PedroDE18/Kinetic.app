@@ -17,266 +17,258 @@ interface AnatomicalBodyMapProps {
   contributionsByMuscle: Partial<Record<AnatomicalMuscle, MuscleExerciseContribution[]>>;
 }
 
-interface MuscleRegion {
+interface MuscleOverlay {
   muscle: AnatomicalMuscle;
   label: string;
   paths: string[];
 }
 
-const FRONT_REGIONS: MuscleRegion[] = [
+/**
+ * Calibrated clickable overlays aligned to public/assets/muscle-map-ref.png (612x612).
+ * Front figure center x=174 (y=28..582). Back figure center x=438 (offset +264px).
+ * Rendered with mix-blend-multiply so the crisp anatomical line art always shines through.
+ */
+const OVERLAY_REGIONS: MuscleOverlay[] = [
+  // ================= FRONT (center x = 174) =================
   {
     muscle: 'Trapezius',
-    label: 'Trapezius',
-    paths: ['M69,48 L88,43 L88,53 L62,56 Z', 'M131,48 L112,43 L112,53 L138,56 Z'],
+    label: 'Trapezius (Upper)',
+    paths: [
+      'M138,118 L161,105 L163,122 L126,125 Z',
+      'M210,118 L187,105 L185,122 L222,125 Z',
+    ],
   },
   {
     muscle: 'Anterior Delts',
     label: 'Anterior Delts',
-    paths: ['M53,58 C59,54 68,54 71,62 L69,75 C60,76 52,72 50,65 Z', 'M147,58 C141,54 132,54 129,62 L131,75 C140,76 148,72 150,65 Z'],
+    paths: [
+      'M108,125 C118,121 129,124 131,138 L124,158 C111,156 102,148 102,136 Z',
+      'M240,125 C230,121 219,124 217,138 L224,158 C237,156 246,148 246,136 Z',
+    ],
   },
   {
     muscle: 'Lateral Delts',
     label: 'Lateral Delts',
-    paths: ['M44,64 C47,59 52,58 53,66 L55,83 C47,83 42,76 44,64 Z', 'M156,64 C153,59 148,58 147,66 L145,83 C153,83 158,76 156,64 Z'],
+    paths: [
+      'M98,136 C100,128 105,127 108,138 L108,166 C98,163 94,151 98,136 Z',
+      'M250,136 C248,128 243,127 240,138 L240,166 C250,163 254,151 250,136 Z',
+    ],
   },
   {
     muscle: 'Upper Pec',
     label: 'Upper Pec',
-    paths: ['M72,58 L98,60 L98,70 L70,69 Z', 'M128,58 L102,60 L102,70 L130,69 Z'],
+    paths: [
+      'M131,130 L172,134 L172,150 L127,149 Z',
+      'M217,130 L176,134 L176,150 L221,149 Z',
+    ],
   },
   {
     muscle: 'Mid/Lower Pec',
     label: 'Mid / Lower Pec',
-    paths: ['M70,71 L98,72 L98,90 C84,91 73,88 68,82 Z', 'M130,71 L102,72 L102,90 C116,91 127,88 132,82 Z'],
+    paths: [
+      'M126,151 L172,151 L172,179 C150,183 130,178 124,167 Z',
+      'M222,151 L176,151 L176,179 C198,183 218,178 224,167 Z',
+    ],
   },
   {
     muscle: 'Serratus Anterior',
     label: 'Serratus Anterior',
-    paths: ['M65,86 L72,89 L72,107 L64,102 Z', 'M135,86 L128,89 L128,107 L136,102 Z'],
+    paths: [
+      'M125,176 L138,183 L137,212 L125,204 Z',
+      'M223,176 L210,183 L211,212 L223,204 Z',
+    ],
   },
   {
     muscle: 'Biceps',
     label: 'Biceps',
-    paths: ['M45,86 C54,84 61,88 62,100 L59,122 C50,124 44,118 44,106 Z', 'M155,86 C146,84 139,88 138,100 L141,122 C150,124 156,118 156,106 Z'],
+    paths: [
+      'M96,166 C109,163 118,170 119,186 L112,219 C100,221 92,213 92,196 Z',
+      'M252,166 C239,163 230,170 229,186 L236,219 C248,221 256,213 256,196 Z',
+    ],
   },
   {
     muscle: 'Brachialis',
     label: 'Brachialis',
-    paths: ['M41,105 L46,106 L48,128 L42,127 Z', 'M159,105 L154,106 L152,128 L158,127 Z'],
+    paths: [
+      'M89,192 L95,193 L98,224 L90,222 Z',
+      'M259,192 L253,193 L250,224 L258,222 Z',
+    ],
   },
   {
     muscle: 'Brachioradialis',
     label: 'Forearms / Brachioradialis',
-    paths: ['M38,131 C45,129 52,132 54,142 L48,176 C40,178 35,173 35,163 Z', 'M162,131 C155,129 148,132 146,142 L152,176 C160,178 165,173 165,163 Z'],
+    paths: [
+      'M84,225 C94,222 104,225 107,238 L94,295 C83,296 76,290 77,276 Z',
+      'M264,225 C254,222 244,225 241,238 L254,295 C265,296 272,290 271,276 Z',
+    ],
   },
   {
     muscle: 'Rectus Abdominis',
     label: 'Rectus Abdominis',
     paths: [
-      'M86,93 L114,93 L114,109 L86,109 Z',
-      'M86,112 L114,112 L113,128 L87,128 Z',
-      'M87,131 L113,131 L111,149 L89,149 Z',
+      'M150,183 L198,183 L197,208 L151,208 Z',
+      'M151,210 L197,210 L196,236 L152,236 Z',
+      'M152,239 L196,239 L192,277 L156,277 Z',
     ],
   },
   {
     muscle: 'Obliques',
     label: 'Obliques',
-    paths: ['M72,96 L84,95 L86,145 L71,138 C68,124 68,108 72,96 Z', 'M128,96 L116,95 L114,145 L129,138 C132,124 132,108 128,96 Z'],
+    paths: [
+      'M131,191 L149,188 L150,264 L129,254 C126,234 127,211 131,191 Z',
+      'M217,191 L199,188 L198,264 L219,254 C222,234 221,211 217,191 Z',
+    ],
   },
   {
     muscle: 'Iliopsoas',
     label: 'Hip Flexors (Iliopsoas)',
-    paths: ['M78,150 L94,152 L91,170 L76,165 Z', 'M122,150 L106,152 L109,170 L124,165 Z'],
+    paths: [
+      'M136,272 L156,282 L150,312 L132,300 Z',
+      'M212,272 L192,282 L198,312 L216,300 Z',
+    ],
   },
   {
     muscle: 'TFL',
     label: 'TFL',
-    paths: ['M65,152 L74,154 L72,178 L62,174 Z', 'M135,152 L126,154 L128,178 L138,174 Z'],
+    paths: [
+      'M122,278 L134,284 L132,318 L120,310 Z',
+      'M226,278 L214,284 L216,318 L228,310 Z',
+    ],
   },
   {
     muscle: 'Quadriceps',
     label: 'Quadriceps',
     paths: [
-      'M63,179 C75,174 88,177 93,190 L91,250 C81,257 68,255 64,244 C59,224 59,200 63,179 Z',
-      'M137,179 C125,174 112,177 107,190 L109,250 C119,257 132,255 136,244 C141,224 141,200 137,179 Z',
+      'M120,308 C136,304 152,312 162,332 L156,416 C142,424 128,420 123,402 C117,372 117,338 120,308 Z',
+      'M228,308 C212,304 196,312 186,332 L192,416 C206,424 220,420 225,402 C231,372 231,338 228,308 Z',
     ],
   },
   {
     muscle: 'Adductors',
     label: 'Adductors',
-    paths: ['M92,176 L98,176 L96,228 L89,220 Z', 'M108,176 L102,176 L104,228 L111,220 Z'],
+    paths: [
+      'M154,306 L172,306 L163,372 L151,354 Z',
+      'M194,306 L176,306 L185,372 L197,354 Z',
+    ],
   },
   {
     muscle: 'Gastrocnemius',
-    label: 'Calves (Front / Tibialis)',
-    paths: ['M67,270 C74,267 84,269 87,280 L83,318 C75,321 69,317 67,308 Z', 'M133,270 C126,267 116,269 113,280 L117,318 C125,321 131,317 133,308 Z'],
+    label: 'Calves (Front)',
+    paths: [
+      'M123,440 C133,435 144,442 146,462 L139,518 C130,520 124,510 122,492 Z',
+      'M225,440 C215,435 204,442 202,462 L209,518 C218,520 224,510 226,492 Z',
+    ],
   },
-];
 
-const BACK_REGIONS: MuscleRegion[] = [
+  // ================= BACK (center x = 438, offset +264) =================
   {
     muscle: 'Trapezius',
     label: 'Trapezius (Upper / Mid / Lower)',
-    paths: ['M88,43 L112,43 L127,59 L100,98 L73,59 Z'],
+    paths: ['M422,94 L454,94 L478,125 L438,214 L398,125 Z'],
   },
   {
     muscle: 'Posterior Delts',
     label: 'Posterior Delts',
-    paths: ['M47,62 C55,55 66,57 70,66 L66,80 C55,82 47,77 46,69 Z', 'M153,62 C145,55 134,57 130,66 L134,80 C145,82 153,77 154,69 Z'],
+    paths: [
+      'M369,129 C381,120 397,123 402,138 L394,160 C379,163 367,154 366,141 Z',
+      'M507,129 C495,120 479,123 474,138 L482,160 C497,163 509,154 510,141 Z',
+    ],
   },
   {
     muscle: 'Rotator Cuff',
-    label: 'Rotator Cuff (Infra/Supra)',
-    paths: ['M66,68 L77,67 L78,84 L67,83 Z', 'M134,68 L123,67 L122,84 L133,83 Z'],
+    label: 'Rotator Cuff (Infra / Supra)',
+    paths: [
+      'M395,140 L418,139 L415,169 L392,166 Z',
+      'M481,140 L458,139 L461,169 L484,166 Z',
+    ],
   },
   {
     muscle: 'Rhomboids',
     label: 'Rhomboids',
-    paths: ['M80,68 L98,74 L98,96 L79,90 Z', 'M120,68 L102,74 L102,96 L121,90 Z'],
+    paths: [
+      'M418,142 L436,152 L436,192 L414,180 Z',
+      'M458,142 L440,152 L440,192 L462,180 Z',
+    ],
   },
   {
     muscle: 'Latissimus Dorsi',
     label: 'Latissimus Dorsi & Teres',
-    paths: ['M63,84 L82,92 L95,126 L75,132 C66,118 62,102 63,84 Z', 'M137,84 L118,92 L105,126 L125,132 C134,118 138,102 137,84 Z'],
+    paths: [
+      'M386,168 L416,184 L434,234 L402,248 C390,224 385,196 386,168 Z',
+      'M490,168 L460,184 L442,234 L474,248 C486,224 491,196 490,168 Z',
+    ],
   },
   {
     muscle: 'Triceps',
     label: 'Triceps',
-    paths: ['M44,86 C53,84 61,88 61,103 L57,126 C48,128 43,121 43,108 Z', 'M156,86 C147,84 139,88 139,103 L143,126 C152,128 157,121 157,108 Z'],
+    paths: [
+      'M359,168 C372,164 382,172 383,190 L376,225 C363,227 355,216 355,198 Z',
+      'M517,168 C504,164 494,172 493,190 L500,225 C513,227 521,216 521,198 Z',
+    ],
   },
   {
     muscle: 'Erector Spinae',
-    label: 'Erector Spinae',
-    paths: ['M87,102 L98,102 L98,150 L85,146 Z', 'M113,102 L102,102 L102,150 L115,146 Z'],
+    label: 'Erector Spinae (Lower Back)',
+    paths: [
+      'M416,214 L436,214 L435,282 L412,275 Z',
+      'M460,214 L440,214 L441,282 L464,275 Z',
+    ],
   },
   {
     muscle: 'Gluteus Medius',
     label: 'Gluteus Medius & Minimus',
-    paths: ['M66,148 L82,147 L80,164 L64,162 Z', 'M134,148 L118,147 L120,164 L136,162 Z'],
+    paths: [
+      'M393,268 L418,266 L414,291 L390,287 Z',
+      'M483,268 L458,266 L462,291 L486,287 Z',
+    ],
   },
   {
     muscle: 'Gluteus Maximus',
     label: 'Gluteus Maximus',
-    paths: ['M66,164 L98,158 L98,191 C82,196 67,190 64,177 Z', 'M134,164 L102,158 L102,191 C118,196 133,190 136,177 Z'],
+    paths: [
+      'M392,288 L436,283 L436,337 C411,346 390,335 388,313 Z',
+      'M484,288 L440,283 L440,337 C465,346 486,335 488,313 Z',
+    ],
   },
   {
     muscle: 'Hamstrings',
     label: 'Hamstrings',
     paths: [
-      'M64,193 C77,196 89,195 94,204 L91,252 C80,257 68,254 64,244 C60,227 60,210 64,193 Z',
-      'M136,193 C123,196 111,195 106,204 L109,252 C120,257 132,254 136,244 C140,227 140,210 136,193 Z',
+      'M390,342 C407,348 424,347 431,358 L424,426 C409,432 396,426 391,412 C386,388 386,366 390,342 Z',
+      'M486,342 C469,348 452,347 445,358 L452,426 C467,432 480,426 485,412 C490,388 490,366 486,342 Z',
     ],
   },
   {
     muscle: 'Gastrocnemius',
     label: 'Gastrocnemius',
-    paths: ['M65,267 C75,263 86,266 89,278 L84,300 C74,303 66,299 64,289 Z', 'M135,267 C125,263 114,266 111,278 L116,300 C126,303 134,299 136,289 Z'],
+    paths: [
+      'M389,440 C403,434 419,438 423,456 L416,496 C401,500 390,494 388,478 Z',
+      'M487,440 C473,434 457,438 453,456 L460,496 C475,500 486,494 488,478 Z',
+    ],
   },
   {
     muscle: 'Soleus',
     label: 'Soleus',
-    paths: ['M68,302 L83,301 L81,326 L70,326 Z', 'M132,302 L117,301 L119,326 L130,326 Z'],
+    paths: [
+      'M393,497 L415,496 L412,532 L396,532 Z',
+      'M483,497 L461,496 L464,532 L480,532 Z',
+    ],
   },
 ];
 
 /**
- * Monochrome B&W fill intensity scale: higher muscle output renders progressively darker.
+ * Monochrome B&W overlay opacity/shade: higher muscle output renders progressively darker.
+ * Used with mix-blend-mode: multiply over the reference line-art PNG so every line stays crisp.
  */
-function getMonochromeFill(ratio: number, isHovered: boolean): string {
-  if (ratio <= 0) return isHovered ? '#d4d4d0' : '#f1f0ec';
-  const clamped = Math.max(0.08, Math.min(1, ratio));
-  // Luminance goes from ~84% (light gray) down to ~8% (deep black)
-  const lightness = Math.round(84 - clamped * 76);
-  return `hsl(0, 0%, ${lightness}%)`;
-}
-
-function BodySilhouette({
-  title,
-  regions,
-  valueMap,
-  maxVal,
-  hoveredMuscle,
-  onHover,
-  onSelect,
-}: {
-  title: string;
-  regions: MuscleRegion[];
-  valueMap: Map<AnatomicalMuscle, number>;
-  maxVal: number;
-  hoveredMuscle: AnatomicalMuscle | null;
-  onHover: (m: AnatomicalMuscle | null) => void;
-  onSelect: (m: AnatomicalMuscle) => void;
-}) {
-  return (
-    <div className="flex flex-col items-center">
-      <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)] mb-1">
-        {title}
-      </span>
-      <svg
-        viewBox="0 0 200 350"
-        className="w-full max-w-[195px] h-auto select-none"
-        role="img"
-        aria-label={`${title} anatomical muscle output map`}
-      >
-        {/* Clean monochrome anatomical body outline */}
-        <g fill="#fafaf8" stroke="#222222" strokeWidth="1.4" strokeLinejoin="round">
-          {/* Head */}
-          <ellipse cx="100" cy="23" rx="14" ry="17" />
-          {/* Neck */}
-          <rect x="92" y="38" width="16" height="10" rx="4" />
-          {/* Torso frame */}
-          <path d="M62,53 C78,46 122,46 138,53 L145,78 L137,148 L138,188 L100,192 L62,188 L63,148 L55,78 Z" />
-          {/* Left & Right arms */}
-          <path d="M55,58 L41,105 L33,168 L41,182 L49,179 L56,125 L65,82 Z" />
-          <path d="M145,58 L159,105 L167,168 L159,182 L151,179 L144,125 L135,82 Z" />
-          {/* Legs */}
-          <path d="M62,184 L60,248 L65,326 L70,340 L84,340 L85,325 L92,250 L98,190 Z" />
-          <path d="M138,184 L140,248 L135,326 L130,340 L116,340 L115,325 L108,250 L102,190 Z" />
-        </g>
-
-        {/* Interactive muscle groups */}
-        {regions.map((region) => {
-          const val = valueMap.get(region.muscle) || 0;
-          const ratio = maxVal > 0 ? val / maxVal : 0;
-          const isHovered = hoveredMuscle === region.muscle;
-          const fill = getMonochromeFill(ratio, isHovered);
-
-          return (
-            <g
-              key={`${title}-${region.muscle}`}
-              role="button"
-              tabIndex={0}
-              aria-label={`${region.label}: ${val > 0 ? Math.round(val).toLocaleString() : '0'}`}
-              onMouseEnter={() => onHover(region.muscle)}
-              onMouseLeave={() => onHover(null)}
-              onFocus={() => onHover(region.muscle)}
-              onBlur={() => onHover(null)}
-              onClick={() => onSelect(region.muscle)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onSelect(region.muscle);
-                }
-              }}
-              className="cursor-pointer outline-none"
-            >
-              {region.paths.map((d, i) => (
-                <path
-                  key={i}
-                  d={d}
-                  fill={fill}
-                  stroke={isHovered ? '#000000' : '#444444'}
-                  strokeWidth={isHovered ? 1.8 : 0.8}
-                  strokeLinejoin="round"
-                  className="transition-colors duration-150"
-                />
-              ))}
-            </g>
-          );
-        })}
-      </svg>
-    </div>
-  );
+function getOverlayStyle(ratio: number, isHovered: boolean): { fill: string; opacity: number } {
+  if (ratio <= 0) {
+    return isHovered ? { fill: '#111111', opacity: 0.14 } : { fill: 'transparent', opacity: 0 };
+  }
+  const clamped = Math.max(0.12, Math.min(1, ratio));
+  return {
+    fill: '#111111',
+    opacity: Number((0.18 + clamped * 0.72 + (isHovered ? 0.08 : 0)).toFixed(2)),
+  };
 }
 
 export function AnatomicalBodyMap({
@@ -367,31 +359,77 @@ export function AnatomicalBodyMap({
           </>
         ) : (
           <span className="text-[11px] text-[var(--color-text-subtle)]">
-            Hover or tap a muscle region to inspect {metricLabel.toLowerCase()}
+            Hover or tap any muscle region to inspect {metricLabel.toLowerCase()}
           </span>
         )}
       </div>
 
-      {/* Monochrome Front & Back SVG Bodies */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-6 items-center justify-items-center bg-[#fafaf8] border border-neutral-200 rounded-2xl p-3 sm:p-5">
-        <BodySilhouette
-          title="Front"
-          regions={FRONT_REGIONS}
-          valueMap={valueMap}
-          maxVal={maxVal}
-          hoveredMuscle={hoveredMuscle}
-          onHover={setHoveredMuscle}
-          onSelect={setSelectedMuscle}
-        />
-        <BodySilhouette
-          title="Back"
-          regions={BACK_REGIONS}
-          valueMap={valueMap}
-          maxVal={maxVal}
-          hoveredMuscle={hoveredMuscle}
-          onHover={setHoveredMuscle}
-          onSelect={setSelectedMuscle}
-        />
+      {/* Crisp B&W Reference Anatomy PNG + Multiply Monochrome Overlays */}
+      <div className="bg-white border border-neutral-200 rounded-2xl p-2 sm:p-4 flex flex-col items-center">
+        <div className="grid grid-cols-2 w-full max-w-[520px] text-center text-[11px] font-bold uppercase tracking-widest text-neutral-500 mb-1">
+          <span>Front</span>
+          <span>Back</span>
+        </div>
+        <svg
+          viewBox="0 0 612 612"
+          className="w-full max-w-[520px] h-auto select-none"
+          role="img"
+          aria-label="Front and back anatomical muscle output map"
+        >
+          {/* Base crisp line-art reference */}
+          <image
+            href="./assets/muscle-map-ref.png"
+            x="0"
+            y="0"
+            width="612"
+            height="612"
+            preserveAspectRatio="xMidYMid meet"
+          />
+
+          {/* Interactive monochrome muscle overlays blended with multiply */}
+          <g style={{ mixBlendMode: 'multiply' }}>
+            {OVERLAY_REGIONS.map((region, idx) => {
+              const val = valueMap.get(region.muscle) || 0;
+              const ratio = maxVal > 0 ? val / maxVal : 0;
+              const isHovered = hoveredMuscle === region.muscle;
+              const style = getOverlayStyle(ratio, isHovered);
+
+              return (
+                <g
+                  key={`${region.muscle}-${idx}`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${region.label}: ${val > 0 ? Math.round(val).toLocaleString() : '0'}`}
+                  onMouseEnter={() => setHoveredMuscle(region.muscle)}
+                  onMouseLeave={() => setHoveredMuscle(null)}
+                  onFocus={() => setHoveredMuscle(region.muscle)}
+                  onBlur={() => setHoveredMuscle(null)}
+                  onClick={() => setSelectedMuscle(region.muscle)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedMuscle(region.muscle);
+                    }
+                  }}
+                  className="cursor-pointer outline-none"
+                >
+                  {region.paths.map((d, i) => (
+                    <path
+                      key={i}
+                      d={d}
+                      fill={style.fill}
+                      fillOpacity={style.opacity}
+                      stroke={isHovered ? '#000000' : 'transparent'}
+                      strokeWidth={isHovered ? 2.2 : 0}
+                      strokeLinejoin="round"
+                      className="transition-all duration-150"
+                    />
+                  ))}
+                </g>
+              );
+            })}
+          </g>
+        </svg>
       </div>
 
       {/* Monochrome Intensity Legend */}
@@ -400,7 +438,7 @@ export function AnatomicalBodyMap({
         <div
           className="h-2.5 w-32 rounded-full border border-neutral-300"
           style={{
-            background: 'linear-gradient(90deg, #f1f0ec 0%, #a3a3a0 45%, #3a3a3a 80%, #141414 100%)',
+            background: 'linear-gradient(90deg, #f4f4f4 0%, #b3b3b3 40%, #525252 75%, #111111 100%)',
           }}
         />
         <span>Peak</span>
@@ -411,6 +449,7 @@ export function AnatomicalBodyMap({
         <div className="flex flex-wrap gap-1.5 pt-1">
           {ranked.slice(0, 12).map((item) => {
             const pct = maxVal > 0 ? Math.round((item[metric] / maxVal) * 100) : 0;
+            const lightness = Math.round(90 - (pct / 100) * 80);
             return (
               <button
                 key={item.muscle}
@@ -420,7 +459,7 @@ export function AnatomicalBodyMap({
               >
                 <span
                   className="w-2.5 h-2.5 rounded-full border border-neutral-400 shrink-0"
-                  style={{ backgroundColor: getMonochromeFill(pct / 100, false) }}
+                  style={{ backgroundColor: `hsl(0, 0%, ${lightness}%)` }}
                 />
                 <span>{item.muscle}</span>
                 <span className="text-[var(--color-text-subtle)] tabular-nums">
