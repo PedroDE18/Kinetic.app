@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import {
+  ANATOMICAL_MUSCLES,
   AnatomicalMuscle,
   MuscleExerciseContribution,
   MuscleOutputSummary,
@@ -8,8 +9,15 @@ import {
 } from '../../utils/muscleScore';
 import { TrendChart } from '../common/TrendChart';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
+import {
+  MUSCLE_MAP_PATHS,
+  SPLIT_SEAM_CURVES,
+  SPLIT_SHAPES,
+  UNIFIED_CLIP_PATHS,
+} from './muscleMapPaths';
 
 type MetricMode = 'totalOutput' | 'avgOutputPerSession' | 'weightedSets';
+type RgbStop = readonly [number, readonly [number, number, number]];
 
 interface AnatomicalBodyMapProps {
   ranked: MuscleOutputSummary[];
@@ -17,265 +25,127 @@ interface AnatomicalBodyMapProps {
   contributionsByMuscle: Partial<Record<AnatomicalMuscle, MuscleExerciseContribution[]>>;
 }
 
-interface MuscleOverlay {
-  muscle: AnatomicalMuscle;
-  label: string;
-  paths: string[];
-}
+const LIGHT_PLATE = '#f4f3ef';
+const DARK_PLATE = '#1c1b19';
 
 /**
- * Calibrated clickable overlays aligned to public/assets/muscle-map-ref.png (612x612).
- * Front figure center x=174 (y=28..582). Back figure center x=438 (offset +264px).
- * Rendered with mix-blend-multiply so the crisp anatomical line art always shines through.
+ * Light mode warm graphite ramp (peak softened to #2e2c29 so internal ink lines
+ * remain razor sharp even at 100% stimulus).
  */
-const OVERLAY_REGIONS: MuscleOverlay[] = [
-  // ================= FRONT (center x = 174) =================
-  {
-    muscle: 'Trapezius',
-    label: 'Trapezius (Upper)',
-    paths: [
-      'M138,118 L161,105 L163,122 L126,125 Z',
-      'M210,118 L187,105 L185,122 L222,125 Z',
-    ],
-  },
-  {
-    muscle: 'Anterior Delts',
-    label: 'Anterior Delts',
-    paths: [
-      'M108,125 C118,121 129,124 131,138 L124,158 C111,156 102,148 102,136 Z',
-      'M240,125 C230,121 219,124 217,138 L224,158 C237,156 246,148 246,136 Z',
-    ],
-  },
-  {
-    muscle: 'Lateral Delts',
-    label: 'Lateral Delts',
-    paths: [
-      'M98,136 C100,128 105,127 108,138 L108,166 C98,163 94,151 98,136 Z',
-      'M250,136 C248,128 243,127 240,138 L240,166 C250,163 254,151 250,136 Z',
-    ],
-  },
-  {
-    muscle: 'Upper Pec',
-    label: 'Upper Pec',
-    paths: [
-      'M131,130 L172,134 L172,150 L127,149 Z',
-      'M217,130 L176,134 L176,150 L221,149 Z',
-    ],
-  },
-  {
-    muscle: 'Mid/Lower Pec',
-    label: 'Mid / Lower Pec',
-    paths: [
-      'M126,151 L172,151 L172,179 C150,183 130,178 124,167 Z',
-      'M222,151 L176,151 L176,179 C198,183 218,178 224,167 Z',
-    ],
-  },
-  {
-    muscle: 'Serratus Anterior',
-    label: 'Serratus Anterior',
-    paths: [
-      'M125,176 L138,183 L137,212 L125,204 Z',
-      'M223,176 L210,183 L211,212 L223,204 Z',
-    ],
-  },
-  {
-    muscle: 'Biceps',
-    label: 'Biceps',
-    paths: [
-      'M96,166 C109,163 118,170 119,186 L112,219 C100,221 92,213 92,196 Z',
-      'M252,166 C239,163 230,170 229,186 L236,219 C248,221 256,213 256,196 Z',
-    ],
-  },
-  {
-    muscle: 'Brachialis',
-    label: 'Brachialis',
-    paths: [
-      'M89,192 L95,193 L98,224 L90,222 Z',
-      'M259,192 L253,193 L250,224 L258,222 Z',
-    ],
-  },
-  {
-    muscle: 'Brachioradialis',
-    label: 'Forearms / Brachioradialis',
-    paths: [
-      'M84,225 C94,222 104,225 107,238 L94,295 C83,296 76,290 77,276 Z',
-      'M264,225 C254,222 244,225 241,238 L254,295 C265,296 272,290 271,276 Z',
-    ],
-  },
-  {
-    muscle: 'Rectus Abdominis',
-    label: 'Rectus Abdominis',
-    paths: [
-      'M150,183 L198,183 L197,208 L151,208 Z',
-      'M151,210 L197,210 L196,236 L152,236 Z',
-      'M152,239 L196,239 L192,277 L156,277 Z',
-    ],
-  },
-  {
-    muscle: 'Obliques',
-    label: 'Obliques',
-    paths: [
-      'M131,191 L149,188 L150,264 L129,254 C126,234 127,211 131,191 Z',
-      'M217,191 L199,188 L198,264 L219,254 C222,234 221,211 217,191 Z',
-    ],
-  },
-  {
-    muscle: 'Iliopsoas',
-    label: 'Hip Flexors (Iliopsoas)',
-    paths: [
-      'M136,272 L156,282 L150,312 L132,300 Z',
-      'M212,272 L192,282 L198,312 L216,300 Z',
-    ],
-  },
-  {
-    muscle: 'TFL',
-    label: 'TFL',
-    paths: [
-      'M122,278 L134,284 L132,318 L120,310 Z',
-      'M226,278 L214,284 L216,318 L228,310 Z',
-    ],
-  },
-  {
-    muscle: 'Quadriceps',
-    label: 'Quadriceps',
-    paths: [
-      'M120,308 C136,304 152,312 162,332 L156,416 C142,424 128,420 123,402 C117,372 117,338 120,308 Z',
-      'M228,308 C212,304 196,312 186,332 L192,416 C206,424 220,420 225,402 C231,372 231,338 228,308 Z',
-    ],
-  },
-  {
-    muscle: 'Adductors',
-    label: 'Adductors',
-    paths: [
-      'M154,306 L172,306 L163,372 L151,354 Z',
-      'M194,306 L176,306 L185,372 L197,354 Z',
-    ],
-  },
-  {
-    muscle: 'Gastrocnemius',
-    label: 'Calves (Front)',
-    paths: [
-      'M123,440 C133,435 144,442 146,462 L139,518 C130,520 124,510 122,492 Z',
-      'M225,440 C215,435 204,442 202,462 L209,518 C218,520 224,510 226,492 Z',
-    ],
-  },
-
-  // ================= BACK (center x = 438, offset +264) =================
-  {
-    muscle: 'Trapezius',
-    label: 'Trapezius (Upper / Mid / Lower)',
-    paths: ['M422,94 L454,94 L478,125 L438,214 L398,125 Z'],
-  },
-  {
-    muscle: 'Posterior Delts',
-    label: 'Posterior Delts',
-    paths: [
-      'M369,129 C381,120 397,123 402,138 L394,160 C379,163 367,154 366,141 Z',
-      'M507,129 C495,120 479,123 474,138 L482,160 C497,163 509,154 510,141 Z',
-    ],
-  },
-  {
-    muscle: 'Rotator Cuff',
-    label: 'Rotator Cuff (Infra / Supra)',
-    paths: [
-      'M395,140 L418,139 L415,169 L392,166 Z',
-      'M481,140 L458,139 L461,169 L484,166 Z',
-    ],
-  },
-  {
-    muscle: 'Rhomboids',
-    label: 'Rhomboids',
-    paths: [
-      'M418,142 L436,152 L436,192 L414,180 Z',
-      'M458,142 L440,152 L440,192 L462,180 Z',
-    ],
-  },
-  {
-    muscle: 'Latissimus Dorsi',
-    label: 'Latissimus Dorsi & Teres',
-    paths: [
-      'M386,168 L416,184 L434,234 L402,248 C390,224 385,196 386,168 Z',
-      'M490,168 L460,184 L442,234 L474,248 C486,224 491,196 490,168 Z',
-    ],
-  },
-  {
-    muscle: 'Triceps',
-    label: 'Triceps',
-    paths: [
-      'M359,168 C372,164 382,172 383,190 L376,225 C363,227 355,216 355,198 Z',
-      'M517,168 C504,164 494,172 493,190 L500,225 C513,227 521,216 521,198 Z',
-    ],
-  },
-  {
-    muscle: 'Erector Spinae',
-    label: 'Erector Spinae (Lower Back)',
-    paths: [
-      'M416,214 L436,214 L435,282 L412,275 Z',
-      'M460,214 L440,214 L441,282 L464,275 Z',
-    ],
-  },
-  {
-    muscle: 'Gluteus Medius',
-    label: 'Gluteus Medius & Minimus',
-    paths: [
-      'M393,268 L418,266 L414,291 L390,287 Z',
-      'M483,268 L458,266 L462,291 L486,287 Z',
-    ],
-  },
-  {
-    muscle: 'Gluteus Maximus',
-    label: 'Gluteus Maximus',
-    paths: [
-      'M392,288 L436,283 L436,337 C411,346 390,335 388,313 Z',
-      'M484,288 L440,283 L440,337 C465,346 486,335 488,313 Z',
-    ],
-  },
-  {
-    muscle: 'Hamstrings',
-    label: 'Hamstrings',
-    paths: [
-      'M390,342 C407,348 424,347 431,358 L424,426 C409,432 396,426 391,412 C386,388 386,366 390,342 Z',
-      'M486,342 C469,348 452,347 445,358 L452,426 C467,432 480,426 485,412 C490,388 490,366 486,342 Z',
-    ],
-  },
-  {
-    muscle: 'Gastrocnemius',
-    label: 'Gastrocnemius',
-    paths: [
-      'M389,440 C403,434 419,438 423,456 L416,496 C401,500 390,494 388,478 Z',
-      'M487,440 C473,434 457,438 453,456 L460,496 C475,500 486,494 488,478 Z',
-    ],
-  },
-  {
-    muscle: 'Soleus',
-    label: 'Soleus',
-    paths: [
-      'M393,497 L415,496 L412,532 L396,532 Z',
-      'M483,497 L461,496 L464,532 L480,532 Z',
-    ],
-  },
+const LIGHT_STOPS: ReadonlyArray<RgbStop> = [
+  [0.0, [244, 243, 239]], // #f4f3ef archival paper
+  [0.16, [219, 215, 206]], // #dbd7ce faint ash
+  [0.35, [188, 182, 170]], // #bcb6aa warm mist
+  [0.55, [145, 139, 128]], // #918b80 slate stone
+  [0.76, [95, 91, 84]], // #5f5b54 charcoal graphite
+  [1.0, [46, 44, 41]], // #2e2c29 deep warm graphite
 ];
 
 /**
- * Monochrome B&W overlay opacity/shade: higher muscle output renders progressively darker.
- * Used with mix-blend-mode: multiply over the reference line-art PNG so every line stays crisp.
+ * Dark mode inverted engraving ramp (dark charcoal -> warm ivory peak)
+ * paired with inverted line art blended via screen over #1c1b19.
  */
-function getOverlayStyle(ratio: number, isHovered: boolean): { fill: string; opacity: number } {
-  if (ratio <= 0) {
-    return isHovered ? { fill: '#111111', opacity: 0.14 } : { fill: 'transparent', opacity: 0 };
-  }
-  const clamped = Math.max(0.12, Math.min(1, ratio));
-  return {
-    fill: '#111111',
-    opacity: Number((0.18 + clamped * 0.72 + (isHovered ? 0.08 : 0)).toFixed(2)),
-  };
+const DARK_STOPS: ReadonlyArray<RgbStop> = [
+  [0.0, [36, 35, 32]], // #242320 plate dark
+  [0.16, [64, 62, 58]], // #403e3a faint charcoal
+  [0.35, [99, 95, 88]], // #635f58 muted slate
+  [0.55, [141, 136, 127]], // #8d887f warm stone
+  [0.76, [184, 179, 168]], // #b8b3a8 silver parchment
+  [1.0, [230, 227, 219]], // #e6e3db warm ivory peak
+];
+
+const LIGHT_GRADIENT =
+  'linear-gradient(90deg, #f4f3ef 0%, #dbd7ce 16%, #bcb6aa 35%, #918b80 55%, #5f5b54 76%, #2e2c29 100%)';
+const DARK_GRADIENT =
+  'linear-gradient(90deg, #242320 0%, #403e3a 16%, #635f58 35%, #8d887f 55%, #b8b3a8 76%, #e6e3db 100%)';
+
+/**
+ * Tracks Eunoia's active theme class (.theme-light vs default obsidian dark)
+ * on document.documentElement so the engraving plate, line art, fills, swatches,
+ * and legend stay 100% synchronized.
+ */
+function useIsLightTheme(): boolean {
+  const [isLight, setIsLight] = useState<boolean>(() => {
+    if (typeof document === 'undefined') return false;
+    return document.documentElement.classList.contains('theme-light');
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => setIsLight(root.classList.contains('theme-light'));
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+
+  return isLight;
 }
+
+/**
+ * Perceptual gamma curve (0.52) spreads mid-range muscles (35%–75%) clearly
+ * across the monochrome ramp so Glutes, Pec, Lats, Gastroc, Hams, and Soleus
+ * read distinctly from one another and from peak stimulus. All displayed numbers
+ * remain strictly linear and unadjusted.
+ */
+function perceptualRatio(rawRatio: number): number {
+  if (rawRatio <= 0) return 0;
+  return Math.pow(Math.min(1, rawRatio), 0.52);
+}
+
+function interpolateStops(visualRatio: number, isLight: boolean): string {
+  const stops = isLight ? LIGHT_STOPS : DARK_STOPS;
+  const t = Math.max(0, Math.min(1, visualRatio));
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [t0, c0] = stops[i];
+    const [t1, c1] = stops[i + 1];
+    if (t <= t1) {
+      const u = (t - t0) / Math.max(1e-6, t1 - t0);
+      const r = Math.round(c0[0] + u * (c1[0] - c0[0]));
+      const g = Math.round(c0[1] + u * (c1[1] - c0[1]));
+      const b = Math.round(c0[2] + u * (c1[2] - c0[2]));
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+  }
+  const last = stops[stops.length - 1][1];
+  return `rgb(${last[0]}, ${last[1]}, ${last[2]})`;
+}
+
+function getSwatchColor(rawRatio: number, isLight: boolean): string {
+  if (rawRatio <= 0) return isLight ? LIGHT_PLATE : '#242320';
+  return interpolateStops(Math.max(0.18, perceptualRatio(rawRatio)), isLight);
+}
+
+function getMuscleFill(rawRatio: number, isHovered: boolean, isLight: boolean): string {
+  if (rawRatio <= 0) {
+    if (!isHovered) return 'transparent';
+    return isLight ? 'rgba(46, 44, 41, 0.10)' : 'rgba(230, 227, 219, 0.12)';
+  }
+  const floorRatio = Math.max(0.18, perceptualRatio(rawRatio));
+  if (!isHovered) return interpolateStops(floorRatio, isLight);
+  const nudged = floorRatio > 0.72 ? floorRatio - 0.12 : floorRatio + 0.12;
+  return interpolateStops(nudged, isLight);
+}
+
+const MUSCLE_DESCRIPTIONS: Partial<Record<AnatomicalMuscle, string>> = {
+  'Upper Pec': 'Upper Pec (Clavicular)',
+  'Mid/Lower Pec': 'Mid / Lower Pec',
+  'Latissimus Dorsi': 'Latissimus Dorsi & Teres',
+  'Gluteus Medius': 'Gluteus Medius',
+  'Gluteus Minimus': 'Gluteus Minimus',
+  'Erector Spinae': 'Erector Spinae (Lower Back)',
+  'Rotator Cuff': 'Rotator Cuff (Infra / Supra)',
+  'Brachioradialis': 'Forearms / Brachioradialis',
+  'Iliopsoas': 'Hip Flexors (Iliopsoas)',
+};
 
 export function AnatomicalBodyMap({
   ranked,
   trendsByMuscle,
   contributionsByMuscle,
 }: AnatomicalBodyMapProps) {
+  const isLight = useIsLightTheme();
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const [metric, setMetric] = useState<MetricMode>('totalOutput');
   const [hoveredMuscle, setHoveredMuscle] = useState<AnatomicalMuscle | null>(null);
   const [selectedMuscle, setSelectedMuscle] = useState<AnatomicalMuscle | null>(null);
@@ -295,8 +165,18 @@ export function AnatomicalBodyMap({
     return { valueMap: map, maxVal: max, grandTotal: sum };
   }, [ranked, metric]);
 
+  const sortedByMetric = useMemo(
+    () => [...ranked].sort((a, b) => b[metric] - a[metric]),
+    [ranked, metric]
+  );
+
   const hoveredSummary = hoveredMuscle ? summaryMap.get(hoveredMuscle) : undefined;
+  const hoveredRatio =
+    hoveredMuscle && maxVal > 0 ? (valueMap.get(hoveredMuscle) || 0) / maxVal : 0;
+
   const selectedSummary = selectedMuscle ? summaryMap.get(selectedMuscle) : undefined;
+  const selectedRatio =
+    selectedMuscle && maxVal > 0 ? (valueMap.get(selectedMuscle) || 0) / maxVal : 0;
   const selectedTrend = selectedMuscle ? trendsByMuscle[selectedMuscle] || [] : [];
   const selectedContribs = selectedMuscle ? contributionsByMuscle[selectedMuscle] || [] : [];
 
@@ -304,25 +184,140 @@ export function AnatomicalBodyMap({
     metric === 'totalOutput'
       ? 'Total Output'
       : metric === 'avgOutputPerSession'
-      ? 'Avg / Session'
-      : 'Weighted Sets';
+        ? 'Avg / Session'
+        : 'Weighted Sets';
 
   const formatMetric = (v: number) =>
     metric === 'weightedSets' ? `${v.toFixed(1)} sets` : `${Math.round(v).toLocaleString()} pts`;
 
+  const formatCompactMetric = (v: number) =>
+    metric === 'weightedSets' ? `${v.toFixed(1)}` : Math.round(v).toLocaleString();
+
+  const plateBg = isLight ? LIGHT_PLATE : DARK_PLATE;
+  const legendGradient = isLight ? LIGHT_GRADIENT : DARK_GRADIENT;
+  const labelInk = isLight ? '#5f5b54' : '#9c968b';
+  const dividerInk = isLight ? 'rgba(46, 44, 41, 0.14)' : 'rgba(230, 227, 219, 0.13)';
+  const seamInk = isLight ? 'rgba(46, 44, 41, 0.28)' : 'rgba(230, 227, 219, 0.30)';
+  const hoverRingInk = isLight ? '#2e2c29' : '#f4f1ea';
+
+  const getFill = (muscle: AnatomicalMuscle) => {
+    const val = valueMap.get(muscle) || 0;
+    const ratio = maxVal > 0 ? val / maxVal : 0;
+    return getMuscleFill(ratio, hoveredMuscle === muscle, isLight);
+  };
+
+  const getStroke = (fill: string) => (fill === 'transparent' ? 'none' : fill);
+
+  const muscleHandlers = (muscle: AnatomicalMuscle) => {
+    const val = valueMap.get(muscle) || 0;
+    const accessibleLabel = `${MUSCLE_DESCRIPTIONS[muscle] || muscle}: ${
+      val > 0 ? formatMetric(val) : 'no stimulus'
+    }`;
+    return {
+      role: 'button' as const,
+      tabIndex: 0,
+      'aria-label': accessibleLabel,
+      onMouseEnter: () => setHoveredMuscle(muscle),
+      onMouseLeave: () => setHoveredMuscle(null),
+      onFocus: () => setHoveredMuscle(muscle),
+      onBlur: () => setHoveredMuscle(null),
+      onClick: () => setSelectedMuscle(muscle),
+      onKeyDown: (e: React.KeyboardEvent<SVGGElement>) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setSelectedMuscle(muscle);
+        }
+      },
+      className: 'cursor-pointer focus:outline-none',
+    };
+  };
+
+  const clipIds = {
+    pecLeft: `${uid}-pec-l`,
+    pecRight: `${uid}-pec-r`,
+    deltLeft: `${uid}-delt-l`,
+    deltRight: `${uid}-delt-r`,
+    trapLeft: `${uid}-trap-l`,
+    trapRight: `${uid}-trap-r`,
+  };
+
+  const renderSplitHoverRing = (muscle: AnatomicalMuscle | null) => {
+    if (!muscle) return null;
+    switch (muscle) {
+      case 'Upper Pec':
+        return (
+          <>
+            <path d={SPLIT_SHAPES.pecLeftUpper} clipPath={`url(#${clipIds.pecLeft})`} fill="none" stroke={hoverRingInk} strokeWidth="1.4" strokeLinejoin="round" />
+            <path d={SPLIT_SHAPES.pecRightUpper} clipPath={`url(#${clipIds.pecRight})`} fill="none" stroke={hoverRingInk} strokeWidth="1.4" strokeLinejoin="round" />
+          </>
+        );
+      case 'Mid/Lower Pec':
+        return (
+          <>
+            <path d={SPLIT_SHAPES.pecLeftLower} clipPath={`url(#${clipIds.pecLeft})`} fill="none" stroke={hoverRingInk} strokeWidth="1.4" strokeLinejoin="round" />
+            <path d={SPLIT_SHAPES.pecRightLower} clipPath={`url(#${clipIds.pecRight})`} fill="none" stroke={hoverRingInk} strokeWidth="1.4" strokeLinejoin="round" />
+          </>
+        );
+      case 'Lateral Delts':
+        return (
+          <>
+            <path d={SPLIT_SHAPES.deltLeftLateral} clipPath={`url(#${clipIds.deltLeft})`} fill="none" stroke={hoverRingInk} strokeWidth="1.4" strokeLinejoin="round" />
+            <path d={SPLIT_SHAPES.deltRightLateral} clipPath={`url(#${clipIds.deltRight})`} fill="none" stroke={hoverRingInk} strokeWidth="1.4" strokeLinejoin="round" />
+          </>
+        );
+      case 'Anterior Delts':
+        return (
+          <>
+            <path d={SPLIT_SHAPES.deltLeftAnterior} clipPath={`url(#${clipIds.deltLeft})`} fill="none" stroke={hoverRingInk} strokeWidth="1.4" strokeLinejoin="round" />
+            <path d={SPLIT_SHAPES.deltRightAnterior} clipPath={`url(#${clipIds.deltRight})`} fill="none" stroke={hoverRingInk} strokeWidth="1.4" strokeLinejoin="round" />
+          </>
+        );
+      case 'Rhomboids':
+        return (
+          <>
+            <path d={SPLIT_SHAPES.rhomboidLeft} clipPath={`url(#${clipIds.trapLeft})`} fill="none" stroke={hoverRingInk} strokeWidth="1.35" strokeLinejoin="round" />
+            <path d={SPLIT_SHAPES.rhomboidRight} clipPath={`url(#${clipIds.trapRight})`} fill="none" stroke={hoverRingInk} strokeWidth="1.35" strokeLinejoin="round" />
+          </>
+        );
+      case 'Trapezius':
+        return (
+          <>
+            <path d={UNIFIED_CLIP_PATHS.trapLeft} fill="none" stroke={hoverRingInk} strokeWidth="1.35" strokeLinejoin="round" />
+            <path d={UNIFIED_CLIP_PATHS.trapRight} fill="none" stroke={hoverRingInk} strokeWidth="1.35" strokeLinejoin="round" />
+            {MUSCLE_MAP_PATHS.Trapezius.map((d, i) => (
+              <path key={i} d={d} fill="none" stroke={hoverRingInk} strokeWidth="1.35" strokeLinejoin="round" />
+            ))}
+          </>
+        );
+      default:
+        return MUSCLE_MAP_PATHS[muscle]?.map((d, i) => (
+          <path key={i} d={d} fill="none" stroke={hoverRingInk} strokeWidth="1.35" strokeLinejoin="round" />
+        ));
+    }
+  };
+
   return (
-    <section className="p-4 sm:p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl shadow-xs space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
+    <section
+      className="scroll-mt-20 p-4 sm:p-5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl shadow-xs space-y-4"
+      aria-label="Anatomical Muscle Output Map"
+    >
+      {/* Header & Metric Toggle */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-0.5">
           <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--color-text)]">
             Muscle Output Map
           </h3>
           <p className="text-[11px] text-[var(--color-text-subtle)]">
-            Darker shading = higher stimulus (% from your plan). Click any muscle for progression.
+            Monochrome shading scaled to stimulus (% from your plan). Click any muscle for
+            progression.
           </p>
         </div>
 
-        <div className="inline-flex bg-[var(--color-surface-sunken)] border border-[var(--color-border)] rounded-xl p-0.5 text-[11px]">
+        <div
+          role="tablist"
+          aria-label="Muscle map metric"
+          className="inline-flex bg-[var(--color-surface-sunken)] border border-[var(--color-border)] rounded-xl p-0.5 text-[11px]"
+        >
           {(
             [
               ['totalOutput', 'Total'],
@@ -333,6 +328,8 @@ export function AnatomicalBodyMap({
             <button
               key={key}
               type="button"
+              role="tab"
+              aria-selected={metric === key}
               onClick={() => setMetric(key)}
               className={`px-2.5 py-1 rounded-lg font-semibold transition-colors ${
                 metric === key
@@ -346,14 +343,22 @@ export function AnatomicalBodyMap({
         </div>
       </div>
 
-      {/* Hover status readout */}
-      <div className="min-h-[28px] px-3 py-1 rounded-xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)]/70 flex items-center justify-between text-xs">
+      {/* Hover / Active Readout Bar */}
+      <div className="min-h-[34px] px-3 py-1.5 rounded-xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)]/80 flex items-center justify-between gap-3 text-xs">
         {hoveredMuscle ? (
           <>
-            <span className="font-bold text-[var(--color-text)]">{hoveredMuscle}</span>
-            <span className="tabular-nums text-[var(--color-text-muted)]">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className="w-2.5 h-2.5 rounded-full border border-[var(--color-border)] shrink-0"
+                style={{ backgroundColor: getSwatchColor(hoveredRatio, isLight) }}
+              />
+              <span className="font-bold text-[var(--color-text)] truncate">
+                {MUSCLE_DESCRIPTIONS[hoveredMuscle] || hoveredMuscle}
+              </span>
+            </div>
+            <span className="tabular-nums text-[11px] font-medium text-[var(--color-text-muted)] shrink-0">
               {hoveredSummary
-                ? `${formatMetric(hoveredSummary[metric])} · ${hoveredSummary.sessionCount} sess`
+                ? `${formatMetric(hoveredSummary[metric])} · ${hoveredSummary.sessionCount} sess · ${Math.round(hoveredRatio * 100)}%`
                 : 'No stimulus in range'}
             </span>
           </>
@@ -364,121 +369,399 @@ export function AnatomicalBodyMap({
         )}
       </div>
 
-      {/* Crisp B&W Reference Anatomy PNG + Multiply Monochrome Overlays */}
-      <div className="bg-white border border-neutral-200 rounded-2xl p-2 sm:p-4 flex flex-col items-center">
-        <div className="grid grid-cols-2 w-full max-w-[520px] text-center text-[11px] font-bold uppercase tracking-widest text-neutral-500 mb-1">
-          <span>Front</span>
-          <span>Back</span>
-        </div>
-        <svg
-          viewBox="0 0 612 612"
-          className="w-full max-w-[520px] h-auto select-none"
-          role="img"
-          aria-label="Front and back anatomical muscle output map"
+      {/* Gallery Plate + Ranked Breakdown (2-column on desktop, stacked on mobile) */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_256px] gap-4 items-stretch">
+        {/* Archival Anatomical Engraving Plate */}
+        <div
+          className="relative rounded-2xl border border-[var(--color-border)] px-0.5 py-2 sm:px-3 sm:py-3 flex flex-col items-center justify-center overflow-hidden transition-colors duration-200"
+          style={{ backgroundColor: plateBg }}
         >
-          {/* Base crisp line-art reference */}
-          <image
-            href="./assets/muscle-map-ref.png"
-            x="0"
-            y="0"
-            width="612"
-            height="612"
-            preserveAspectRatio="xMidYMid meet"
+          <div className="relative w-full max-w-[540px]">
+            <svg
+              viewBox="36 0 540 594"
+              className="w-full h-auto block select-none"
+              role="img"
+              aria-label="Front and back anatomical muscle output map"
+            >
+              <defs>
+                <clipPath id={clipIds.pecLeft}>
+                  <path d={UNIFIED_CLIP_PATHS.pecLeft} />
+                </clipPath>
+                <clipPath id={clipIds.pecRight}>
+                  <path d={UNIFIED_CLIP_PATHS.pecRight} />
+                </clipPath>
+                <clipPath id={clipIds.deltLeft}>
+                  <path d={UNIFIED_CLIP_PATHS.deltLeft} />
+                </clipPath>
+                <clipPath id={clipIds.deltRight}>
+                  <path d={UNIFIED_CLIP_PATHS.deltRight} />
+                </clipPath>
+                <clipPath id={clipIds.trapLeft}>
+                  <path d={UNIFIED_CLIP_PATHS.trapLeft} />
+                </clipPath>
+                <clipPath id={clipIds.trapRight}>
+                  <path d={UNIFIED_CLIP_PATHS.trapRight} />
+                </clipPath>
+              </defs>
+
+              {/* Layer 1: Archival backing (warm paper in light, deep charcoal in dark) */}
+              <rect x="36" y="0" width="540" height="594" fill={plateBg} />
+
+              {/* Subtle editorial plate labels aligned to figure centers (x=174, x=438) */}
+              <text
+                x="174"
+                y="16"
+                textAnchor="middle"
+                fill={labelInk}
+                fontSize="12"
+                fontWeight="700"
+                letterSpacing="3.4"
+                className="pointer-events-none select-none"
+              >
+                FRONT
+              </text>
+              <text
+                x="438"
+                y="16"
+                textAnchor="middle"
+                fill={labelInk}
+                fontSize="12"
+                fontWeight="700"
+                letterSpacing="3.4"
+                className="pointer-events-none select-none"
+              >
+                BACK
+              </text>
+
+              {/* Hairline vertical engraving rule separating front & back plates */}
+              <line
+                x1="306"
+                y1="26"
+                x2="306"
+                y2="584"
+                stroke={dividerInk}
+                strokeWidth="0.9"
+                className="pointer-events-none"
+              />
+
+              {/* Layer 2A: Non-split pixel-exact enclosed muscle contour fills */}
+              <g>
+                {ANATOMICAL_MUSCLES.map((muscle) => {
+                  const paths = MUSCLE_MAP_PATHS[muscle];
+                  if (!paths || paths.length === 0) return null;
+                  const fill = getFill(muscle);
+                  const stroke = getStroke(fill);
+                  return (
+                    <g key={muscle} {...muscleHandlers(muscle)}>
+                      {paths.map((d, i) => (
+                        <path
+                          key={i}
+                          d={d}
+                          fill={fill}
+                          stroke={stroke}
+                          strokeWidth="1.05"
+                          strokeLinejoin="round"
+                          className="transition-[fill,stroke] duration-150 ease-out"
+                        />
+                      ))}
+                    </g>
+                  );
+                })}
+              </g>
+
+              {/* Layer 2B: Razor-sharp <clipPath> split compartments (shared Bezier seams!) */}
+              {/* Back Trapezius base (full unified contours) + mirror-symmetric Rhomboids inset */}
+              <g {...muscleHandlers('Trapezius')}>
+                <path
+                  d={UNIFIED_CLIP_PATHS.trapLeft}
+                  fill={getFill('Trapezius')}
+                  stroke={getStroke(getFill('Trapezius'))}
+                  strokeWidth="1.05"
+                  strokeLinejoin="round"
+                  className="transition-[fill,stroke] duration-150 ease-out"
+                />
+                <path
+                  d={UNIFIED_CLIP_PATHS.trapRight}
+                  fill={getFill('Trapezius')}
+                  stroke={getStroke(getFill('Trapezius'))}
+                  strokeWidth="1.05"
+                  strokeLinejoin="round"
+                  className="transition-[fill,stroke] duration-150 ease-out"
+                />
+              </g>
+              <g {...muscleHandlers('Rhomboids')}>
+                <path
+                  d={SPLIT_SHAPES.rhomboidLeft}
+                  clipPath={`url(#${clipIds.trapLeft})`}
+                  fill={getFill('Rhomboids')}
+                  stroke={getStroke(getFill('Rhomboids'))}
+                  strokeWidth="0.9"
+                  strokeLinejoin="round"
+                  className="transition-[fill,stroke] duration-150 ease-out"
+                />
+                <path
+                  d={SPLIT_SHAPES.rhomboidRight}
+                  clipPath={`url(#${clipIds.trapRight})`}
+                  fill={getFill('Rhomboids')}
+                  stroke={getStroke(getFill('Rhomboids'))}
+                  strokeWidth="0.9"
+                  strokeLinejoin="round"
+                  className="transition-[fill,stroke] duration-150 ease-out"
+                />
+              </g>
+
+              {/* Front Chest: Upper Pec vs Mid/Lower Pec clipped identically to unified pec contours */}
+              <g {...muscleHandlers('Upper Pec')}>
+                <path
+                  d={SPLIT_SHAPES.pecLeftUpper}
+                  clipPath={`url(#${clipIds.pecLeft})`}
+                  fill={getFill('Upper Pec')}
+                  stroke={getStroke(getFill('Upper Pec'))}
+                  strokeWidth="1.0"
+                  strokeLinejoin="round"
+                  className="transition-[fill,stroke] duration-150 ease-out"
+                />
+                <path
+                  d={SPLIT_SHAPES.pecRightUpper}
+                  clipPath={`url(#${clipIds.pecRight})`}
+                  fill={getFill('Upper Pec')}
+                  stroke={getStroke(getFill('Upper Pec'))}
+                  strokeWidth="1.0"
+                  strokeLinejoin="round"
+                  className="transition-[fill,stroke] duration-150 ease-out"
+                />
+              </g>
+              <g {...muscleHandlers('Mid/Lower Pec')}>
+                <path
+                  d={SPLIT_SHAPES.pecLeftLower}
+                  clipPath={`url(#${clipIds.pecLeft})`}
+                  fill={getFill('Mid/Lower Pec')}
+                  stroke={getStroke(getFill('Mid/Lower Pec'))}
+                  strokeWidth="1.0"
+                  strokeLinejoin="round"
+                  className="transition-[fill,stroke] duration-150 ease-out"
+                />
+                <path
+                  d={SPLIT_SHAPES.pecRightLower}
+                  clipPath={`url(#${clipIds.pecRight})`}
+                  fill={getFill('Mid/Lower Pec')}
+                  stroke={getStroke(getFill('Mid/Lower Pec'))}
+                  strokeWidth="1.0"
+                  strokeLinejoin="round"
+                  className="transition-[fill,stroke] duration-150 ease-out"
+                />
+              </g>
+
+              {/* Front Deltoids: Lateral vs Anterior clipped identically to unified delt contours */}
+              <g {...muscleHandlers('Lateral Delts')}>
+                <path
+                  d={SPLIT_SHAPES.deltLeftLateral}
+                  clipPath={`url(#${clipIds.deltLeft})`}
+                  fill={getFill('Lateral Delts')}
+                  stroke={getStroke(getFill('Lateral Delts'))}
+                  strokeWidth="1.0"
+                  strokeLinejoin="round"
+                  className="transition-[fill,stroke] duration-150 ease-out"
+                />
+                <path
+                  d={SPLIT_SHAPES.deltRightLateral}
+                  clipPath={`url(#${clipIds.deltRight})`}
+                  fill={getFill('Lateral Delts')}
+                  stroke={getStroke(getFill('Lateral Delts'))}
+                  strokeWidth="1.0"
+                  strokeLinejoin="round"
+                  className="transition-[fill,stroke] duration-150 ease-out"
+                />
+              </g>
+              <g {...muscleHandlers('Anterior Delts')}>
+                <path
+                  d={SPLIT_SHAPES.deltLeftAnterior}
+                  clipPath={`url(#${clipIds.deltLeft})`}
+                  fill={getFill('Anterior Delts')}
+                  stroke={getStroke(getFill('Anterior Delts'))}
+                  strokeWidth="1.0"
+                  strokeLinejoin="round"
+                  className="transition-[fill,stroke] duration-150 ease-out"
+                />
+                <path
+                  d={SPLIT_SHAPES.deltRightAnterior}
+                  clipPath={`url(#${clipIds.deltRight})`}
+                  fill={getFill('Anterior Delts')}
+                  stroke={getStroke(getFill('Anterior Delts'))}
+                  strokeWidth="1.0"
+                  strokeLinejoin="round"
+                  className="transition-[fill,stroke] duration-150 ease-out"
+                />
+              </g>
+
+              {/* Delicate internal seam curves clipped cleanly inside each unified contour */}
+              <g className="pointer-events-none" fill="none" stroke={seamInk} strokeWidth="0.7" strokeLinecap="round">
+                <path d={SPLIT_SEAM_CURVES.pecLeft} clipPath={`url(#${clipIds.pecLeft})`} />
+                <path d={SPLIT_SEAM_CURVES.pecRight} clipPath={`url(#${clipIds.pecRight})`} />
+                <path d={SPLIT_SEAM_CURVES.deltLeft} clipPath={`url(#${clipIds.deltLeft})`} />
+                <path d={SPLIT_SEAM_CURVES.deltRight} clipPath={`url(#${clipIds.deltRight})`} />
+                <path d={SPLIT_SEAM_CURVES.rhomboidLeft} clipPath={`url(#${clipIds.trapLeft})`} />
+                <path d={SPLIT_SEAM_CURVES.rhomboidRight} clipPath={`url(#${clipIds.trapRight})`} />
+              </g>
+
+              {/* Refined contour lift on hovered/focused muscle (below ink layer) */}
+              {hoveredMuscle && (
+                <g className="pointer-events-none">{renderSplitHoverRing(hoveredMuscle)}</g>
+              )}
+
+              {/* Layer 3: Crisp reference ink line-art ON TOP
+                  Light: multiply (ink black lines over warm archival paper)
+                  Dark:  invert(1) + screen (muted ivory lines over dark charcoal) */}
+              <image
+                href="./assets/muscle-map-ref.png"
+                x="0"
+                y="0"
+                width="612"
+                height="612"
+                preserveAspectRatio="xMidYMid meet"
+                style={
+                  isLight
+                    ? { mixBlendMode: 'multiply', opacity: 0.92 }
+                    : { filter: 'invert(1)', mixBlendMode: 'screen', opacity: 0.84 }
+                }
+                className="pointer-events-none"
+              />
+            </svg>
+          </div>
+        </div>
+
+        {/* Right Panel on Desktop: Ranked Stimulus Breakdown + Intensity Scale */}
+        <aside className="hidden lg:flex flex-col justify-between gap-4 p-3.5 rounded-2xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)]">
+          <div className="space-y-2.5 min-h-0 flex-1">
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+              <span>Top Muscles</span>
+              <span className="text-[var(--color-text-subtle)] font-semibold normal-case tracking-normal">
+                {metric === 'weightedSets' ? 'sets' : 'pts'}
+              </span>
+            </div>
+
+            {sortedByMetric.length === 0 ? (
+              <p className="text-[11px] text-[var(--color-text-subtle)] py-4">
+                Log working sets to rank muscle output.
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                {sortedByMetric.slice(0, 12).map((item) => {
+                  const rawRatio = maxVal > 0 ? item[metric] / maxVal : 0;
+                  const isActive =
+                    hoveredMuscle === item.muscle || selectedMuscle === item.muscle;
+                  return (
+                    <button
+                      key={item.muscle}
+                      type="button"
+                      onMouseEnter={() => setHoveredMuscle(item.muscle)}
+                      onMouseLeave={() => setHoveredMuscle(null)}
+                      onFocus={() => setHoveredMuscle(item.muscle)}
+                      onBlur={() => setHoveredMuscle(null)}
+                      onClick={() => setSelectedMuscle(item.muscle)}
+                      className={`w-full text-left px-2.5 py-1.5 rounded-xl border transition-colors space-y-1 ${
+                        isActive
+                          ? 'bg-[var(--color-surface)] border-[var(--color-text)]'
+                          : 'bg-[var(--color-surface)]/55 border-transparent hover:border-[var(--color-border)] hover:bg-[var(--color-surface)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="flex items-center gap-1.5 min-w-0 font-semibold text-[var(--color-text)]">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full border border-[var(--color-border)] shrink-0"
+                            style={{ backgroundColor: getSwatchColor(rawRatio, isLight) }}
+                          />
+                          <span className="truncate">{item.muscle}</span>
+                        </span>
+                        <span className="tabular-nums font-bold text-[var(--color-text-muted)] shrink-0">
+                          {formatCompactMetric(item[metric])}
+                        </span>
+                      </div>
+                      <div className="h-1 w-full rounded-full bg-[var(--color-surface-sunken)] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[var(--color-text)]"
+                          style={{ width: `${Math.max(4, Math.round(rawRatio * 100))}%` }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Theme-synced 6-stop legend inside desktop sidebar */}
+          <div className="pt-2.5 border-t border-[var(--color-border)]/80 space-y-1.5">
+            <div
+              className="h-2 w-full rounded-full border border-[var(--color-border)]"
+              style={{ background: legendGradient }}
+            />
+            <div className="flex items-center justify-between text-[11px] text-[var(--color-text-subtle)] tabular-nums">
+              <span>No load</span>
+              <span>Peak{maxVal > 0 ? ` (${formatCompactMetric(maxVal)})` : ''}</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {/* Mobile / Tablet Legend + Wrapping Muscle Chips */}
+      <div className="lg:hidden space-y-3 pb-1">
+        <div className="flex items-center justify-center gap-2.5 text-[11px] text-[var(--color-text-subtle)]">
+          <span className="font-medium">No load</span>
+          <div
+            className="h-2.5 w-40 sm:w-48 rounded-full border border-[var(--color-border)]"
+            style={{ background: legendGradient }}
           />
+          <span className="font-medium tabular-nums">
+            Peak{maxVal > 0 ? ` (${formatCompactMetric(maxVal)})` : ''}
+          </span>
+        </div>
 
-          {/* Interactive monochrome muscle overlays blended with multiply */}
-          <g style={{ mixBlendMode: 'multiply' }}>
-            {OVERLAY_REGIONS.map((region, idx) => {
-              const val = valueMap.get(region.muscle) || 0;
-              const ratio = maxVal > 0 ? val / maxVal : 0;
-              const isHovered = hoveredMuscle === region.muscle;
-              const style = getOverlayStyle(ratio, isHovered);
-
+        {sortedByMetric.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--color-border-subtle)]/80">
+            {sortedByMetric.slice(0, 12).map((item) => {
+              const rawRatio = maxVal > 0 ? item[metric] / maxVal : 0;
+              const isActive = hoveredMuscle === item.muscle || selectedMuscle === item.muscle;
               return (
-                <g
-                  key={`${region.muscle}-${idx}`}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`${region.label}: ${val > 0 ? Math.round(val).toLocaleString() : '0'}`}
-                  onMouseEnter={() => setHoveredMuscle(region.muscle)}
+                <button
+                  key={item.muscle}
+                  type="button"
+                  onMouseEnter={() => setHoveredMuscle(item.muscle)}
                   onMouseLeave={() => setHoveredMuscle(null)}
-                  onFocus={() => setHoveredMuscle(region.muscle)}
+                  onFocus={() => setHoveredMuscle(item.muscle)}
                   onBlur={() => setHoveredMuscle(null)}
-                  onClick={() => setSelectedMuscle(region.muscle)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedMuscle(region.muscle);
-                    }
-                  }}
-                  className="cursor-pointer outline-none"
+                  onClick={() => setSelectedMuscle(item.muscle)}
+                  className={`px-2.5 py-1 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                    isActive
+                      ? 'bg-[var(--color-surface-raised)] border-[var(--color-text)] text-[var(--color-text)]'
+                      : 'bg-[var(--color-surface-sunken)] border-[var(--color-border)] hover:border-[var(--color-text-muted)] text-[var(--color-text)]'
+                  }`}
                 >
-                  {region.paths.map((d, i) => (
-                    <path
-                      key={i}
-                      d={d}
-                      fill={style.fill}
-                      fillOpacity={style.opacity}
-                      stroke={isHovered ? '#000000' : 'transparent'}
-                      strokeWidth={isHovered ? 2.2 : 0}
-                      strokeLinejoin="round"
-                      className="transition-all duration-150"
-                    />
-                  ))}
-                </g>
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-[var(--color-border)] shrink-0"
+                    style={{ backgroundColor: getSwatchColor(rawRatio, isLight) }}
+                  />
+                  <span>{item.muscle}</span>
+                  <span className="text-[var(--color-text-subtle)] tabular-nums">
+                    {formatCompactMetric(item[metric])}
+                  </span>
+                </button>
               );
             })}
-          </g>
-        </svg>
+          </div>
+        )}
       </div>
 
-      {/* Monochrome Intensity Legend */}
-      <div className="flex items-center justify-center gap-2 text-[11px] text-[var(--color-text-subtle)]">
-        <span>Low</span>
-        <div
-          className="h-2.5 w-32 rounded-full border border-neutral-300"
-          style={{
-            background: 'linear-gradient(90deg, #f4f4f4 0%, #b3b3b3 40%, #525252 75%, #111111 100%)',
-          }}
-        />
-        <span>Peak</span>
-      </div>
-
-      {/* Accessible Top Muscles Chips */}
-      {ranked.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 pt-1">
-          {ranked.slice(0, 12).map((item) => {
-            const pct = maxVal > 0 ? Math.round((item[metric] / maxVal) * 100) : 0;
-            const lightness = Math.round(90 - (pct / 100) * 80);
-            return (
-              <button
-                key={item.muscle}
-                type="button"
-                onClick={() => setSelectedMuscle(item.muscle)}
-                className="px-2.5 py-1 rounded-xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)] hover:border-[var(--color-text)] text-[11px] font-semibold text-[var(--color-text)] inline-flex items-center gap-1.5 transition-colors"
-              >
-                <span
-                  className="w-2.5 h-2.5 rounded-full border border-neutral-400 shrink-0"
-                  style={{ backgroundColor: `hsl(0, 0%, ${lightness}%)` }}
-                />
-                <span>{item.muscle}</span>
-                <span className="text-[var(--color-text-subtle)] tabular-nums">
-                  {metric === 'weightedSets' ? item.weightedSets : Math.round(item[metric]).toLocaleString()}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Click-to-Inspect Muscle Progression Popup */}
+      {/* Click-to-Inspect Muscle Progression Modal */}
       {selectedMuscle && (
         <MuscleProgressModal
           muscle={selectedMuscle}
           summary={selectedSummary}
+          ratio={selectedRatio}
           grandTotal={grandTotal}
           trend={selectedTrend}
           contributions={selectedContribs}
+          isLight={isLight}
           onClose={() => setSelectedMuscle(null)}
         />
       )}
@@ -489,25 +772,40 @@ export function AnatomicalBodyMap({
 function MuscleProgressModal({
   muscle,
   summary,
+  ratio,
   grandTotal,
   trend,
   contributions,
+  isLight,
   onClose,
 }: {
   muscle: AnatomicalMuscle;
   summary?: MuscleOutputSummary;
+  ratio: number;
   grandTotal: number;
   trend: MuscleOutputTrendPoint[];
   contributions: MuscleExerciseContribution[];
+  isLight: boolean;
   onClose: () => void;
 }) {
   useBodyScrollLock(true);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   const sharePct =
     summary && grandTotal > 0 ? ((summary.totalOutput / grandTotal) * 100).toFixed(1) : '0.0';
+  const totalContribOutput = contributions.reduce((sum, c) => sum + c.output, 0);
+  const peakPct = Math.round(ratio * 100);
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in"
+      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-label={`${muscle} progression`}
@@ -517,49 +815,76 @@ function MuscleProgressModal({
         className="bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-2">
-          <div>
+        {/* Modal Header */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-0.5 min-w-0">
             <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
               Muscle Output Progression
             </div>
-            <h4 className="text-lg font-black text-[var(--color-text)]">{muscle}</h4>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h4 className="text-lg font-black tracking-tight text-[var(--color-text)]">
+                {MUSCLE_DESCRIPTIONS[muscle] || muscle}
+              </h4>
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[var(--color-surface-sunken)] border border-[var(--color-border)] text-[11px] font-semibold text-[var(--color-text-muted)] tabular-nums">
+                <span
+                  className="w-2 h-2 rounded-full border border-[var(--color-border)]"
+                  style={{ backgroundColor: getSwatchColor(ratio, isLight) }}
+                />
+                {peakPct}% of peak
+              </span>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close muscle progression modal"
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-[var(--color-surface-sunken)] border border-[var(--color-border)] text-[var(--color-text)]"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-[var(--color-surface-sunken)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-text-muted)] shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Summary KPIs */}
+        {/* Summary KPI Row */}
         <div className="grid grid-cols-3 gap-2">
-          <div className="p-3 rounded-2xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)]">
+          <div className="p-3 rounded-2xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)] space-y-0.5">
             <div className="text-[11px] text-[var(--color-text-subtle)]">Total Output</div>
             <div className="text-base font-black text-[var(--color-text)] tabular-nums">
               {summary ? summary.totalOutput.toLocaleString() : '0'}
             </div>
-          </div>
-          <div className="p-3 rounded-2xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)]">
-            <div className="text-[11px] text-[var(--color-text-subtle)]">Weighted Sets</div>
-            <div className="text-base font-black text-[var(--color-text)] tabular-nums">
-              {summary ? summary.weightedSets : '0'}
+            <div className="text-[11px] text-[var(--color-text-subtle)] tabular-nums">
+              {summary ? `${summary.sessionCount} sessions` : '0 sessions'}
             </div>
           </div>
-          <div className="p-3 rounded-2xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)]">
-            <div className="text-[11px] text-[var(--color-text-subtle)]">Share</div>
+          <div className="p-3 rounded-2xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)] space-y-0.5">
+            <div className="text-[11px] text-[var(--color-text-subtle)]">Weighted Sets</div>
+            <div className="text-base font-black text-[var(--color-text)] tabular-nums">
+              {summary ? summary.weightedSets.toFixed(1) : '0.0'}
+            </div>
+            <div className="text-[11px] text-[var(--color-text-subtle)] tabular-nums">
+              {summary ? `Avg ${summary.avgOutputPerSession.toLocaleString()}` : 'Avg 0'}
+            </div>
+          </div>
+          <div className="p-3 rounded-2xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)] space-y-0.5">
+            <div className="text-[11px] text-[var(--color-text-subtle)]">Plan Share</div>
             <div className="text-base font-black text-[var(--color-text)] tabular-nums">
               {sharePct}%
             </div>
+            <div className="text-[11px] text-[var(--color-text-subtle)]">of total load</div>
           </div>
         </div>
 
-        {/* TrendChart */}
-        <div className="p-3 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)]">
+        {/* Session Progression TrendChart with explicit unit context */}
+        <div className="p-3 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] space-y-1.5">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+              Session Trend
+            </span>
+            <span className="text-[11px] font-medium text-[var(--color-text-subtle)] tabular-nums">
+              pts / session
+            </span>
+          </div>
           <TrendChart
-            title={`${muscle} output trend`}
+            title={`${muscle.replace(/[^a-zA-Z0-9\s]/g, ' ')} output trend`}
             data={trend.map((pt) => ({
               xLabel: pt.xLabel,
               primaryValue: pt.outputScore,
@@ -567,39 +892,53 @@ function MuscleProgressModal({
             }))}
             primaryLabel="Output"
             emptyMessage="Log at least 2 sessions targeting this muscle to see progression."
-            height={190}
+            height={185}
           />
         </div>
 
-        {/* Exercise Contribution Breakdown */}
+        {/* Contributing Exercises with Visual % Share Bars */}
         <div className="space-y-2">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
-            Contributing Exercises (% stimulus from plan)
+          <div className="flex items-center justify-between">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+              Contributing Exercises
+            </div>
+            <span className="text-[11px] text-[var(--color-text-subtle)]">
+              % share of stimulus
+            </span>
           </div>
+
           {contributions.length === 0 ? (
-            <p className="text-xs text-[var(--color-text-subtle)]">
+            <p className="text-xs text-[var(--color-text-subtle)] py-2">
               No logged working sets contributed to {muscle} in this range.
             </p>
           ) : (
-            <div className="divide-y divide-[var(--color-border)] rounded-2xl border border-[var(--color-border)] overflow-hidden">
-              {contributions.map((c) => (
-                <div
-                  key={c.exerciseName}
-                  className="px-3 py-2.5 bg-[var(--color-surface)] flex items-center justify-between gap-2 text-xs"
-                >
-                  <div className="min-w-0">
-                    <span className="font-semibold text-[var(--color-text)] truncate block">
-                      {c.exerciseName}
-                    </span>
-                    <span className="text-[11px] text-[var(--color-text-subtle)]">
-                      {c.recruitmentPct}% recruitment weight
-                    </span>
+            <div className="divide-y divide-[var(--color-border)] rounded-2xl border border-[var(--color-border)] overflow-hidden bg-[var(--color-surface)]">
+              {contributions.map((c) => {
+                const contribShare =
+                  totalContribOutput > 0 ? (c.output / totalContribOutput) * 100 : 0;
+                return (
+                  <div key={c.exerciseName} className="px-3.5 py-2.5 space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[var(--color-text)] truncate">
+                        {c.exerciseName}
+                      </span>
+                      <span className="font-bold text-[var(--color-text)] tabular-nums shrink-0">
+                        {c.output.toLocaleString()} pts
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-[var(--color-surface-sunken)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[var(--color-text)] transition-[width] duration-300"
+                        style={{ width: `${Math.max(2, Math.min(100, contribShare))}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-[var(--color-text-subtle)] tabular-nums">
+                      <span>{c.recruitmentPct}% recruitment weight</span>
+                      <span>{contribShare.toFixed(1)}% of muscle load</span>
+                    </div>
                   </div>
-                  <span className="font-bold text-[var(--color-text)] tabular-nums shrink-0">
-                    {c.output.toLocaleString()} pts
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
