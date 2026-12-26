@@ -26,7 +26,15 @@ import {
 import { zipSync } from 'fflate';
 import { useFitness } from '../../context/FitnessContext';
 import { buildMlExportBundle } from '../../utils/mlExport';
-import { getDailyMetricsHistory } from '../../services/appleHealth/healthStorage';
+import {
+  getDailyMetricsHistory,
+  saveBodyMeasurementsBatch,
+  saveLabPanelsBatch,
+} from '../../services/appleHealth/healthStorage';
+import {
+  mergeLegacyImportIntoState,
+  parseLegacyWorkbooks,
+} from '../../utils/legacyImport';
 import { useAuth } from '../../context/AuthContext';
 import { saveUserFitnessState, loadUserFitnessState } from '../../services/firebase';
 import { FitnessGoal, UnitSystem } from '../../types';
@@ -215,6 +223,82 @@ export function SettingsModal({ onClose, onOpenProfile, onOpenHealthSync, onOpen
       setImportStatus(`Import failed: ${res.error}`);
     }
     setTimeout(() => setImportStatus(null), 3000);
+    e.target.value = '';
+  };
+
+  const handleImportLegacyOrInsights = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    try {
+      let mergedState = state;
+      let totalWeights = 0;
+      let totalCardio = 0;
+      let totalHabits = 0;
+      let totalLabs = 0;
+      let totalMeasurements = 0;
+      let totalInsights = 0;
+      const skippedFinance: string[] = [];
+
+      const xlsxBuffers: Uint8Array[] = [];
+      for (const file of files) {
+        if (file.name.toLowerCase().endsWith('.xlsx')) {
+          xlsxBuffers.push(new Uint8Array(await file.arrayBuffer()));
+        } else {
+          const parsed = JSON.parse(await file.text());
+          const { nextState, counts } = mergeLegacyImportIntoState(mergedState, parsed);
+          mergedState = nextState;
+          totalWeights += counts.weightsAdded;
+          totalCardio += counts.cardioAdded;
+          totalHabits += counts.habitsMerged;
+          totalInsights += counts.insightsLoaded;
+          if (Array.isArray(parsed.labPanels) && parsed.labPanels.length > 0) {
+            await saveLabPanelsBatch(parsed.labPanels);
+            totalLabs += parsed.labPanels.length;
+          }
+          if (Array.isArray(parsed.bodyMeasurements) && parsed.bodyMeasurements.length > 0) {
+            await saveBodyMeasurementsBatch(parsed.bodyMeasurements);
+            totalMeasurements += parsed.bodyMeasurements.length;
+          }
+        }
+      }
+
+      if (xlsxBuffers.length > 0) {
+        const bundle = parseLegacyWorkbooks(xlsxBuffers);
+        skippedFinance.push(...bundle.skippedFinancialSheets);
+        const { nextState, counts } = mergeLegacyImportIntoState(mergedState, bundle);
+        mergedState = nextState;
+        totalWeights += counts.weightsAdded;
+        totalCardio += counts.cardioAdded;
+        totalHabits += counts.habitsMerged;
+        if (bundle.labPanels.length > 0) {
+          await saveLabPanelsBatch(bundle.labPanels);
+          totalLabs += bundle.labPanels.length;
+        }
+        if (bundle.bodyMeasurements.length > 0) {
+          await saveBodyMeasurementsBatch(bundle.bodyMeasurements);
+          totalMeasurements += bundle.bodyMeasurements.length;
+        }
+      }
+
+      replaceFitnessState(mergedState);
+      const parts = [
+        totalWeights ? `${totalWeights} weights` : '',
+        totalCardio ? `${totalCardio} cardio` : '',
+        totalHabits ? `${totalHabits} habits` : '',
+        totalLabs ? `${totalLabs} lab panels` : '',
+        totalMeasurements ? `${totalMeasurements} body measurements` : '',
+        totalInsights ? `${totalInsights} verified insights` : '',
+      ].filter(Boolean);
+      const skipNote = skippedFinance.length > 0 ? ` (skipped financial: ${skippedFinance.join(', ')})` : '';
+      setImportStatus(
+        parts.length > 0
+          ? `Merged ${parts.join(', ')}${skipNote}`
+          : `No new records found to merge${skipNote}`
+      );
+    } catch (err: any) {
+      setImportStatus(`Legacy import failed: ${err?.message || 'Invalid file'}`);
+    }
+    setTimeout(() => setImportStatus(null), 5000);
     e.target.value = '';
   };
 
@@ -616,6 +700,18 @@ export function SettingsModal({ onClose, onOpenProfile, onOpenHealthSync, onOpen
               <span>Full Backup (JSON)</span>
             </button>
           </div>
+
+          <label className="min-h-[44px] w-full py-2 px-3 bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer">
+            <FileDown className="w-3.5 h-3.5 text-[var(--color-accent)] rotate-180" />
+            <span>Merge Legacy Sheets / Insights (.xlsx / .json)</span>
+            <input
+              type="file"
+              accept=".xlsx,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              multiple
+              className="hidden"
+              onChange={handleImportLegacyOrInsights}
+            />
+          </label>
 
           {importStatus && (
             <div className="text-[11px] text-[var(--color-text-muted)]">{importStatus}</div>
