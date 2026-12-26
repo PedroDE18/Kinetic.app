@@ -16,6 +16,7 @@ export interface TrendChartProps {
   secondaryLabel?: string;
   emptyMessage?: string;
   height?: number;
+  expanded?: boolean;
   showAreaGradient?: boolean;
   compact?: boolean;
 }
@@ -54,6 +55,7 @@ export function TrendChart({
   secondaryLabel = 'Raw',
   emptyMessage = 'Not enough data to graph yet',
   height = 160,
+  expanded = false,
   showAreaGradient = true,
   compact = false,
 }: TrendChartProps) {
@@ -83,12 +85,12 @@ export function TrendChart({
   const max = rawMax + padding;
   const range = max - min || 1;
 
-  const width = 340;
-  const chartHeight = height;
-  const padLeft = compact ? 6 : 14;
-  const padRight = compact ? 6 : 14;
-  const padTop = compact ? 6 : 16;
-  const padBottom = compact ? 6 : 24;
+  const width = expanded ? 820 : 480;
+  const chartHeight = expanded ? Math.max(height, 300) : height;
+  const padLeft = compact ? 6 : 16;
+  const padRight = compact ? 6 : 16;
+  const padTop = compact ? 6 : 18;
+  const padBottom = compact ? 6 : 26;
 
   const usableWidth = width - padLeft - padRight;
   const usableHeight = chartHeight - padTop - padBottom;
@@ -169,7 +171,8 @@ export function TrendChart({
       {/* SVG Vector Chart */}
       <svg
         viewBox={`0 0 ${width} ${chartHeight}`}
-        className="w-full h-full overflow-visible touch-none"
+        preserveAspectRatio="xMidYMid meet"
+        className="w-full h-auto max-h-[60vh] block overflow-visible touch-none"
         role="img"
         aria-label={`${title} chart showing ${data.length} records. Latest value is ${
           data[data.length - 1].primaryValue
@@ -297,8 +300,8 @@ export function TrendChart({
                     y={chartHeight - 4}
                     textAnchor="middle"
                     style={{ fill: 'var(--color-text-subtle)' }}
-                    fontSize="8"
-                    fontWeight="bold"
+                    fontSize="11"
+                    fontWeight="600"
                   >
                     {p.data.xLabel}
                   </text>

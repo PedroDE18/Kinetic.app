@@ -258,19 +258,35 @@ export function TrainView() {
                           className="w-full py-3 flex items-center justify-between gap-2 text-left rounded-xl hover:bg-[var(--color-surface-raised)] transition-colors focus-visible:outline-[var(--color-accent)]"
                         >
                           <div className="min-w-0">
-                            <div className="text-sm font-medium text-[var(--color-text)] truncate">{wo.name}</div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-sm font-medium text-[var(--color-text)] truncate">{wo.name}</span>
+                              {wo.linkedSessionId && (
+                                <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-[var(--color-surface-sunken)] border border-[var(--color-border)] text-[var(--color-text-subtle)] shrink-0">
+                                  Linked
+                                </span>
+                              )}
+                            </div>
                             <div className="text-[11px] text-[var(--color-text-muted)] mt-0.5 tabular-nums">
                               {formatDisplayDate(getLocalDateString(new Date(wo.startTime)))} •{' '}
-                              {Math.round(wo.durationSeconds / 60)} min • {wo.exercises.length} moves
+                              {Math.round(wo.durationSeconds / 60)} min
+                              {wo.exercises.length > 0 ? ` • ${wo.exercises.length} moves` : ' • Wearable log'}
                             </div>
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
                             <div className="text-right">
-                              <div className="text-xs font-semibold text-[var(--color-accent)] tabular-nums">
-                                {wo.totalVolumeKg.toLocaleString()} kg
-                              </div>
-                              <span className="text-[10px] text-[var(--color-text-subtle)]">volume</span>
+                              {wo.totalVolumeKg > 0 ? (
+                                <>
+                                  <div className="text-xs font-semibold text-[var(--color-accent)] tabular-nums">
+                                    {wo.totalVolumeKg.toLocaleString()} kg
+                                  </div>
+                                  <span className="text-[11px] text-[var(--color-text-subtle)]">volume</span>
+                                </>
+                              ) : (
+                                <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--color-surface-sunken)] border border-[var(--color-border)] text-[var(--color-text-subtle)]">
+                                  No load
+                                </span>
+                              )}
                             </div>
                             <ChevronRight className="w-4 h-4 text-[var(--color-text-subtle)] shrink-0" />
                           </div>

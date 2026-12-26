@@ -34,6 +34,11 @@ export function FoodLibraryTab({
   const [quickAddedMsg, setQuickAddedMsg] = useState<string | null>(null);
   const [openFoodFactsResults, setOpenFoodFactsResults] = useState<BarcodeFoodItem[]>([]);
   const [isSearchingOff, setIsSearchingOff] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(30);
+
+  useEffect(() => {
+    setVisibleCount(30);
+  }, [searchQuery, selectedCategory]);
 
   useEffect(() => {
     const q = searchQuery.trim();
@@ -412,7 +417,7 @@ export function FoodLibraryTab({
         </div>
       ) : (
         <div className="divide-y divide-[var(--color-border)]">
-          {filteredFoods.map((item) => (
+          {filteredFoods.slice(0, visibleCount).map((item) => (
             <div
               key={item.id}
               className="flex items-stretch py-2.5 px-2 -mx-0.5 rounded-xl hover:bg-[var(--color-surface-raised)]/40 transition-colors group"
@@ -457,6 +462,17 @@ export function FoodLibraryTab({
               </button>
             </div>
           ))}
+          {filteredFoods.length > visibleCount && (
+            <div className="pt-3 pb-1 text-center">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((c) => c + 40)}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text)] hover:border-[var(--color-accent)] transition-colors"
+              >
+                Show more ({filteredFoods.length - visibleCount} remaining)
+              </button>
+            </div>
+          )}
         </div>
       )}
 

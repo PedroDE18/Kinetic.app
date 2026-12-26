@@ -1,4 +1,7 @@
+import { gunzipSync, gzipSync, strFromU8, strToU8 } from 'fflate';
+
 export const MAX_PAYLOAD_BYTES = 750_000;
+export const GZIP_PAYLOAD_PREFIX = 'gz:';
 
 export function utf8ByteLength(str: string): number {
   if (typeof TextEncoder !== 'undefined') {
@@ -244,4 +247,74 @@ export function prepareFitnessStatePayload(state: any, maxBytes: number = MAX_PA
   }
 
   return '{}';
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.from(bytes).toString('base64');
+  }
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+  if (typeof Buffer !== 'undefined') {
+    return new Uint8Array(Buffer.from(b64, 'base64'));
+  }
+  const binary = atob(b64);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    out[i] = binary.charCodeAt(i);
+  }
+  return out;
+}
+
+/**
+ * Encodes FitnessState for Firestore using fflate gzip + base64 ("gz:...") when it reduces
+ * byte size and keeps full lossless history safely below the 800 KB firestore.rules ceiling.
+ * Falls back to prepareFitnessStatePayload pruning only if even compressed payload exceeds maxBytes.
+ */
+export function encodeFitnessStateForFirestore(
+  state: any,
+  maxBytes: number = MAX_PAYLOAD_BYTES
+): string {
+  const safeState: Record<string, unknown> =
+    state && typeof state === 'object' && !Array.isArray(state) ? state : {};
+  const rawJson = JSON.stringify(safeState) ?? '{}';
+  try {
+    const compressed = GZIP_PAYLOAD_PREFIX + bytesToBase64(gzipSync(strToU8(rawJson)));
+    if (utf8ByteLength(compressed) <= maxBytes && compressed.length < rawJson.length) {
+      return compressed;
+    }
+    if (utf8ByteLength(rawJson) <= maxBytes) {
+      return rawJson;
+    }
+    // Raw exceeds limit and full compressed still exceeds limit: prune first, then compress
+    const pruned = prepareFitnessStatePayload(safeState, maxBytes * 4);
+    const prunedCompressed = GZIP_PAYLOAD_PREFIX + bytesToBase64(gzipSync(strToU8(pruned)));
+    if (utf8ByteLength(prunedCompressed) <= maxBytes) {
+      return prunedCompressed;
+    }
+  } catch {
+    // Fall through to plain JSON pruning
+  }
+  return prepareFitnessStatePayload(safeState, maxBytes);
+}
+
+/**
+ * Decodes Firestore payloadJson seamlessly supporting both gzip-compressed ("gz:...")
+ * and legacy plain JSON payloads.
+ */
+export function decodeFitnessStateFromFirestore(payloadJson: string): any {
+  if (typeof payloadJson !== 'string' || !payloadJson.length) return null;
+  if (payloadJson.startsWith(GZIP_PAYLOAD_PREFIX)) {
+    const rawBytes = base64ToBytes(payloadJson.slice(GZIP_PAYLOAD_PREFIX.length));
+    const jsonStr = strFromU8(gunzipSync(rawBytes));
+    return JSON.parse(jsonStr);
+  }
+  return JSON.parse(payloadJson);
 }

@@ -228,6 +228,7 @@ export function BiometricsProgressSection({
           {(expanded) => (
             <BarChart
               height={expanded ? 320 : 185}
+              expanded={expanded}
               unit="h"
               referenceValue={8}
               referenceLabel="8h goal"
@@ -249,6 +250,7 @@ export function BiometricsProgressSection({
           {(expanded) => (
             <ScatterChart
               height={expanded ? 320 : 185}
+              expanded={expanded}
               data={sleepVsHrvScatter}
               xLabel="Sleep (h)"
               yLabel="HRV (ms)"
@@ -264,10 +266,11 @@ export function BiometricsProgressSection({
           title="Habit Consistency"
           subtitle="Daily completed disciplines across active habits"
         >
-          {() => (
+          {(expanded) => (
             <HeatmapGrid
               values={habitHeatmap}
               weeks={heatmapWeeks}
+              expanded={expanded}
               unitLabel="habits"
               ariaLabel="Habit consistency heatmap"
             />
@@ -289,6 +292,7 @@ export function BiometricsProgressSection({
               primaryLabel="Mood"
               emptyMessage="Complete at least 2 mood check-ins or reflections to see trends."
               height={expanded ? 320 : 165}
+              expanded={expanded}
             />
           )}
         </ChartCard>

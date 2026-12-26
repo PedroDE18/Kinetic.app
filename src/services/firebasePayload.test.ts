@@ -1,6 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareFitnessStatePayload, utf8ByteLength } from './firebasePayload';
+import {
+  decodeFitnessStateFromFirestore,
+  encodeFitnessStateForFirestore,
+  GZIP_PAYLOAD_PREFIX,
+  prepareFitnessStatePayload,
+  utf8ByteLength,
+} from './firebasePayload';
 
 describe('firebasePayload - UTF-8 cap & newest-first pruning', () => {
   it('enforces <= 750,000 UTF-8 bytes even with multi-byte UTF-8 payloads', () => {
@@ -289,5 +295,25 @@ describe('firebasePayload - UTF-8 cap & newest-first pruning', () => {
     const bytes = utf8ByteLength(payload);
     assert.ok(bytes <= 10_000, `Expected <= 10,000 UTF-8 bytes, got ${bytes}`);
     assert.doesNotThrow(() => JSON.parse(payload));
+  });
+
+  it('compresses large state losslessly with fflate gz:base64 and decodes both compressed and legacy plain JSON', () => {
+    const richState = {
+      profile: { name: 'Pedro', goal: 'fat_loss' },
+      weights: Array.from({ length: 500 }, (_, i) => ({
+        date: `2025-01-${String((i % 28) + 1).padStart(2, '0')}`,
+        weightKg: 70 + (i % 5) * 0.2,
+        notes: 'Morning scale weigh-in fasting',
+      })),
+    };
+    const rawSize = utf8ByteLength(JSON.stringify(richState));
+    const encoded = encodeFitnessStateForFirestore(richState);
+    assert.ok(encoded.startsWith(GZIP_PAYLOAD_PREFIX));
+    assert.ok(utf8ByteLength(encoded) < rawSize * 0.35, `Expected >65% compression, raw=${rawSize}, encoded=${utf8ByteLength(encoded)}`);
+    const decoded = decodeFitnessStateFromFirestore(encoded);
+    assert.deepEqual(decoded, richState);
+
+    const legacyDecoded = decodeFitnessStateFromFirestore(JSON.stringify({ profile: { name: 'Legacy' } }));
+    assert.equal(legacyDecoded.profile.name, 'Legacy');
   });
 });

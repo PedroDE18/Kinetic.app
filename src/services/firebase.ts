@@ -13,7 +13,11 @@ import {
   onSnapshot,
 } from 'firebase/firestore';
 import { firebaseConfig } from './config';
-import { prepareFitnessStatePayload } from './firebasePayload';
+import {
+  decodeFitnessStateFromFirestore,
+  encodeFitnessStateForFirestore,
+  prepareFitnessStatePayload,
+} from './firebasePayload';
 import type { GarminNormalizedSyncPayload } from './garminSync';
 
 export const FIRESTORE_PAYLOAD_MAX_BYTES = 750_000;
@@ -79,7 +83,7 @@ export async function syncUserProfile(user: {
 export async function saveUserFitnessState(userId: string, state: any): Promise<boolean> {
   if (!userId) return false;
   try {
-    const payloadJson = prepareFitnessStatePayload(state, FIRESTORE_PAYLOAD_MAX_BYTES);
+    const payloadJson = encodeFitnessStateForFirestore(state, FIRESTORE_PAYLOAD_MAX_BYTES);
 
     const stateRef = doc(db, 'users', userId, 'fitnessData', 'state');
     await setDoc(stateRef, {
@@ -108,7 +112,7 @@ export async function loadUserFitnessState(userId: string): Promise<any | null> 
     }
     const data = snap.data();
     if (data && data.payloadJson) {
-      return JSON.parse(data.payloadJson);
+      return decodeFitnessStateFromFirestore(data.payloadJson);
     }
     return null;
   } catch (err) {

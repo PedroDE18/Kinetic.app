@@ -178,6 +178,8 @@ export interface ActiveWorkoutSession {
   activeExerciseIndex?: number;
 }
 
+export type SessionSource = 'manual' | 'apple_health' | 'garmin' | 'legacy_import';
+
 export interface CompletedWorkout {
   id: string;
   templateId?: string;
@@ -189,6 +191,11 @@ export interface CompletedWorkout {
   totalVolumeKg: number;
   personalRecordsAchieved?: string[];
   notes?: string;
+  source?: SessionSource;
+  externalId?: string;
+  linkedSessionId?: string;
+  caloriesBurned?: number;
+  avgHeartRateBpm?: number;
 }
 
 export type CardioActivityType =
@@ -216,6 +223,11 @@ export interface CardioSession {
   avgHeartRateBpm?: number;
   elevationMeters?: number;
   notes?: string;
+  source?: SessionSource;
+  externalId?: string;
+  linkedSessionId?: string;
+  avgCadenceSpm?: number;
+  avgPowerWatts?: number;
 }
 
 export type AffectiveWeather = 'radiant' | 'clear' | 'overcast' | 'turbulent' | 'stormy';
@@ -265,6 +277,8 @@ export interface UserProfile {
   heightCm: number;
   weightKg?: number;
   targetWeightKg?: number;
+  goalStartDate?: string; // YYYY-MM-DD when user started pursuing current weight target
+  goalStartWeightKg?: number; // Optional anchor weight on goalStartDate
   age?: number;
   sex?: SexType;
   activityLevel?: ActivityLevel;
@@ -505,4 +519,57 @@ export interface FastingLogRecord {
   completedTarget: boolean;
   status: 'completed' | 'ended_early';
   notes?: string;
+}
+
+/* =========================================================================
+   EUNOIA v3.2 — MEDICATIONS, LAB BIOMARKERS, MEASUREMENTS & ML INSIGHTS
+   ========================================================================= */
+
+export type MedicationStatus = 'taken' | 'missed';
+
+export interface MedicationItem {
+  id: string;
+  name: string;
+  dose?: string; // e.g. "5000 IU", "20 mg"
+  schedule: 'daily' | 'weekly' | 'as_needed';
+  timeSlot?: 'morning' | 'afternoon' | 'evening';
+  active: boolean;
+  /** Date YYYY-MM-DD -> 'taken' | 'missed'. Absent key represents 'unlogged'. */
+  logs: Record<string, MedicationStatus>;
+  notes?: string;
+}
+
+export interface LabPanel {
+  id: string;
+  date: string; // YYYY-MM-DD
+  source?: string;
+  markers: Record<string, number>;
+  notes?: string;
+}
+
+export interface BodyMeasurementRecord {
+  id: string;
+  date: string; // YYYY-MM-DD
+  measurementsCm: Record<string, number>; // e.g. waist, neck, chest, armLeft, thighLeft...
+  bodyFatPct?: number;
+  leanMassKg?: number;
+  fatMassKg?: number;
+  visceralFat?: number;
+  bodyWaterL?: number;
+}
+
+export interface VerifiedCorrelationInsight {
+  id: string;
+  layer: 'univariate' | 'missingness' | 'multivariate_ridge' | 'decision_tree';
+  feature: string;
+  target: string;
+  direction: 'positive' | 'negative';
+  effectSize: number; // Spearman rho, Cohen's d, standardized beta, or lift
+  effectLabel: string; // e.g. "ρ = +0.52", "d = -0.68", "β = +0.41"
+  qValue?: number; // Benjamini-Hochberg FDR q-value
+  cvBalancedAccuracy?: number; // For CART decision tree layer
+  baselineAccuracy?: number;
+  sampleSize: number;
+  summary: string;
+  category: 'habits' | 'medications' | 'biometrics' | 'mood' | 'training';
 }

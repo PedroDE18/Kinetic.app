@@ -10,6 +10,7 @@ export interface HeatmapDay {
 interface HeatmapGridProps {
   values: Map<string, number>;
   weeks?: number;
+  expanded?: boolean;
   ariaLabel?: string;
   unitLabel?: string;
   onCellClick?: (date: string, count: number) => void;
@@ -22,11 +23,13 @@ interface HeatmapGridProps {
 export function HeatmapGrid({
   values,
   weeks = 12,
+  expanded = false,
   ariaLabel = 'Consistency heatmap',
   unitLabel = 'entries',
   onCellClick,
 }: HeatmapGridProps) {
   const [hovered, setHovered] = useState<HeatmapDay | null>(null);
+  const displayWeeks = expanded ? Math.max(weeks, 24) : weeks;
 
   const { columns, maxCount } = useMemo(() => {
     const today = new Date(`${getLocalDateString()}T12:00:00`);
@@ -34,14 +37,14 @@ export function HeatmapGrid({
     const endSunday = new Date(today);
     endSunday.setDate(today.getDate() + (6 - dayOfWeek));
 
-    const totalDays = weeks * 7;
+    const totalDays = displayWeeks * 7;
     const startDate = new Date(endSunday);
     startDate.setDate(endSunday.getDate() - totalDays + 1);
 
     const cols: HeatmapDay[][] = [];
     let max = 1;
 
-    for (let w = 0; w < weeks; w++) {
+    for (let w = 0; w < displayWeeks; w++) {
       const col: HeatmapDay[] = [];
       for (let d = 0; d < 7; d++) {
         const cur = new Date(startDate);
@@ -58,7 +61,7 @@ export function HeatmapGrid({
     }
 
     return { columns: cols, maxCount: max };
-  }, [values, weeks]);
+  }, [values, displayWeeks]);
 
   const opacityFor = (count: number) => {
     if (count <= 0) return 0;
@@ -75,7 +78,7 @@ export function HeatmapGrid({
       <div className="flex gap-1.5 items-start overflow-x-auto pb-1">
         <div className="grid grid-rows-7 gap-1 shrink-0 pr-0.5 text-[11px] leading-none text-[var(--color-text-subtle)]">
           {dayLabels.map((lbl, idx) => (
-            <div key={idx} className="h-3.5 sm:h-4 flex items-center">
+            <div key={idx} className={`${expanded ? 'h-6' : 'h-3.5 sm:h-4'} flex items-center`}>
               {lbl}
             </div>
           ))}
@@ -83,7 +86,7 @@ export function HeatmapGrid({
 
         <div className="flex gap-1 flex-1 min-w-0 justify-between">
           {columns.map((col, wIdx) => (
-            <div key={wIdx} className="grid grid-rows-7 gap-1 flex-1 min-w-[12px]">
+            <div key={wIdx} className={`grid grid-rows-7 gap-1 flex-1 ${expanded ? 'min-w-[20px]' : 'min-w-[12px]'}`}>
               {col.map((cell) => {
                 const op = opacityFor(cell.count);
                 return (
@@ -94,7 +97,7 @@ export function HeatmapGrid({
                     onMouseLeave={() => setHovered(null)}
                     onClick={() => onCellClick?.(cell.date, cell.count)}
                     aria-label={`${cell.date}: ${cell.count} ${unitLabel}`}
-                    className={`h-3.5 sm:h-4 w-full rounded-[4px] border border-[var(--color-border)]/60 transition-transform hover:scale-110 ${
+                    className={`${expanded ? 'h-6' : 'h-3.5 sm:h-4'} w-full rounded-[4px] border border-[var(--color-border)]/60 transition-transform hover:scale-110 ${
                       onCellClick ? 'cursor-pointer' : 'cursor-default'
                     }`}
                     style={{
@@ -117,7 +120,7 @@ export function HeatmapGrid({
               {hovered.count} {unitLabel}
             </>
           ) : (
-            `Last ${weeks} weeks`
+            `Last ${displayWeeks} weeks`
           )}
         </span>
         <span className="inline-flex items-center gap-1">

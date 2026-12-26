@@ -52,8 +52,17 @@ export function CardioSessionRow({
             <span>{session.date}</span>
             <span>•</span>
             <span>
-              {formatDistance(session.distanceKm || 0, unitSystem)} in {session.durationMinutes} mins
+              {(session.distanceKm || 0) > 0
+                ? `${formatDistance(session.distanceKm || 0, unitSystem)}${session.durationMinutes > 0 ? ` in ${session.durationMinutes} min` : ''}`
+                : session.durationMinutes > 0
+                ? `${session.durationMinutes} min`
+                : 'Wearable log (no distance)'}
             </span>
+            {session.linkedSessionId && (
+              <span className="px-1.5 py-0.5 rounded-full bg-[var(--color-surface-sunken)] border border-[var(--color-border)] text-[var(--color-text-subtle)]">
+                Linked
+              </span>
+            )}
             {session.avgHeartRateBpm && (
               <>
                 <span>•</span>
@@ -75,10 +84,16 @@ export function CardioSessionRow({
 
       <div className="flex items-center gap-2 shrink-0">
         <div className="text-right">
-          <div className="text-xs font-bold text-[var(--color-text)]">
-            {session.caloriesBurned} kcal
-          </div>
-          <span className="text-[10px] text-[var(--color-text-subtle)]">burned</span>
+          {session.caloriesBurned > 0 ? (
+            <>
+              <div className="text-xs font-bold text-[var(--color-text)] tabular-nums">
+                {session.caloriesBurned} kcal
+              </div>
+              <span className="text-[11px] text-[var(--color-text-subtle)]">burned</span>
+            </>
+          ) : (
+            <span className="text-[11px] text-[var(--color-text-subtle)]">—</span>
+          )}
         </div>
         <button
           type="button"

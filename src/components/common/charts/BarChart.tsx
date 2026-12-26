@@ -13,6 +13,7 @@ export interface BarDatum {
 interface BarChartProps {
   data: BarDatum[];
   height?: number;
+  expanded?: boolean;
   unit?: string;
   referenceValue?: number;
   referenceLabel?: string;
@@ -31,6 +32,7 @@ interface BarChartProps {
 export function BarChart({
   data,
   height = 190,
+  expanded = false,
   unit = '',
   referenceValue,
   referenceLabel,
@@ -107,21 +109,22 @@ export function BarChart({
     );
   }
 
-  const width = 520;
+  const width = expanded ? 820 : 520;
+  const chartHeight = expanded ? Math.max(height, 300) : height;
   const padLeft = 44;
   const padRight = 14;
   const padTop = 18;
   const padBottom = 30;
   const innerW = width - padLeft - padRight;
-  const innerH = height - padTop - padBottom;
+  const innerH = chartHeight - padTop - padBottom;
   const range = bounds.max - bounds.min || 1;
   const yOf = (v: number) => padTop + innerH - ((v - bounds.min) / range) * innerH;
   const zeroY = yOf(0);
   const slotW = innerW / data.length;
-  const barW = Math.max(4, Math.min(34, slotW * 0.66));
+  const barW = Math.max(4, Math.min(expanded ? 42 : 34, slotW * 0.66));
 
   const yTicks = [bounds.min, (bounds.min + bounds.max) / 2, bounds.max];
-  const maxLabels = 7;
+  const maxLabels = expanded ? 12 : 7;
   const labelStep = Math.max(1, Math.ceil(data.length / maxLabels));
   const hovered = hoveredIdx !== null ? data[hoveredIdx] : null;
 
@@ -130,8 +133,9 @@ export function BarChart({
       <svg
         role="img"
         aria-label={ariaLabel}
-        viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-auto block overflow-visible"
+        viewBox={`0 0 ${width} ${chartHeight}`}
+        preserveAspectRatio="xMidYMid meet"
+        className="w-full h-auto max-h-[60vh] block overflow-visible"
         onMouseLeave={() => setHoveredIdx(null)}
       >
         {/* Horizontal hairline gridlines */}
@@ -216,7 +220,7 @@ export function BarChart({
                 {(idx % labelStep === 0 || idx === data.length - 1) && (
                   <text
                     x={cx}
-                    y={height - 10}
+                    y={chartHeight - 10}
                     textAnchor="middle"
                     fontSize="11"
                     fill={isHovered ? 'var(--color-text)' : 'var(--color-text-subtle)'}
@@ -259,7 +263,7 @@ export function BarChart({
               {(idx % labelStep === 0 || idx === data.length - 1) && (
                 <text
                   x={cx}
-                  y={height - 10}
+                  y={chartHeight - 10}
                   textAnchor="middle"
                   fontSize="11"
                   fill={isHovered ? 'var(--color-text)' : 'var(--color-text-subtle)'}

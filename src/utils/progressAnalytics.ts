@@ -12,6 +12,7 @@ import {
   calculateEffectiveLoadKg,
   calculateWeightTrend,
   getLocalDateString,
+  isSubstantiveCardio,
   resolveCurrentBodyWeightKg,
 } from './engine';
 
@@ -336,9 +337,11 @@ export interface WeeklyCardioPoint {
 export function computeWeeklyCardioVolume(
   sessions: CardioSession[],
   range: ProgressTimeRange,
-  todayStr = getLocalDateString()
+  todayStr = getLocalDateString(),
+  hideZeroImports = true
 ): WeeklyCardioPoint[] {
-  const filtered = filterByDateRange(sessions, (s) => s.date, range, todayStr);
+  const base = sessions.filter((s) => !s.linkedSessionId && (!hideZeroImports || isSubstantiveCardio(s)));
+  const filtered = filterByDateRange(base, (s) => s.date, range, todayStr);
   const byWeek = new Map<string, WeeklyCardioPoint>();
 
   for (const s of filtered) {
@@ -357,6 +360,43 @@ export function computeWeeklyCardioVolume(
       ...w,
       distanceKm: Number(w.distanceKm.toFixed(2)),
       minutes: Math.round(w.minutes),
+    }));
+}
+
+export interface WeeklyWeighInPoint {
+  weekKey: string;
+  label: string;
+  daysLogged: number;
+}
+
+/**
+ * Counts unique weigh-in days per ISO week (0..7) so consistency reflects weekly habit cadence
+ * rather than punishing normal once-per-day scale logs on a daily heatmap.
+ */
+export function computeWeeklyWeighInCounts(
+  weights: WeightRecord[],
+  range: ProgressTimeRange,
+  todayStr = getLocalDateString()
+): WeeklyWeighInPoint[] {
+  const filtered = filterByDateRange(weights, (w) => w.date, range, todayStr);
+  const daysByWeek = new Map<string, { label: string; days: Set<string> }>();
+
+  for (const w of filtered) {
+    if (!w.date || !Number.isFinite(w.weightKg) || w.weightKg <= 0) continue;
+    const day = w.date.slice(0, 10);
+    const wk = getWeekSortKey(day);
+    const label = getIsoWeekKey(day);
+    const cur = daysByWeek.get(wk) || { label, days: new Set<string>() };
+    cur.days.add(day);
+    daysByWeek.set(wk, cur);
+  }
+
+  return Array.from(daysByWeek.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([weekKey, entry]) => ({
+      weekKey,
+      label: entry.label,
+      daysLogged: Math.min(7, entry.days.size),
     }));
 }
 

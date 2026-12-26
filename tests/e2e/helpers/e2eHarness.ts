@@ -208,6 +208,8 @@ export function makeMinimalFitnessState(overrides: Partial<FitnessState> = {}): 
     fastingConfig: { protocol: '16:8', fastingHours: 16, eatingHours: 8 },
     activeFast: null,
     fastingLogs: [],
+    medications: [],
+    correlationInsights: [],
   };
 
   return {

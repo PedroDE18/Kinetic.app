@@ -20,6 +20,8 @@ import {
   calculateWeeklyInferredIntake,
   sumNutritionTotals,
   buildWeightTimelineWithProjection,
+  isSubstantiveWorkout,
+  isSubstantiveCardio,
 } from './engine';
 import { WeightRecord, LoggedFood, CompletedWorkout, CardioSession } from '../types';
 
@@ -371,6 +373,47 @@ test('resolveCurrentBodyWeightKg prefers latest weigh-in over frozen profile sna
   assert.equal(resolveCurrentBodyWeightKg([], 85), 85);
   assert.equal(resolveCurrentBodyWeightKg([{ date: '2026-10-01', weightKg: 0 }], 85), 85);
   assert.equal(resolveCurrentBodyWeightKg([], undefined), 0);
+});
+
+test('isSubstantiveWorkout and isSubstantiveCardio filter out 0-value wearable imports', () => {
+  assert.equal(
+    isSubstantiveWorkout({
+      id: 'w-zero',
+      name: 'Apple Watch Strength',
+      startTime: '2026-12-20T10:00:00Z',
+      endTime: '2026-12-20T10:45:00Z',
+      durationSeconds: 2700,
+      exercises: [],
+      totalVolumeKg: 0,
+    }),
+    false
+  );
+  assert.equal(
+    isSubstantiveWorkout({
+      id: 'w-real',
+      name: 'Push',
+      startTime: '2026-12-20T10:00:00Z',
+      endTime: '2026-12-20T10:45:00Z',
+      durationSeconds: 2700,
+      totalVolumeKg: 500,
+      exercises: [
+        {
+          exerciseId: 'ex-1',
+          exerciseName: 'Bench Press',
+          sets: [{ id: 's1', setNumber: 1, targetWeightKg: 50, targetReps: 10, actualWeightKg: 50, actualReps: 10, isCompleted: true }],
+        },
+      ],
+    }),
+    true
+  );
+  assert.equal(
+    isSubstantiveCardio({ id: 'c0', type: 'running', date: '2026-12-20', durationMinutes: 0, distanceKm: 0, caloriesBurned: 0 }),
+    false
+  );
+  assert.equal(
+    isSubstantiveCardio({ id: 'c1', type: 'running', date: '2026-12-20', durationMinutes: 30, distanceKm: 5, caloriesBurned: 300 }),
+    true
+  );
 });
 
 test('calculateWorkoutVolume applies effective load for machine-assisted exercises', () => {

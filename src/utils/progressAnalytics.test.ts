@@ -6,6 +6,7 @@ import {
   computeMuscleGroupVolume,
   computeRecentPrs,
   computeWeeklyCardioVolume,
+  computeWeeklyWeighInCounts,
   computeWeeklyWeightRateSeries,
   filterByDateRange,
   getRangeCutoffDate,
@@ -136,4 +137,16 @@ test('computeWeeklyWeightRateSeries, cardio volume, and mood series produce clea
   const mood = computeMoodSeries(reflections, '1M', '2026-12-26');
   assert.equal(mood.length, 1);
   assert.equal(mood[0].score, 4);
+
+  const weeklyWeighIns = computeWeeklyWeighInCounts(
+    [
+      { date: '2026-12-21', weightKg: 75 },
+      { date: '2026-12-21', weightKg: 75.1 }, // same day should count once
+      { date: '2026-12-23', weightKg: 74.8 },
+    ],
+    '1M',
+    '2026-12-26'
+  );
+  assert.equal(weeklyWeighIns.length, 1);
+  assert.equal(weeklyWeighIns[0].daysLogged, 2);
 });

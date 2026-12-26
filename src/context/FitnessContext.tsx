@@ -24,6 +24,8 @@ import {
   ActiveFastSession,
   FastingLogRecord,
   FastingProtocolId,
+  MedicationItem,
+  VerifiedCorrelationInsight,
 } from '../types';
 import {
   initialProfile,
@@ -172,6 +174,10 @@ export interface FitnessState {
   fastingConfig: FastingConfig;
   activeFast: ActiveFastSession | null;
   fastingLogs: FastingLogRecord[];
+
+  // Eunoia v3.2: Medications & Offline Verified Insights
+  medications: MedicationItem[];
+  correlationInsights: VerifiedCorrelationInsight[];
 }
 
 export interface FitnessContextType {
@@ -260,6 +266,17 @@ export interface FitnessContextType {
   endFast: (endedAtIso?: string, notes?: string) => FastingLogRecord | null;
   cancelActiveFast: () => void;
   deleteFastingLog: (id: string) => void;
+
+  // Eunoia v3.2: Wearable Linking, Medications & Verified Insights
+  linkWorkoutSessions: (primaryId: string, duplicateId: string) => void;
+  unlinkWorkoutSession: (id: string) => void;
+  linkCardioSessions: (primaryId: string, duplicateId: string) => void;
+  unlinkCardioSession: (id: string) => void;
+  addMedication: (med: MedicationItem) => void;
+  updateMedication: (med: MedicationItem) => void;
+  deleteMedication: (id: string) => void;
+  cycleMedicationLog: (id: string, dateStr?: string) => void;
+  setCorrelationInsights: (insights: VerifiedCorrelationInsight[]) => void;
 }
 
 const FitnessContext = createContext<FitnessContextType | null>(null);
@@ -353,6 +370,8 @@ export function normalizeFitnessState(partial?: Partial<FitnessState> | null): F
     fastingConfig: sanitizeFastingConfig(partial?.fastingConfig),
     activeFast: sanitizeActiveFast(partial?.activeFast),
     fastingLogs: sanitizeFastingLogs(partial?.fastingLogs),
+    medications: Array.isArray(partial?.medications) ? partial.medications : [],
+    correlationInsights: Array.isArray(partial?.correlationInsights) ? partial.correlationInsights : [],
   };
 }
 
@@ -1340,6 +1359,117 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  // Eunoia v3.2: Reversible Wearable <-> Manual Session Linking
+  const linkWorkoutSessions = (primaryId: string, duplicateId: string) => {
+    if (!primaryId || !duplicateId || primaryId === duplicateId) return;
+    setState((prev) => {
+      const primary = prev.completedWorkouts.find((w) => w.id === primaryId);
+      const dup = prev.completedWorkouts.find((w) => w.id === duplicateId);
+      if (!primary || !dup) return prev;
+      return {
+        ...prev,
+        completedWorkouts: prev.completedWorkouts.map((w) => {
+          if (w.id === primaryId) {
+            return {
+              ...w,
+              externalId: w.externalId || dup.externalId || dup.id,
+              caloriesBurned: w.caloriesBurned ?? dup.caloriesBurned,
+              avgHeartRateBpm: w.avgHeartRateBpm ?? dup.avgHeartRateBpm,
+            };
+          }
+          if (w.id === duplicateId) {
+            return { ...w, linkedSessionId: primaryId };
+          }
+          return w;
+        }),
+      };
+    });
+  };
+
+  const unlinkWorkoutSession = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      completedWorkouts: prev.completedWorkouts.map((w) => {
+        if (w.id === id || w.linkedSessionId === id) {
+          const next = { ...w };
+          delete next.linkedSessionId;
+          return next;
+        }
+        return w;
+      }),
+    }));
+  };
+
+  const linkCardioSessions = (primaryId: string, duplicateId: string) => {
+    if (!primaryId || !duplicateId || primaryId === duplicateId) return;
+    setState((prev) => {
+      const primary = prev.cardioSessions.find((c) => c.id === primaryId);
+      const dup = prev.cardioSessions.find((c) => c.id === duplicateId);
+      if (!primary || !dup) return prev;
+      return {
+        ...prev,
+        cardioSessions: prev.cardioSessions.map((c) => {
+          if (c.id === primaryId) {
+            return {
+              ...c,
+              externalId: c.externalId || dup.externalId || dup.id,
+              avgHeartRateBpm: c.avgHeartRateBpm ?? dup.avgHeartRateBpm,
+              caloriesBurned: c.caloriesBurned || dup.caloriesBurned,
+              elevationMeters: c.elevationMeters ?? dup.elevationMeters,
+            };
+          }
+          if (c.id === duplicateId) {
+            return { ...c, linkedSessionId: primaryId };
+          }
+          return c;
+        }),
+      };
+    });
+  };
+
+  const unlinkCardioSession = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      cardioSessions: prev.cardioSessions.map((c) => {
+        if (c.id === id || c.linkedSessionId === id) {
+          const next = { ...c };
+          delete next.linkedSessionId;
+          return next;
+        }
+        return c;
+      }),
+    }));
+  };
+
+  // Eunoia v3.2: Medications Tracker (unlogged -> taken -> missed -> unlogged)
+  const medicationsCrud = makeListCrud('medications', setState);
+  const addMedication = medicationsCrud.add;
+  const updateMedication = medicationsCrud.update;
+  const deleteMedication = medicationsCrud.remove;
+
+  const cycleMedicationLog = (id: string, dateStr?: string) => {
+    const targetDate = dateStr || getLocalDateString();
+    setState((prev) => ({
+      ...prev,
+      medications: prev.medications.map((m) => {
+        if (m.id !== id) return m;
+        const current = m.logs?.[targetDate];
+        const nextLogs = { ...(m.logs || {}) };
+        if (!current) nextLogs[targetDate] = 'taken';
+        else if (current === 'taken') nextLogs[targetDate] = 'missed';
+        else delete nextLogs[targetDate];
+        return { ...m, logs: nextLogs };
+      }),
+    }));
+  };
+
+  const setCorrelationInsights = (insights: VerifiedCorrelationInsight[]) => {
+    setState((prev) => ({
+      ...prev,
+      correlationInsights: Array.isArray(insights) ? insights : [],
+    }));
+  };
+
   return (
     <FitnessContext.Provider
       value={{
@@ -1413,6 +1543,17 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
         endFast,
         cancelActiveFast,
         deleteFastingLog,
+
+        // Eunoia v3.2 Operations
+        linkWorkoutSessions,
+        unlinkWorkoutSession,
+        linkCardioSessions,
+        unlinkCardioSession,
+        addMedication,
+        updateMedication,
+        deleteMedication,
+        cycleMedicationLog,
+        setCorrelationInsights,
       }}
     >
       {children}

@@ -5,6 +5,7 @@ import {
   calculateGlobalVolumeHistory,
   calculateRoutineVolumeHistory,
   formatWeight,
+  isSubstantiveWorkout,
 } from '../../utils/engine';
 import {
   buildDateCountHeatmap,
@@ -29,15 +30,29 @@ export function StrengthProgressSection({ range }: StrengthProgressSectionProps)
 
   const [selectedRoutine, setSelectedRoutine] = useState<string>('all');
   const [selectedExerciseId, setSelectedExerciseId] = useState<string>('');
+  const [hideZeroImports, setHideZeroImports] = useState<boolean>(true);
+
+  const visibleWorkouts = useMemo(
+    () =>
+      completedWorkouts.filter(
+        (w) => !w.linkedSessionId && (!hideZeroImports || isSubstantiveWorkout(w))
+      ),
+    [completedWorkouts, hideZeroImports]
+  );
 
   const routineVolumeData = useMemo(
-    () => calculateRoutineVolumeHistory(completedWorkouts),
-    [completedWorkouts]
+    () => calculateRoutineVolumeHistory(visibleWorkouts),
+    [visibleWorkouts]
   );
 
   const globalVolumeData = useMemo(
-    () => calculateGlobalVolumeHistory(completedWorkouts),
-    [completedWorkouts]
+    () => calculateGlobalVolumeHistory(visibleWorkouts),
+    [visibleWorkouts]
+  );
+
+  const rangeGlobalCount = useMemo(
+    () => filterByDateRange(globalVolumeData, (d) => d.date, range).filter((d) => d.volumeKg > 0).length,
+    [globalVolumeData, range]
   );
 
   const availableRoutineNames = useMemo(
@@ -105,14 +120,28 @@ export function StrengthProgressSection({ range }: StrengthProgressSectionProps)
   );
 
   const workoutHeatmap = useMemo(
-    () => buildDateCountHeatmap(completedWorkouts.map((w) => w.startTime)),
-    [completedWorkouts]
+    () => buildDateCountHeatmap(visibleWorkouts.map((w) => w.startTime)),
+    [visibleWorkouts]
   );
 
   const heatmapWeeks = range === '1Y' || range === 'All' ? 20 : range === '6M' ? 16 : 12;
 
   return (
     <div className="space-y-4">
+      <div className="flex items-center justify-end">
+        <button
+          type="button"
+          onClick={() => setHideZeroImports((v) => !v)}
+          aria-pressed={hideZeroImports}
+          className={`min-h-[34px] px-3 py-1 rounded-xl text-[11px] font-semibold border transition-colors ${
+            hideZeroImports
+              ? 'bg-[var(--color-surface-raised)] border-[var(--color-accent)]/40 text-[var(--color-text)]'
+              : 'bg-[var(--color-surface-sunken)] border-[var(--color-border)] text-[var(--color-text-subtle)]'
+          }`}
+        >
+          {hideZeroImports ? 'Filter: >0 kg only' : 'Showing 0 kg imports'}
+        </button>
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* 1. Strength Volume Progression */}
         <ChartCard
@@ -133,7 +162,7 @@ export function StrengthProgressSection({ range }: StrengthProgressSectionProps)
                         : 'bg-[var(--color-surface-sunken)] text-[var(--color-text-muted)] border border-[var(--color-border)]'
                     }`}
                   >
-                    All ({globalVolumeData.length})
+                    All ({rangeGlobalCount})
                   </button>
                   {availableRoutineNames.map((name) => (
                     <button
@@ -162,6 +191,7 @@ export function StrengthProgressSection({ range }: StrengthProgressSectionProps)
                 primaryLabel="Volume"
                 emptyMessage="Log at least 2 sessions in this range to see volume curves."
                 height={expanded ? 320 : 175}
+                expanded={expanded}
               />
             </div>
           )}
@@ -200,6 +230,7 @@ export function StrengthProgressSection({ range }: StrengthProgressSectionProps)
               primaryLabel="e1RM"
               emptyMessage="Log at least 2 working sets of this exercise in range."
               height={expanded ? 320 : 175}
+              expanded={expanded}
             />
           )}
         </ChartCard>
@@ -227,12 +258,13 @@ export function StrengthProgressSection({ range }: StrengthProgressSectionProps)
         {/* 4. Training Frequency Heatmap */}
         <ChartCard
           title="Training Frequency"
-          subtitle={`${completedWorkouts.length} completed workouts logged`}
+          subtitle={`${visibleWorkouts.length} substantive workouts logged`}
         >
-          {() => (
+          {(expanded) => (
             <HeatmapGrid
               values={workoutHeatmap}
               weeks={heatmapWeeks}
+              expanded={expanded}
               unitLabel="workouts"
               ariaLabel="Training frequency heatmap"
             />

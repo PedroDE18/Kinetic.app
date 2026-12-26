@@ -11,6 +11,7 @@ export interface ScatterPoint {
 interface ScatterChartProps {
   data: ScatterPoint[];
   height?: number;
+  expanded?: boolean;
   xLabel: string;
   yLabel: string;
   xFormatter?: (v: number) => string;
@@ -41,6 +42,7 @@ function computeLinearFit(points: ScatterPoint[]) {
 export function ScatterChart({
   data,
   height = 195,
+  expanded = false,
   xLabel,
   yLabel,
   xFormatter = (v) => v.toFixed(1),
@@ -82,13 +84,14 @@ export function ScatterChart({
     );
   }
 
-  const width = 520;
+  const width = expanded ? 820 : 520;
+  const chartHeight = expanded ? Math.max(height, 300) : height;
   const padLeft = 48;
   const padRight = 16;
   const padTop = 16;
   const padBottom = 38;
   const innerW = width - padLeft - padRight;
-  const innerH = height - padTop - padBottom;
+  const innerH = chartHeight - padTop - padBottom;
   const xOf = (x: number) => padLeft + ((x - bounds.minX) / (bounds.maxX - bounds.minX || 1)) * innerW;
   const yOf = (y: number) => padTop + innerH - ((y - bounds.minY) / (bounds.maxY - bounds.minY || 1)) * innerH;
 
@@ -101,8 +104,9 @@ export function ScatterChart({
       <svg
         role="img"
         aria-label={ariaLabel}
-        viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-auto block overflow-visible"
+        viewBox={`0 0 ${width} ${chartHeight}`}
+        preserveAspectRatio="xMidYMid meet"
+        className="w-full h-auto max-h-[60vh] block overflow-visible"
         onMouseLeave={() => setHoveredIdx(null)}
       >
         {/* Hairline grid */}
@@ -135,7 +139,7 @@ export function ScatterChart({
           <text
             key={`x-${i}`}
             x={xOf(t)}
-            y={height - 18}
+            y={chartHeight - 18}
             textAnchor={i === 0 ? 'start' : i === 2 ? 'end' : 'middle'}
             fontSize="11"
             fill="var(--color-text-subtle)"
@@ -148,7 +152,7 @@ export function ScatterChart({
         {/* Axis labels */}
         <text
           x={padLeft + innerW / 2}
-          y={height - 2}
+          y={chartHeight - 2}
           textAnchor="middle"
           fontSize="11"
           fill="var(--color-text-muted)"

@@ -61,19 +61,35 @@ export function TrainingHistoryModals({
                   className="w-full p-3 rounded-2xl bg-[var(--color-surface-sunken)] hover:bg-[var(--color-surface-raised)] border border-[var(--color-border)] transition-all flex items-center justify-between text-left group"
                 >
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-[var(--color-text)] group-hover:text-[var(--color-accent)] transition-colors truncate">
-                      {wo.name}
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-sm font-semibold text-[var(--color-text)] group-hover:text-[var(--color-accent)] transition-colors truncate">
+                        {wo.name}
+                      </span>
+                      {wo.linkedSessionId && (
+                        <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-subtle)]">
+                          Linked
+                        </span>
+                      )}
                     </div>
                     <div className="text-[11px] text-[var(--color-text-muted)] mt-0.5 tabular-nums">
-                      {formatDisplayDate(getLocalDateString(new Date(wo.startTime)))} • {Math.round(wo.durationSeconds / 60)} min • {wo.exercises.length} moves
+                      {formatDisplayDate(getLocalDateString(new Date(wo.startTime)))} • {Math.round(wo.durationSeconds / 60)} min
+                      {wo.exercises.length > 0 ? ` • ${wo.exercises.length} moves` : ' • Wearable log'}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <div className="text-right">
-                      <div className="text-xs font-bold text-[var(--color-accent)] tabular-nums">
-                        {wo.totalVolumeKg.toLocaleString()} kg
-                      </div>
-                      <span className="text-[10px] text-[var(--color-text-subtle)]">volume</span>
+                      {wo.totalVolumeKg > 0 ? (
+                        <>
+                          <div className="text-xs font-bold text-[var(--color-accent)] tabular-nums">
+                            {wo.totalVolumeKg.toLocaleString()} kg
+                          </div>
+                          <span className="text-[11px] text-[var(--color-text-subtle)]">volume</span>
+                        </>
+                      ) : (
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-subtle)]">
+                          No load
+                        </span>
+                      )}
                     </div>
                     <ChevronRight className="w-4 h-4 text-[var(--color-text-subtle)] group-hover:text-[var(--color-accent)]" />
                   </div>

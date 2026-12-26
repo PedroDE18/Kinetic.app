@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useFitness } from '../../context/FitnessContext';
-import { calculateCardioStats, formatDistance, formatPace, formatSpeed } from '../../utils/engine';
+import { calculateCardioStats, formatDistance, formatPace, formatSpeed, isSubstantiveCardio } from '../../utils/engine';
 import {
   computeWeeklyCardioVolume,
   filterByDateRange,
@@ -20,20 +20,23 @@ export function CardioProgressSection({ range = '3M' }: CardioProgressSectionPro
   const { cardioSessions, profile } = state;
   const [selectedCardioModality, setSelectedCardioModality] = useState<string>('all');
   const [volumeMetric, setVolumeMetric] = useState<'distance' | 'minutes'>('distance');
+  const [hideZeroImports, setHideZeroImports] = useState<boolean>(true);
 
   const isImperial = profile.unitSystem === 'imperial';
 
   const filteredCardioSessions = useMemo(() => {
+    const unlinked = cardioSessions.filter((s) => !s.linkedSessionId);
+    const clean = hideZeroImports ? unlinked.filter(isSubstantiveCardio) : unlinked;
     const byModality =
       selectedCardioModality === 'all'
-        ? cardioSessions
-        : cardioSessions.filter(
+        ? clean
+        : clean.filter(
             (s) =>
               (s.activity || s.type) === selectedCardioModality ||
               (selectedCardioModality === 'cycling' && (s.activity || s.type) === 'stationary_bike')
           );
     return filterByDateRange(byModality, (s) => s.date, range);
-  }, [cardioSessions, selectedCardioModality, range]);
+  }, [cardioSessions, selectedCardioModality, range, hideZeroImports]);
 
   const cardioStats = useMemo(
     () => calculateCardioStats(filteredCardioSessions, profile.unitSystem),
@@ -41,15 +44,18 @@ export function CardioProgressSection({ range = '3M' }: CardioProgressSectionPro
   );
 
   const cardioDistanceTrend = useMemo(() => {
-    if (filteredCardioSessions.length < 2) return [];
-    return [...filteredCardioSessions]
+    const withDist = hideZeroImports
+      ? filteredCardioSessions.filter((s) => (s.distanceKm || 0) > 0)
+      : filteredCardioSessions;
+    if (withDist.length < 2) return [];
+    return [...withDist]
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
       .map((s) => ({
         xLabel: s.date.slice(5, 10),
         primaryValue: parseFloat((isImperial ? (s.distanceKm || 0) * 0.621371 : s.distanceKm || 0).toFixed(2)),
         unit: isImperial ? 'mi' : 'km',
       }));
-  }, [filteredCardioSessions, isImperial]);
+  }, [filteredCardioSessions, isImperial, hideZeroImports]);
 
   const cardioSpeedTrend = useMemo(() => {
     if (filteredCardioSessions.length < 2) return [];
@@ -68,8 +74,8 @@ export function CardioProgressSection({ range = '3M' }: CardioProgressSectionPro
   }, [filteredCardioSessions, isImperial]);
 
   const weeklyVolume = useMemo(
-    () => computeWeeklyCardioVolume(filteredCardioSessions, range),
-    [filteredCardioSessions, range]
+    () => computeWeeklyCardioVolume(filteredCardioSessions, range, undefined, hideZeroImports),
+    [filteredCardioSessions, range, hideZeroImports]
   );
 
   const efficiencyScatter = useMemo(() => {
@@ -96,29 +102,43 @@ export function CardioProgressSection({ range = '3M' }: CardioProgressSectionPro
 
   return (
     <div className="space-y-4">
-      {/* Modality filter rail */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-        {[
-          { id: 'all', label: 'All Activities' },
-          { id: 'running', label: 'Running' },
-          { id: 'cycling', label: 'Cycling' },
-          { id: 'walking', label: 'Walking' },
-          { id: 'swimming', label: 'Swimming' },
-          { id: 'rowing', label: 'Rowing' },
-        ].map((mod) => (
-          <button
-            key={mod.id}
-            type="button"
-            onClick={() => setSelectedCardioModality(mod.id)}
-            className={`min-h-[34px] px-3.5 py-1 rounded-xl text-xs font-semibold capitalize whitespace-nowrap transition-all border shrink-0 ${
-              selectedCardioModality === mod.id
-                ? 'bg-[var(--color-accent)] border-[var(--color-accent)] text-[var(--color-on-accent)] shadow-xs'
-                : 'bg-[var(--color-surface-sunken)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
-            }`}
-          >
-            {mod.label}
-          </button>
-        ))}
+      {/* Modality filter rail + Low-pass 0-import filter */}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar flex-1 min-w-0">
+          {[
+            { id: 'all', label: 'All Activities' },
+            { id: 'running', label: 'Running' },
+            { id: 'cycling', label: 'Cycling' },
+            { id: 'walking', label: 'Walking' },
+            { id: 'swimming', label: 'Swimming' },
+            { id: 'rowing', label: 'Rowing' },
+          ].map((mod) => (
+            <button
+              key={mod.id}
+              type="button"
+              onClick={() => setSelectedCardioModality(mod.id)}
+              className={`min-h-[34px] px-3.5 py-1 rounded-xl text-xs font-semibold capitalize whitespace-nowrap transition-all border shrink-0 ${
+                selectedCardioModality === mod.id
+                  ? 'bg-[var(--color-accent)] border-[var(--color-accent)] text-[var(--color-on-accent)] shadow-xs'
+                  : 'bg-[var(--color-surface-sunken)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+              }`}
+            >
+              {mod.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => setHideZeroImports((v) => !v)}
+          aria-pressed={hideZeroImports}
+          className={`min-h-[34px] px-3 py-1 rounded-xl text-[11px] font-semibold border transition-colors shrink-0 ${
+            hideZeroImports
+              ? 'bg-[var(--color-surface-raised)] border-[var(--color-accent)]/40 text-[var(--color-text)]'
+              : 'bg-[var(--color-surface-sunken)] border-[var(--color-border)] text-[var(--color-text-subtle)]'
+          }`}
+        >
+          {hideZeroImports ? 'Filter: >0 only' : 'Showing 0s'}
+        </button>
       </div>
 
       {/* PR Summary Strip */}
@@ -199,6 +219,7 @@ export function CardioProgressSection({ range = '3M' }: CardioProgressSectionPro
           {(expanded) => (
             <BarChart
               height={expanded ? 320 : 185}
+              expanded={expanded}
               ariaLabel="Weekly cardio volume"
               unit={volumeMetric === 'distance' ? (isImperial ? 'mi' : 'km') : 'min'}
               data={weeklyVolume.map((w) => ({
@@ -222,6 +243,7 @@ export function CardioProgressSection({ range = '3M' }: CardioProgressSectionPro
           {(expanded) => (
             <ScatterChart
               height={expanded ? 320 : 185}
+              expanded={expanded}
               data={efficiencyScatter}
               xLabel={isImperial ? 'mph' : 'km/h'}
               yLabel="bpm"
@@ -244,6 +266,7 @@ export function CardioProgressSection({ range = '3M' }: CardioProgressSectionPro
               primaryLabel="Distance"
               emptyMessage="Log at least 2 cardio sessions to see distance trends."
               height={expanded ? 320 : 165}
+              expanded={expanded}
             />
           )}
         </ChartCard>
@@ -259,6 +282,7 @@ export function CardioProgressSection({ range = '3M' }: CardioProgressSectionPro
               primaryLabel="Speed"
               emptyMessage="Log at least 2 cardio sessions with distance and duration."
               height={expanded ? 320 : 165}
+              expanded={expanded}
             />
           )}
         </ChartCard>

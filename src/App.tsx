@@ -288,8 +288,10 @@ function AppContent() {
       >
         <Suspense
           fallback={
-            <div className="py-12 text-center text-xs text-[var(--color-text-subtle)]">
-              Loading…
+            <div className="space-y-4 py-4 animate-pulse" aria-label="Loading view">
+              <div className="h-7 w-36 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)]" />
+              <div className="h-36 w-full rounded-3xl bg-[var(--color-surface)] border border-[var(--color-border)]" />
+              <div className="h-44 w-full rounded-3xl bg-[var(--color-surface)] border border-[var(--color-border)]" />
             </div>
           }
         >

@@ -11,15 +11,14 @@ import {
   getLocalDateString,
 } from '../../utils/engine';
 import {
-  buildDateCountHeatmap,
   computeDailyNutritionSeries,
+  computeWeeklyWeighInCounts,
   computeWeeklyWeightRateSeries,
   ProgressTimeRange,
 } from '../../utils/progressAnalytics';
 import { TrendChart } from '../common/TrendChart';
 import { ChartCard } from '../common/charts/ChartCard';
 import { BarChart } from '../common/charts/BarChart';
-import { HeatmapGrid } from '../common/charts/HeatmapGrid';
 import { WeightProjectionCard } from './WeightProjectionCard';
 import { StrengthProgressSection } from './StrengthProgressSection';
 import { BiometricsProgressSection } from './BiometricsProgressSection';
@@ -85,9 +84,9 @@ export function PhysicalProgressTab({
     [weights, globalRange]
   );
 
-  const weighInHeatmap = useMemo(
-    () => buildDateCountHeatmap(weights.map((w) => w.date)),
-    [weights]
+  const weeklyWeighIns = useMemo(
+    () => computeWeeklyWeighInCounts(weights, globalRange),
+    [weights, globalRange]
   );
 
   const habitConsistency = useMemo(() => {
@@ -123,8 +122,6 @@ export function PhysicalProgressTab({
     latestTimelinePoint && firstFiltered
       ? Number((latestTimelinePoint.trendWeightKg - firstFiltered.trendWeightKg).toFixed(2))
       : 0;
-
-  const heatmapWeeks = globalRange === '1Y' || globalRange === 'All' ? 20 : globalRange === '6M' ? 16 : 12;
 
   return (
     <div className="space-y-4">
@@ -298,6 +295,7 @@ export function PhysicalProgressTab({
                   secondaryLabel="Raw Scale"
                   emptyMessage="Collecting more weigh-ins for chart..."
                   height={expanded ? 340 : 175}
+                  expanded={expanded}
                 />
               )}
             </ChartCard>
@@ -324,6 +322,7 @@ export function PhysicalProgressTab({
               {(expanded) => (
                 <BarChart
                   height={expanded ? 320 : 185}
+                  expanded={expanded}
                   unit="kcal"
                   referenceValue={tdeeData.estimatedTdee}
                   referenceLabel="TDEE"
@@ -349,6 +348,7 @@ export function PhysicalProgressTab({
               {(expanded) => (
                 <BarChart
                   height={expanded ? 320 : 185}
+                  expanded={expanded}
                   unit="g"
                   ariaLabel="Daily stacked macronutrients"
                   data={dailyNutritionSeries.slice(-21).map((d) => ({
@@ -373,6 +373,7 @@ export function PhysicalProgressTab({
               {(expanded) => (
                 <BarChart
                   height={expanded ? 320 : 180}
+                  expanded={expanded}
                   unit="kg/w"
                   allowNegative
                   referenceValue={0}
@@ -389,15 +390,24 @@ export function PhysicalProgressTab({
             </ChartCard>
 
             <ChartCard
-              title="Weigh-in Consistency"
-              subtitle={`${weights.length} total weigh-ins recorded`}
+              title="Weekly Weigh-in Consistency"
+              subtitle={`Days weighed per week (0–7) · ${weights.length} total`}
+              legend={[{ label: '3d/wk goal', color: 'var(--color-text-muted)', dashed: true, swatch: 'line' }]}
             >
-              {() => (
-                <HeatmapGrid
-                  values={weighInHeatmap}
-                  weeks={heatmapWeeks}
-                  unitLabel="weigh-ins"
-                  ariaLabel="Weigh-in consistency heatmap"
+              {(expanded) => (
+                <BarChart
+                  height={expanded ? 320 : 180}
+                  expanded={expanded}
+                  unit="days"
+                  referenceValue={3}
+                  referenceLabel="3d/wk"
+                  valueFormatter={(v) => `${Math.round(v)}/7 d`}
+                  ariaLabel="Weekly weigh-in consistency days per week"
+                  data={weeklyWeighIns.map((w) => ({
+                    label: w.label,
+                    value: w.daysLogged,
+                  }))}
+                  emptyMessage="Log weigh-ins to track weekly consistency."
                 />
               )}
             </ChartCard>

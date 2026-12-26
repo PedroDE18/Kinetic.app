@@ -722,6 +722,29 @@ export interface CardioProgressionStats {
 /**
  * Calculate personal records & progression for cardio sessions
  */
+/**
+ * Low-pass substantive filter for resistance workouts: excludes zero-volume wearable
+ * imports and empty sessions so charts are never compressed by false 0s.
+ */
+export function isSubstantiveWorkout(w: CompletedWorkout): boolean {
+  if (!w || !Number.isFinite(w.totalVolumeKg) || w.totalVolumeKg <= 0) return false;
+  if (!Array.isArray(w.exercises) || w.exercises.length === 0) return false;
+  return w.exercises.some((ex) =>
+    Array.isArray(ex.sets) &&
+    ex.sets.some((s) => s.isCompleted && Number.isFinite(s.actualReps) && s.actualReps > 0)
+  );
+}
+
+/**
+ * Low-pass substantive filter for cardio sessions: requires positive distance or duration.
+ */
+export function isSubstantiveCardio(s: CardioSession): boolean {
+  if (!s) return false;
+  const dist = typeof s.distanceKm === 'number' && Number.isFinite(s.distanceKm) ? s.distanceKm : 0;
+  const dur = typeof s.durationMinutes === 'number' && Number.isFinite(s.durationMinutes) ? s.durationMinutes : 0;
+  return dist > 0 || dur > 0;
+}
+
 export function calculateCardioStats(
   sessions: CardioSession[],
   filterTypeOrUnit?: CardioActivityType | UnitSystem
@@ -730,9 +753,10 @@ export function calculateCardioStats(
     filterTypeOrUnit &&
     filterTypeOrUnit !== 'metric' &&
     filterTypeOrUnit !== 'imperial';
+  const substantive = (sessions || []).filter((s) => isSubstantiveCardio(s) && !s.linkedSessionId);
   const filtered = isTypeFilter
-    ? sessions.filter((s) => s.type === filterTypeOrUnit)
-    : sessions;
+    ? substantive.filter((s) => s.type === filterTypeOrUnit)
+    : substantive;
 
   if (!filtered || filtered.length === 0) {
     return {
