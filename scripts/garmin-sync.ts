@@ -7,6 +7,7 @@ import {
   GarminNormalizedSyncPayload,
   syncFromGarminPersonalApi,
 } from '../src/services/garminSync';
+import { parseGarminFitBuffer } from '../src/services/garminFitParser';
 
 // Load local env overrides without clobbering CI/shell environment variables
 for (const envFile of ['.env.local', '.env']) {
@@ -40,18 +41,21 @@ function parseCliArgs(argv: string[]) {
   let dryRun = false;
   let days: number | undefined;
   let outPath: string | undefined;
+  let includeFit = true;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--dry-run') {
       dryRun = true;
+    } else if (arg === '--no-fit') {
+      includeFit = false;
     } else if (arg === '--days' && argv[i + 1]) {
       days = Number(argv[++i]);
     } else if (arg === '--out' && argv[i + 1]) {
       outPath = argv[++i];
     }
   }
-  return { dryRun, days, outPath };
+  return { dryRun, days, outPath, includeFit };
 }
 
 async function signInFirebaseWithPassword(
@@ -128,12 +132,14 @@ async function main() {
   const baseUrl = process.env.GARMIN_API_BASE_URL?.trim() || GARMIN_PERSONAL_API_BASE_URL;
   const { startDate, endDate } = computeDateRange(days);
 
-  console.log(`[garmin-sync] Fetching Garmin Personal API data (${startDate} -> ${endDate})...`);
+  console.log(`[garmin-sync] Fetching Garmin Personal API data (${startDate} -> ${endDate}${args.includeFit ? ', with .FIT telemetry' : ', JSON-only'})...`);
   const payload = await syncFromGarminPersonalApi({
     apiKey: garminApiKey,
     startDate,
     endDate,
     baseUrl,
+    includeFit: args.includeFit,
+    fitParserFn: args.includeFit ? parseGarminFitBuffer : undefined,
   });
 
   console.log(`[garmin-sync] ${payload.summary}`);

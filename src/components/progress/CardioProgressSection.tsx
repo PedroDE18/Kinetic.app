@@ -10,6 +10,7 @@ import { TrendChart } from '../common/TrendChart';
 import { ChartCard } from '../common/charts/ChartCard';
 import { BarChart } from '../common/charts/BarChart';
 import { ScatterChart } from '../common/charts/ScatterChart';
+import { CardioPhysiologyPanel } from './CardioPhysiologyPanel';
 
 interface CardioProgressSectionProps {
   range?: ProgressTimeRange;
@@ -187,6 +188,13 @@ export function CardioProgressSection({ range = '3M' }: CardioProgressSectionPro
           </div>
         </div>
       </section>
+
+      {/* Physiology: Pace by Zone, LT1/LT2 estimates, Aerobic Decoupling & HR Recovery */}
+      <CardioPhysiologyPanel
+        sessions={filteredCardioSessions}
+        modality={selectedCardioModality}
+        isImperial={isImperial}
+      />
 
       {/* Responsive 2-column scientific chart grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

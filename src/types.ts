@@ -180,6 +180,69 @@ export interface ActiveWorkoutSession {
 
 export type SessionSource = 'manual' | 'apple_health' | 'garmin' | 'legacy_import';
 
+export interface HeartRateZoneRange {
+  zone: 1 | 2 | 3 | 4 | 5;
+  minBpm: number;
+  maxBpm: number;
+}
+
+export interface HeartRateZoneMetric {
+  zone: 1 | 2 | 3 | 4 | 5;
+  seconds: number;
+  avgPaceSecPerKm?: number;
+  avgSpeedKmh?: number;
+  avgHrBpm?: number;
+  avgCadenceSpm?: number;
+  avgPowerWatts?: number;
+  sampleCount: number;
+}
+
+export interface CardioLapSummary {
+  index: number;
+  durationSeconds: number;
+  distanceMeters?: number;
+  avgPaceSecPerKm?: number;
+  avgHrBpm?: number;
+  maxHrBpm?: number;
+  avgCadenceSpm?: number;
+  avgPowerWatts?: number;
+  intensity?: string;
+}
+
+export type HrrSource = 'fit_event' | 'fit_cooldown' | 'daily_hr_stream' | 'interval_rest';
+
+export interface HeartRateRecoveryMetric {
+  peakHrBpm: number;
+  /** Heart rate drop (bpm) 60s after peak/end of exercise */
+  hrr60Bpm?: number;
+  /** Heart rate drop (bpm) 120s after peak/end of exercise */
+  hrr120Bpm?: number;
+  /** Heart rate drop (bpm) 300s (5 min) after peak/end of exercise */
+  hrr300Bpm?: number;
+  /** Average linear drop rate (bpm/min) across the measured recovery window */
+  recoveryRateBpmPerMin?: number;
+  /** Exponential decay time constant τ (seconds) when R² >= 0.60 */
+  tauSeconds?: number;
+  /** Estimated minutes post-exercise to reach baseline threshold (RHR + 10 bpm) */
+  minutesToBaseline?: number;
+  baselineHrBpm?: number;
+  endHrBpm?: number;
+  fitR2?: number;
+  source: HrrSource;
+  confidence: 'high' | 'medium' | 'low';
+  notes?: string;
+}
+
+export interface GarminStrengthSetSummary {
+  category?: string;
+  subCategory?: string;
+  reps?: number;
+  weightKg?: number;
+  durationSeconds?: number;
+  setType: 'active' | 'rest';
+  avgHrBpm?: number;
+}
+
 export interface CompletedWorkout {
   id: string;
   templateId?: string;
@@ -196,6 +259,12 @@ export interface CompletedWorkout {
   linkedSessionId?: string;
   caloriesBurned?: number;
   avgHeartRateBpm?: number;
+  maxHeartRateBpm?: number;
+  hrr?: HeartRateRecoveryMetric;
+  activeTimeSeconds?: number;
+  restTimeSeconds?: number;
+  avgRestSeconds?: number;
+  garminSetsSummary?: GarminStrengthSetSummary[];
 }
 
 export type CardioActivityType =
@@ -221,6 +290,7 @@ export interface CardioSession {
   avgPaceSecPerKm?: number;
   caloriesBurned: number;
   avgHeartRateBpm?: number;
+  maxHeartRateBpm?: number;
   elevationMeters?: number;
   notes?: string;
   source?: SessionSource;
@@ -228,6 +298,21 @@ export interface CardioSession {
   linkedSessionId?: string;
   avgCadenceSpm?: number;
   avgPowerWatts?: number;
+  zoneBreakdown?: HeartRateZoneMetric[];
+  hrZoneBounds?: HeartRateZoneRange[];
+  aerobicDecouplingPct?: number;
+  efficiencyFactor?: number;
+  trainingEffectAerobic?: number;
+  trainingEffectAnaerobic?: number;
+  avgVerticalOscillationMm?: number;
+  avgGroundContactTimeMs?: number;
+  avgStrideLengthCm?: number;
+  best20MinPaceSecPerKm?: number;
+  best20MinHrBpm?: number;
+  best30MinPaceSecPerKm?: number;
+  best30MinHrBpm?: number;
+  hrr?: HeartRateRecoveryMetric;
+  laps?: CardioLapSummary[];
 }
 
 export type AffectiveWeather = 'radiant' | 'clear' | 'overcast' | 'turbulent' | 'stormy';

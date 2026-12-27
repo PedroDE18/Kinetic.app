@@ -68,6 +68,11 @@ export interface DailyAggregatedMetrics {
   avgHeartRateBpm?: number;
   hrvSdnnMs?: number;
   vo2Max?: number;
+  bodyBatteryMin?: number;
+  bodyBatteryMax?: number;
+  avgStressLevel?: number;
+  maxStressLevel?: number;
+  fitnessAge?: number;
   sleepDurationMinutes?: number;
   dietaryEnergyKcal?: number;
   dietaryProteinGrams?: number;

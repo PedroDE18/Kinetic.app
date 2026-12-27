@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronRight, HeartPulse, RotateCcw, Timer } from 'lucide-react';
+import { useFitness } from '../../context/FitnessContext';
+import { estimateCardioThresholds, formatPaceSec } from '../../utils/cardioPhysiology';
 
 interface RunningPlanSession {
   id: string;
@@ -114,7 +116,13 @@ export function RunningPlanPanel({
 }: {
   onOpenLogger: () => void;
 }) {
+  const { state } = useFitness();
   const [planState, setPlanState] = useState<RunningPlanState>(loadPlanState);
+
+  const runPhysiology = useMemo(
+    () => estimateCardioThresholds(state.cardioSessions, { modality: 'running' }),
+    [state.cardioSessions]
+  );
 
   useEffect(() => {
     try {
@@ -184,6 +192,35 @@ export function RunningPlanPanel({
         <p className="text-[11px] text-[var(--color-text-subtle)]">
           Ref. 07/12: 6,56 km · 1:12:19 (11:02/km) · FC méd 137 / máx 187 bpm.
         </p>
+        {(runPhysiology.lt1 || runPhysiology.lt2 || runPhysiology.hrrSummary.latest) && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1.5 border-t border-[var(--color-border)]/60 text-[11px] text-[var(--color-text-muted)] tabular-nums">
+            {runPhysiology.lt1?.hrBpm && (
+              <span>
+                <strong className="text-[var(--color-text)]">LT1 est.:</strong> {runPhysiology.lt1.hrBpm} bpm
+                {runPhysiology.lt1.paceSecPerKm ? ` (${formatPaceSec(runPhysiology.lt1.paceSecPerKm)}/km)` : ''}
+              </span>
+            )}
+            {runPhysiology.lt2?.hrBpm && (
+              <span>
+                <strong className="text-[var(--color-text)]">LT2 est.:</strong> {runPhysiology.lt2.hrBpm} bpm
+                {runPhysiology.lt2.paceSecPerKm ? ` (${formatPaceSec(runPhysiology.lt2.paceSecPerKm)}/km)` : ''}
+              </span>
+            )}
+            {runPhysiology.hrrSummary.latest && (
+              <span>
+                <strong className="text-[var(--color-text)]">HRR:</strong>{' '}
+                {runPhysiology.hrrSummary.latest.hrr60Bpm !== undefined
+                  ? `-${runPhysiology.hrrSummary.latest.hrr60Bpm} bpm/1m`
+                  : runPhysiology.hrrSummary.latest.hrr120Bpm !== undefined
+                    ? `-${runPhysiology.hrrSummary.latest.hrr120Bpm} bpm/2m`
+                    : `${runPhysiology.hrrSummary.latest.recoveryRateBpmPerMin} bpm/m`}
+                {runPhysiology.hrrSummary.latest.minutesToBaseline !== undefined
+                  ? ` (base ~${runPhysiology.hrrSummary.latest.minutesToBaseline}m)`
+                  : ''}
+              </span>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Phase Selector Strip */}

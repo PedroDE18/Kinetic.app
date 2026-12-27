@@ -239,6 +239,67 @@ describe('Data Persistence & Library Merging', () => {
     assert.strictEqual(repeat.nextState, first.nextState);
   });
 
+  it('mergeHealthBatchIntoState enriches existing Garmin cardio with .FIT physiology without clobbering user fields', () => {
+    const baseState = {
+      weights: [],
+      cardioSessions: [
+        {
+          id: 'garmin-cardio-10',
+          type: 'running',
+          activity: 'running',
+          name: 'My Morning Run',
+          date: '2026-12-20T08:00:00Z',
+          durationMinutes: 40,
+          caloriesBurned: 420,
+          notes: 'Felt great!',
+          linkedSessionId: 'manual-1',
+          hrr: {
+            peakHrBpm: 155,
+            hrr120Bpm: 25,
+            source: 'daily_hr_stream',
+            confidence: 'low',
+          },
+        },
+      ],
+      completedWorkouts: [],
+      sleepRecords: [],
+    } as unknown as FitnessState;
+
+    const enriched = mergeHealthBatchIntoState(baseState, {
+      cardio: [
+        {
+          id: 'garmin-cardio-10',
+          type: 'running',
+          activity: 'running',
+          name: 'Garmin Running',
+          date: '2026-12-20T08:00:00Z',
+          durationMinutes: 40,
+          caloriesBurned: 420,
+          aerobicDecouplingPct: 2.3,
+          efficiencyFactor: 1.12,
+          zoneBreakdown: [{ zone: 2, seconds: 1800, avgPaceSecPerKm: 390, avgHrBpm: 138, sampleCount: 1800 }],
+          hrr: {
+            peakHrBpm: 158,
+            hrr60Bpm: 29,
+            hrr120Bpm: 44,
+            source: 'fit_cooldown',
+            confidence: 'high',
+          },
+        },
+      ],
+    });
+
+    const merged = enriched.nextState.cardioSessions[0];
+    assert.strictEqual(enriched.addedCardio, 0); // enrichment is not counted as a brand-new duplicate
+    assert.strictEqual(merged.name, 'My Morning Run'); // preserved
+    assert.strictEqual(merged.notes, 'Felt great!'); // preserved
+    assert.strictEqual(merged.linkedSessionId, 'manual-1'); // preserved
+    assert.strictEqual(merged.aerobicDecouplingPct, 2.3); // enriched
+    assert.strictEqual(merged.zoneBreakdown?.length, 1); // enriched
+    assert.strictEqual(merged.hrr?.source, 'fit_cooldown'); // upgraded from low -> high confidence
+    assert.strictEqual(merged.hrr?.hrr60Bpm, 29);
+  });
+
   it('normalizeFitnessState initializes fresh first-run defaults cleanly', () => {
     const fresh = normalizeFitnessState();
     assert.strictEqual(fresh.weights.length, 0);

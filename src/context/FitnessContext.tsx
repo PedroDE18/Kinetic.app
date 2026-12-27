@@ -464,21 +464,94 @@ export function mergeHealthBatchIntoState(
   addedWeights: number;
   addedSleep: number;
 } {
-  const existingCardioIds = new Set(prev.cardioSessions.map((c) => c.id));
+  const cardioMap = new Map(prev.cardioSessions.map((c) => [c.id, c]));
   const newCardio: CardioSession[] = [];
+  let enrichedCardioCount = 0;
   for (const c of batch.cardio || []) {
-    if (!existingCardioIds.has(c.id)) {
-      existingCardioIds.add(c.id);
+    const existing = cardioMap.get(c.id);
+    if (!existing) {
+      cardioMap.set(c.id, c);
       newCardio.push(c);
+    } else {
+      // Enrich previously synced session with newly arrived .FIT physiology fields without overwriting user edits
+      const hrrBetter =
+        c.hrr &&
+        (!existing.hrr ||
+          (existing.hrr.confidence === 'low' && c.hrr.confidence !== 'low') ||
+          (existing.hrr.hrr60Bpm === undefined && c.hrr.hrr60Bpm !== undefined));
+      const needsEnrich =
+        (!existing.zoneBreakdown?.length && Boolean(c.zoneBreakdown?.length)) ||
+        (!existing.hrZoneBounds?.length && Boolean(c.hrZoneBounds?.length)) ||
+        (existing.aerobicDecouplingPct === undefined && c.aerobicDecouplingPct !== undefined) ||
+        (existing.efficiencyFactor === undefined && c.efficiencyFactor !== undefined) ||
+        (existing.best20MinPaceSecPerKm === undefined && c.best20MinPaceSecPerKm !== undefined) ||
+        (existing.best30MinPaceSecPerKm === undefined && c.best30MinPaceSecPerKm !== undefined) ||
+        (existing.maxHeartRateBpm === undefined && c.maxHeartRateBpm !== undefined) ||
+        (existing.avgCadenceSpm === undefined && c.avgCadenceSpm !== undefined) ||
+        (existing.avgPowerWatts === undefined && c.avgPowerWatts !== undefined) ||
+        (existing.trainingEffectAerobic === undefined && c.trainingEffectAerobic !== undefined) ||
+        (!existing.laps?.length && Boolean(c.laps?.length)) ||
+        Boolean(hrrBetter);
+      if (needsEnrich) {
+        cardioMap.set(c.id, {
+          ...c,
+          ...existing,
+          maxHeartRateBpm: existing.maxHeartRateBpm ?? c.maxHeartRateBpm,
+          avgCadenceSpm: existing.avgCadenceSpm ?? c.avgCadenceSpm,
+          avgPowerWatts: existing.avgPowerWatts ?? c.avgPowerWatts,
+          zoneBreakdown: existing.zoneBreakdown?.length ? existing.zoneBreakdown : c.zoneBreakdown,
+          hrZoneBounds: existing.hrZoneBounds?.length ? existing.hrZoneBounds : c.hrZoneBounds,
+          aerobicDecouplingPct: existing.aerobicDecouplingPct ?? c.aerobicDecouplingPct,
+          efficiencyFactor: existing.efficiencyFactor ?? c.efficiencyFactor,
+          trainingEffectAerobic: existing.trainingEffectAerobic ?? c.trainingEffectAerobic,
+          trainingEffectAnaerobic: existing.trainingEffectAnaerobic ?? c.trainingEffectAnaerobic,
+          avgVerticalOscillationMm: existing.avgVerticalOscillationMm ?? c.avgVerticalOscillationMm,
+          avgGroundContactTimeMs: existing.avgGroundContactTimeMs ?? c.avgGroundContactTimeMs,
+          avgStrideLengthCm: existing.avgStrideLengthCm ?? c.avgStrideLengthCm,
+          best20MinPaceSecPerKm: existing.best20MinPaceSecPerKm ?? c.best20MinPaceSecPerKm,
+          best20MinHrBpm: existing.best20MinHrBpm ?? c.best20MinHrBpm,
+          best30MinPaceSecPerKm: existing.best30MinPaceSecPerKm ?? c.best30MinPaceSecPerKm,
+          best30MinHrBpm: existing.best30MinHrBpm ?? c.best30MinHrBpm,
+          hrr: hrrBetter ? c.hrr : existing.hrr,
+          laps: existing.laps?.length ? existing.laps : c.laps,
+        });
+        enrichedCardioCount++;
+      }
     }
   }
 
-  const existingWorkoutIds = new Set(prev.completedWorkouts.map((w) => w.id));
+  const workoutMap = new Map(prev.completedWorkouts.map((w) => [w.id, w]));
   const newWorkouts: CompletedWorkout[] = [];
+  let enrichedWorkoutCount = 0;
   for (const w of batch.workouts || []) {
-    if (!existingWorkoutIds.has(w.id)) {
-      existingWorkoutIds.add(w.id);
+    const existing = workoutMap.get(w.id);
+    if (!existing) {
+      workoutMap.set(w.id, w);
       newWorkouts.push(w);
+    } else {
+      const hrrBetter =
+        w.hrr &&
+        (!existing.hrr || (existing.hrr.confidence === 'low' && w.hrr.confidence !== 'low'));
+      const needsEnrich =
+        (existing.maxHeartRateBpm === undefined && w.maxHeartRateBpm !== undefined) ||
+        (existing.activeTimeSeconds === undefined && w.activeTimeSeconds !== undefined) ||
+        (existing.restTimeSeconds === undefined && w.restTimeSeconds !== undefined) ||
+        (existing.avgRestSeconds === undefined && w.avgRestSeconds !== undefined) ||
+        (!existing.garminSetsSummary?.length && Boolean(w.garminSetsSummary?.length)) ||
+        Boolean(hrrBetter);
+      if (needsEnrich) {
+        workoutMap.set(w.id, {
+          ...w,
+          ...existing,
+          maxHeartRateBpm: existing.maxHeartRateBpm ?? w.maxHeartRateBpm,
+          hrr: hrrBetter ? w.hrr : existing.hrr,
+          activeTimeSeconds: existing.activeTimeSeconds ?? w.activeTimeSeconds,
+          restTimeSeconds: existing.restTimeSeconds ?? w.restTimeSeconds,
+          avgRestSeconds: existing.avgRestSeconds ?? w.avgRestSeconds,
+          garminSetsSummary: existing.garminSetsSummary?.length ? existing.garminSetsSummary : w.garminSetsSummary,
+        });
+        enrichedWorkoutCount++;
+      }
     }
   }
 
@@ -529,7 +602,9 @@ export function mergeHealthBatchIntoState(
 
   if (
     newCardio.length === 0 &&
+    enrichedCardioCount === 0 &&
     newWorkouts.length === 0 &&
+    enrichedWorkoutCount === 0 &&
     addedWeights === 0 &&
     newSleep.length === 0
   ) {
@@ -547,10 +622,10 @@ export function mergeHealthBatchIntoState(
   );
 
   // Safeguard against localStorage quota exhaustion (keep top recent 500 records in state, while IndexedDB has all)
-  const mergedWorkouts = [...newWorkouts, ...prev.completedWorkouts]
+  const mergedWorkouts = Array.from(workoutMap.values())
     .sort((a, b) => b.startTime.localeCompare(a.startTime))
     .slice(0, 500);
-  const mergedCardio = [...newCardio, ...prev.cardioSessions]
+  const mergedCardio = Array.from(cardioMap.values())
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 500);
   const mergedSleep = [...newSleep, ...(prev.sleepRecords || [])]

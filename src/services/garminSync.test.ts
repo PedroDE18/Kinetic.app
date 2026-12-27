@@ -4,6 +4,7 @@ import {
   computeDateRange,
   exchangeGarminApiKey,
   normalizeGarminPayloads,
+  parseGarminHrZoneBounds,
   syncFromGarminPersonalApi,
 } from './garminSync.js';
 
@@ -229,4 +230,70 @@ test('syncFromGarminPersonalApi surfaces 401 authorization errors cleanly', asyn
       }),
     /Garmin token exchange failed \(401\)/
   );
+});
+
+test('parseGarminHrZoneBounds prefers RUNNING zones and computes Z1-Z5 ranges', () => {
+  const bounds = parseGarminHrZoneBounds([
+    { sport: 'DEFAULT', maxHeartRateUsed: 185, zone1Floor: 93, zone2Floor: 111, zone3Floor: 130, zone4Floor: 148, zone5Floor: 167 },
+    { sport: 'RUNNING', maxHeartRateUsed: 190, zone1Floor: 100, zone2Floor: 120, zone3Floor: 145, zone4Floor: 162, zone5Floor: 176 },
+  ]);
+  assert.ok(bounds);
+  assert.strictEqual(bounds.length, 5);
+  assert.deepStrictEqual(bounds[1], { zone: 2, minBpm: 120, maxBpm: 144 });
+  assert.deepStrictEqual(bounds[4], { zone: 5, minBpm: 176, maxBpm: 190 });
+});
+
+test('normalizeGarminPayloads extracts VO2max, Body Battery, Stress, Fitness Age, and daily_hr_stream HRR fallback', () => {
+  const startMs = Date.parse('2026-11-14T10:00:00Z');
+  const endMs = startMs + 30 * 60_000;
+  const payload = normalizeGarminPayloads(
+    {
+      activities: [
+        {
+          activityId: 9101,
+          activityName: 'Easy Z2 Run',
+          startTimeGMT: '2026-11-14T10:00:00.0',
+          activityType: { typeKey: 'running' },
+          distance: 4500,
+          duration: 1800,
+          averageHR: 138,
+          maxHR: 152,
+          calories: 380,
+        },
+      ],
+      dailySummaries: [{ calendarDate: '2026-11-14', restingHeartRate: 52 }],
+      hrZones: [
+        { sport: 'RUNNING', maxHeartRateUsed: 187, zone1Floor: 100, zone2Floor: 122, zone3Floor: 145, zone4Floor: 162, zone5Floor: 175 },
+      ],
+      vo2Max: [{ generic: { calendarDate: '2026-11-14', vo2MaxPreciseValue: 48.3 } }],
+      bodyBattery: [{ date: '2026-11-14', bodyBatteryValuesArray: [[startMs, 82], [endMs, 41]] }],
+      stress: [{ calendarDate: '2026-11-14', overallStressLevel: 29, maxStressLevel: 76 }],
+      fitnessAge: { calendarDate: '2026-11-14', fitnessAge: 24.5 },
+      dailyHeartRates: {
+        '2026-11-14': {
+          heartRateValues: [
+            [endMs - 60_000, 149],
+            [endMs, 151],
+            [endMs + 120_000, 118],
+            [endMs + 240_000, 96],
+            [endMs + 360_000, 76],
+            [endMs + 480_000, 61],
+          ],
+        },
+      },
+    },
+    { startDate: '2026-11-14', endDate: '2026-11-14' },
+    new Date('2026-11-14T15:00:00Z')
+  );
+
+  assert.strictEqual(payload.hrZoneBounds?.length, 5);
+  assert.strictEqual(payload.cardio[0].hrr?.source, 'daily_hr_stream');
+  assert.strictEqual(payload.cardio[0].hrr?.hrr120Bpm, 33);
+  assert.strictEqual(payload.cardio[0].hrr?.minutesToBaseline, 8);
+  assert.strictEqual(payload.dailyMetrics[0].vo2Max, 48.3);
+  assert.strictEqual(payload.dailyMetrics[0].bodyBatteryMin, 41);
+  assert.strictEqual(payload.dailyMetrics[0].bodyBatteryMax, 82);
+  assert.strictEqual(payload.dailyMetrics[0].avgStressLevel, 29);
+  assert.strictEqual(payload.dailyMetrics[0].maxStressLevel, 76);
+  assert.strictEqual(payload.dailyMetrics[0].fitnessAge, 24.5);
 });
