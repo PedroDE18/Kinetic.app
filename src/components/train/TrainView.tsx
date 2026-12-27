@@ -11,6 +11,7 @@ import {
   Play,
   Plus,
   Timer,
+  Trash2,
   Watch,
 } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
@@ -33,11 +34,12 @@ import {
 } from '../../utils/engine';
 
 export function TrainView() {
-  const { state, startWorkout, removeCardioSession, replaceFitnessState } = useFitness();
+  const { state, startWorkout, removeCardioSession, replaceFitnessState, deleteWorkoutTemplate } = useFitness();
   const { activeWorkout, templates, exercises, completedWorkouts, cardioSessions, profile } = state;
 
   const [trainingTab, setTrainingTab] = useState<'strength' | 'cardio'>('strength');
   const [cardioSubTab, setCardioSubTab] = useState<'overview' | 'plan'>('plan');
+  const [confirmDeleteTemplateId, setConfirmDeleteTemplateId] = useState<string | null>(null);
   const [showProgramBuilder, setShowProgramBuilder] = useState(false);
   const [showCardioLogger, setShowCardioLogger] = useState(false);
   const [showAtlas, setShowAtlas] = useState(false);
@@ -256,6 +258,33 @@ export function TrainView() {
                                 </div>
                               );
                             })}
+                          </div>
+
+                          <div className="pt-2 border-t border-[var(--color-border)] flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (confirmDeleteTemplateId !== tmpl.id) {
+                                  setConfirmDeleteTemplateId(tmpl.id);
+                                  return;
+                                }
+                                deleteWorkoutTemplate(tmpl.id);
+                                setConfirmDeleteTemplateId(null);
+                                setExpandedTemplateId(null);
+                              }}
+                              className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors ${
+                                confirmDeleteTemplateId === tmpl.id
+                                  ? 'bg-[var(--color-danger)] text-white border-transparent'
+                                  : 'bg-[var(--color-surface-sunken)] text-[var(--color-danger)] border-[var(--color-border)] hover:border-[var(--color-danger)]/50'
+                              }`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>
+                                {confirmDeleteTemplateId === tmpl.id
+                                  ? 'Confirmar Remoção'
+                                  : 'Remover Routine'}
+                              </span>
+                            </button>
                           </div>
                         </div>
                       )}

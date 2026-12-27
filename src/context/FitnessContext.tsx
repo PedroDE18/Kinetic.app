@@ -144,6 +144,12 @@ export function mergeLibraries<
   return [...syncedUserItems, ...newDefaultsToAdd];
 }
 
+export interface SyncMeta {
+  activeFastClearedAt?: string;
+  activeWorkoutClearedAt?: string;
+  deletedTemplateIds?: string[];
+}
+
 export interface FitnessState {
   profile: UserProfile;
   weights: WeightRecord[];
@@ -178,6 +184,7 @@ export interface FitnessState {
   // Eunoia v3.2: Medications & Offline Verified Insights
   medications: MedicationItem[];
   correlationInsights: VerifiedCorrelationInsight[];
+  syncMeta: SyncMeta;
 }
 
 export interface FitnessContextType {
@@ -372,6 +379,24 @@ export function normalizeFitnessState(partial?: Partial<FitnessState> | null): F
     fastingLogs: sanitizeFastingLogs(partial?.fastingLogs),
     medications: Array.isArray(partial?.medications) ? partial.medications : [],
     correlationInsights: Array.isArray(partial?.correlationInsights) ? partial.correlationInsights : [],
+    syncMeta:
+      partial?.syncMeta && typeof partial.syncMeta === 'object'
+        ? {
+            ...(typeof partial.syncMeta.activeFastClearedAt === 'string'
+              ? { activeFastClearedAt: partial.syncMeta.activeFastClearedAt }
+              : {}),
+            ...(typeof partial.syncMeta.activeWorkoutClearedAt === 'string'
+              ? { activeWorkoutClearedAt: partial.syncMeta.activeWorkoutClearedAt }
+              : {}),
+            ...(Array.isArray(partial.syncMeta.deletedTemplateIds)
+              ? {
+                  deletedTemplateIds: Array.from(
+                    new Set(partial.syncMeta.deletedTemplateIds.filter((id) => typeof id === 'string' && id))
+                  ).slice(-200),
+                }
+              : {}),
+          }
+        : {},
   };
 }
 
@@ -644,6 +669,76 @@ export function mergeCloudFitnessState(
         aiModel: localState.profile.aiModel || cloud.profile.aiModel,
       };
 
+  const mergedFastingLogs = unionById(localState.fastingLogs, cloud.fastingLogs).sort(
+    (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
+  );
+  const mergedCompletedWorkouts = unionById(localState.completedWorkouts, cloud.completedWorkouts).sort(
+    (a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime()
+  );
+
+  // Merge sync tombstones: keep latest clear timestamps + union deletedTemplateIds
+  const maxIso = (a?: string, b?: string): string | undefined => {
+    const ta = a ? Date.parse(a) : NaN;
+    const tb = b ? Date.parse(b) : NaN;
+    if (Number.isFinite(ta) && Number.isFinite(tb)) return ta >= tb ? a : b;
+    if (Number.isFinite(ta)) return a;
+    if (Number.isFinite(tb)) return b;
+    return undefined;
+  };
+  const deletedTemplateIds = Array.from(
+    new Set([
+      ...(localState.syncMeta?.deletedTemplateIds || []),
+      ...(cloud.syncMeta?.deletedTemplateIds || []),
+    ])
+  ).slice(-200);
+  const deletedTemplateSet = new Set(deletedTemplateIds);
+  const activeFastClearedAt = maxIso(
+    localState.syncMeta?.activeFastClearedAt,
+    cloud.syncMeta?.activeFastClearedAt
+  );
+  const activeWorkoutClearedAt = maxIso(
+    localState.syncMeta?.activeWorkoutClearedAt,
+    cloud.syncMeta?.activeWorkoutClearedAt
+  );
+
+  // Prevent zombie activeFast resurrection (match by startedAt ±5s because fast-* !== flog-*)
+  const isFastResolved = (candidate: ActiveFastSession | null | undefined): boolean => {
+    if (!candidate) return true;
+    const startMs = Date.parse(candidate.startedAt);
+    if (!Number.isFinite(startMs)) return true;
+    if (activeFastClearedAt && Date.parse(activeFastClearedAt) >= startMs) return true;
+    return mergedFastingLogs.some((log) => {
+      const logStartMs = Date.parse(log.startedAt);
+      return Number.isFinite(logStartMs) && Math.abs(logStartMs - startMs) <= 5000;
+    });
+  };
+  const fastCandidates = [localState.activeFast, cloud.activeFast].filter(
+    (f): f is ActiveFastSession => Boolean(f) && !isFastResolved(f)
+  );
+  fastCandidates.sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
+  const mergedActiveFast = fastCandidates[0] || null;
+
+  // Prevent zombie activeWorkout resurrection (match by startTime ±5s or cleared tombstone)
+  const isWorkoutResolved = (candidate: ActiveWorkoutSession | null | undefined): boolean => {
+    if (!candidate) return true;
+    const startMs = Date.parse(candidate.startTime);
+    if (!Number.isFinite(startMs)) return true;
+    if (activeWorkoutClearedAt && Date.parse(activeWorkoutClearedAt) >= startMs) return true;
+    return mergedCompletedWorkouts.some((cw) => {
+      const cwStartMs = Date.parse(cw.startTime);
+      return Number.isFinite(cwStartMs) && Math.abs(cwStartMs - startMs) <= 5000;
+    });
+  };
+  const workoutCandidates = [localState.activeWorkout, cloud.activeWorkout].filter(
+    (w): w is ActiveWorkoutSession => Boolean(w) && !isWorkoutResolved(w)
+  );
+  workoutCandidates.sort((a, b) => Date.parse(b.startTime) - Date.parse(a.startTime));
+  const mergedActiveWorkout = workoutCandidates[0] || null;
+
+  const mergedTemplates = unionById(localState.templates, cloud.templates).filter(
+    (t) => !deletedTemplateSet.has(t.id)
+  );
+
   return normalizeFitnessState({
     ...cloud,
     ...localState,
@@ -652,9 +747,7 @@ export function mergeCloudFitnessState(
     loggedFoods: unionById(localState.loggedFoods, cloud.loggedFoods).sort(
       (a, b) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime()
     ),
-    completedWorkouts: unionById(localState.completedWorkouts, cloud.completedWorkouts).sort(
-      (a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime()
-    ),
+    completedWorkouts: mergedCompletedWorkouts,
     cardioSessions: unionById(localState.cardioSessions, cloud.cardioSessions).sort(
       (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
     ),
@@ -662,17 +755,20 @@ export function mergeCloudFitnessState(
     reflections: unionById(localState.reflections, cloud.reflections).sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     ),
-    fastingLogs: unionById(localState.fastingLogs, cloud.fastingLogs).sort(
-      (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
-    ),
-    templates: unionById(localState.templates, cloud.templates),
+    fastingLogs: mergedFastingLogs,
+    templates: mergedTemplates,
     habits: Array.from(habitMap.values()),
     foodLibrary: mergeLibraries(localState.foodLibrary, cloud.foodLibrary),
     exercises: mergeLibraries(localState.exercises, cloud.exercises),
     hydrationLogs: mergedHydration,
     waterMlToday: mergedWaterToday,
-    activeWorkout: localState.activeWorkout ?? cloud.activeWorkout,
-    activeFast: localState.activeFast ?? cloud.activeFast,
+    activeWorkout: mergedActiveWorkout,
+    activeFast: mergedActiveFast,
+    syncMeta: {
+      ...(activeFastClearedAt ? { activeFastClearedAt } : {}),
+      ...(activeWorkoutClearedAt ? { activeWorkoutClearedAt } : {}),
+      ...(deletedTemplateIds.length > 0 ? { deletedTemplateIds } : {}),
+    },
   });
 }
 
@@ -993,6 +1089,10 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
         activeWorkout: null,
         completedWorkouts: [completed, ...prev.completedWorkouts],
         exercises: updatedExercises,
+        syncMeta: {
+          ...prev.syncMeta,
+          activeWorkoutClearedAt: new Date().toISOString(),
+        },
       };
       writeStorageImmediate(next);
       return next;
@@ -1003,7 +1103,14 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
 
   const cancelActiveWorkout = () => {
     setState((prev) => {
-      const next: FitnessState = { ...prev, activeWorkout: null };
+      const next: FitnessState = {
+        ...prev,
+        activeWorkout: null,
+        syncMeta: {
+          ...prev.syncMeta,
+          activeWorkoutClearedAt: new Date().toISOString(),
+        },
+      };
       writeStorageImmediate(next);
       return next;
     });
@@ -1015,15 +1122,36 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
       const nextTemplates = exists
         ? prev.templates.map((t) => (t.id === template.id ? template : t))
         : [...prev.templates, template];
-      return { ...prev, templates: nextTemplates };
+      const nextDeleted = (prev.syncMeta?.deletedTemplateIds || []).filter((id) => id !== template.id);
+      const next: FitnessState = {
+        ...prev,
+        templates: nextTemplates,
+        syncMeta: {
+          ...prev.syncMeta,
+          deletedTemplateIds: nextDeleted,
+        },
+      };
+      writeStorageImmediate(next);
+      return next;
     });
   };
 
   const deleteWorkoutTemplate = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      templates: prev.templates.filter((t) => t.id !== id),
-    }));
+    setState((prev) => {
+      const nextDeleted = Array.from(
+        new Set([...(prev.syncMeta?.deletedTemplateIds || []), id])
+      ).slice(-200);
+      const next: FitnessState = {
+        ...prev,
+        templates: prev.templates.filter((t) => t.id !== id),
+        syncMeta: {
+          ...prev.syncMeta,
+          deletedTemplateIds: nextDeleted,
+        },
+      };
+      writeStorageImmediate(next);
+      return next;
+    });
   };
 
   const cardioCrud = makeListCrud('cardioSessions', setState);
@@ -1340,16 +1468,37 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
     const active = stateRef.current.activeFast;
     if (!active) return null;
     const record = completeFastSession(active, endedAtIso, notes);
-    setState((prev) => ({
-      ...prev,
-      activeFast: null,
-      fastingLogs: [record, ...prev.fastingLogs].slice(0, 500),
-    }));
+    const clearedAt = new Date().toISOString();
+    setState((prev) => {
+      const next: FitnessState = {
+        ...prev,
+        activeFast: null,
+        fastingLogs: [record, ...prev.fastingLogs].slice(0, 500),
+        syncMeta: {
+          ...prev.syncMeta,
+          activeFastClearedAt: clearedAt,
+        },
+      };
+      writeStorageImmediate(next);
+      return next;
+    });
     return record;
   };
 
   const cancelActiveFast = () => {
-    setState((prev) => ({ ...prev, activeFast: null }));
+    const clearedAt = new Date().toISOString();
+    setState((prev) => {
+      const next: FitnessState = {
+        ...prev,
+        activeFast: null,
+        syncMeta: {
+          ...prev.syncMeta,
+          activeFastClearedAt: clearedAt,
+        },
+      };
+      writeStorageImmediate(next);
+      return next;
+    });
   };
 
   const deleteFastingLog = (id: string) => {

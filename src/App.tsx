@@ -23,6 +23,7 @@ import { checkUrlForHealthSync } from './services/healthSync';
 import {
   saveUserFitnessState,
   loadUserFitnessState,
+  subscribeToUserFitnessState,
   subscribeToGarminSync,
   GarminCloudSyncDoc,
 } from './services/firebase';
@@ -59,6 +60,8 @@ function AppContent() {
   const hasActiveWorkout = !!state.activeWorkout;
   const isLight = state.profile.theme === 'light';
   const hasHydratedFromCloud = useRef(false);
+  const lastRemoteUpdatedAtRef = useRef<string>('');
+  const suppressNextAutoPushRef = useRef(false);
   const latestGarminSyncRef = useRef<GarminCloudSyncDoc | null>(null);
   const latestStateRef = useRef(state);
   latestStateRef.current = state;
@@ -80,22 +83,23 @@ function AppContent() {
     }
   }, [isLight]);
 
-  // Cloud Sync Hydration upon login
+  // Cloud Sync Hydration + Real-Time Cross-Device Subscription (Phone <-> Laptop)
   useEffect(() => {
     if (!currentUser?.uid) {
       hasHydratedFromCloud.current = false;
+      lastRemoteUpdatedAtRef.current = '';
       return;
     }
-    if (hasHydratedFromCloud.current) return;
     let isMounted = true;
     const uid = currentUser.uid;
 
     async function checkCloudData() {
       try {
         const cloudState = await loadUserFitnessState(uid);
-        if (cloudState && isMounted) {
-          hasHydratedFromCloud.current = true;
-          // Non-destructive union merge: preserves BOTH local-only weigh-ins/workouts and cloud records
+        if (!isMounted) return;
+        hasHydratedFromCloud.current = true;
+        if (cloudState) {
+          suppressNextAutoPushRef.current = true;
           mergeCloudState(cloudState);
           if (latestGarminSyncRef.current) {
             importHealthBatch(latestGarminSyncRef.current.payload);
@@ -104,29 +108,53 @@ function AppContent() {
           setTimeout(() => setHealthSyncToast(null), 3500);
         }
       } catch (e) {
+        // Still leave hasHydratedFromCloud false on network/auth failure so stale local state cannot clobber Firestore!
         console.warn('Cloud hydration check skipped:', e);
       }
     }
 
-    checkCloudData();
+    if (!hasHydratedFromCloud.current) {
+      checkCloudData();
+    }
+
+    // Subscribe to real-time cloud updates so finishing a fast/workout on one device updates the other immediately
+    const unsubscribeState = subscribeToUserFitnessState(uid, (cloudState, meta) => {
+      if (!isMounted) return;
+      if (meta.updatedAt && meta.updatedAt === lastRemoteUpdatedAtRef.current) return;
+      lastRemoteUpdatedAtRef.current = meta.updatedAt;
+      hasHydratedFromCloud.current = true;
+      suppressNextAutoPushRef.current = true;
+      mergeCloudState(cloudState);
+    });
+
     return () => {
       isMounted = false;
+      unsubscribeState();
     };
   }, [currentUser?.uid, mergeCloudState, importHealthBatch]);
 
   // Debounced Auto-sync to Firebase Firestore + immediate flush on pagehide/backgrounding (iOS Safari)
+  // Guarded by hasHydratedFromCloud so an unhydrated/offline device NEVER overwrites newer cloud state.
   useEffect(() => {
     if (!currentUser?.uid) return;
+    if (!hasHydratedFromCloud.current) return;
+    if (suppressNextAutoPushRef.current) {
+      suppressNextAutoPushRef.current = false;
+      return;
+    }
+
     const uid = currentUser.uid;
     const timer = setTimeout(async () => {
+      if (!hasHydratedFromCloud.current) return;
       try {
         await saveUserFitnessState(uid, latestStateRef.current);
       } catch (e) {
         console.warn('Background auto-sync to Firestore failed:', e);
       }
-    }, 1500);
+    }, 1200);
 
     const flushCloud = () => {
+      if (!hasHydratedFromCloud.current) return;
       saveUserFitnessState(uid, latestStateRef.current).catch(() => {});
     };
     const handleVis = () => {

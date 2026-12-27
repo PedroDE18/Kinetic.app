@@ -121,6 +121,38 @@ export async function loadUserFitnessState(userId: string): Promise<any | null> 
   }
 }
 
+/**
+ * Subscribe to real-time updates of `users/{userId}/fitnessData/state` so changes
+ * (ending a fast, finishing a workout, deleting a routine) propagate across phone and laptop.
+ */
+export function subscribeToUserFitnessState(
+  userId: string,
+  onRemoteState: (state: any, meta: { updatedAt: string; payloadLength: number }) => void
+): () => void {
+  if (!userId) return () => {};
+  const stateRef = doc(db, 'users', userId, 'fitnessData', 'state');
+  return onSnapshot(
+    stateRef,
+    (snap) => {
+      if (!snap.exists()) return;
+      // Skip local pending writes to avoid echoing our own mutations back as remote updates
+      if (snap.metadata?.hasPendingWrites) return;
+      const data = snap.data();
+      if (!data || typeof data.payloadJson !== 'string') return;
+      const decoded = decodeFitnessStateFromFirestore(data.payloadJson);
+      if (decoded) {
+        onRemoteState(decoded, {
+          updatedAt: String(data.updatedAt || ''),
+          payloadLength: data.payloadJson.length,
+        });
+      }
+    },
+    (err) => {
+      console.warn('Firestore fitness state subscription error:', err);
+    }
+  );
+}
+
 export interface GarminCloudSyncDoc {
   updatedAt: string;
   payload: GarminNormalizedSyncPayload;

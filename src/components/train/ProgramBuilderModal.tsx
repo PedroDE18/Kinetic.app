@@ -13,8 +13,9 @@ interface ProgramBuilderModalProps {
 
 export function ProgramBuilderModal({ onClose, initialTemplate }: ProgramBuilderModalProps) {
   useBodyScrollLock(true);
-  const { state, saveWorkoutTemplate } = useFitness();
+  const { state, saveWorkoutTemplate, deleteWorkoutTemplate } = useFitness();
   const { exercises } = state;
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const [name, setName] = useState(initialTemplate?.name || '');
   const [split, setSplit] = useState(initialTemplate?.targetSplit || 'Upper / Lower');
@@ -456,22 +457,46 @@ export function ProgramBuilderModal({ onClose, initialTemplate }: ProgramBuilder
           </div>
 
           {/* Action buttons */}
-          <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[var(--color-border)]">
-            <button
-              type="button"
-              onClick={onClose}
-              className="min-h-[44px] py-2.5 bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] font-semibold rounded-xl text-xs active:scale-95 transition-all"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={selectedExercises.length === 0 || !name.trim()}
-              className="min-h-[44px] py-2.5 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] disabled:opacity-40 text-[var(--color-on-accent)] font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-sm"
-            >
-              <Check className="w-4 h-4 stroke-[3]" />
-              <span>Save Routine</span>
-            </button>
+          <div className="space-y-2 pt-3 border-t border-[var(--color-border)]">
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[44px] py-2.5 bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] font-semibold rounded-xl text-xs active:scale-95 transition-all"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={selectedExercises.length === 0 || !name.trim()}
+                className="min-h-[44px] py-2.5 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] disabled:opacity-40 text-[var(--color-on-accent)] font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-sm"
+              >
+                <Check className="w-4 h-4 stroke-[3]" />
+                <span>Save Routine</span>
+              </button>
+            </div>
+
+            {initialTemplate && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!confirmDelete) {
+                    setConfirmDelete(true);
+                    return;
+                  }
+                  deleteWorkoutTemplate(initialTemplate.id);
+                  onClose();
+                }}
+                className={`min-h-[40px] w-full py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors ${
+                  confirmDelete
+                    ? 'bg-[var(--color-danger)] text-white border-transparent'
+                    : 'bg-[var(--color-surface-sunken)] text-[var(--color-danger)] border-[var(--color-border)] hover:border-[var(--color-danger)]/50'
+                }`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{confirmDelete ? 'Confirm Delete Routine' : 'Delete Routine'}</span>
+              </button>
+            )}
           </div>
         </form>
       </div>

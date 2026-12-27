@@ -366,4 +366,117 @@ describe('Data Persistence & Library Merging', () => {
     assert.strictEqual(res.addedWeights, 0);
     assert.strictEqual(res.nextState.weights[0].weightKg, 74.6);
   });
+
+  it('mergeCloudFitnessState does not resurrect a completed activeFast when either side already logged it', () => {
+    const startedAt = new Date(Date.now() - 16 * 3600_000).toISOString();
+    const endedAt = new Date().toISOString();
+    const activeFast = {
+      id: 'fast-zombie-1',
+      protocol: '16:8' as const,
+      targetDurationMinutes: 960,
+      eatingWindowMinutes: 480,
+      startedAt,
+    };
+    const completedLog = {
+      id: 'flog-done-1',
+      protocol: '16:8' as const,
+      targetDurationMinutes: 960,
+      startedAt,
+      endedAt,
+      actualDurationMinutes: 960,
+      completedTarget: true,
+      status: 'completed' as const,
+    };
+
+    // Case A: local ended it, cloud still has stale activeFast
+    const localEnded = normalizeFitnessState({ activeFast: null, fastingLogs: [completedLog] });
+    const cloudStale = normalizeFitnessState({ activeFast, fastingLogs: [] });
+    const mergedA = mergeCloudFitnessState(localEnded, cloudStale);
+    assert.strictEqual(mergedA.activeFast, null, 'completed fast must not resurrect from stale cloud activeFast');
+
+    // Case B: cloud ended it, local still has stale activeFast
+    const mergedB = mergeCloudFitnessState(cloudStale, localEnded);
+    assert.strictEqual(mergedB.activeFast, null, 'local stale activeFast must clear when cloud already logged completion');
+  });
+
+  it('mergeCloudFitnessState does not resurrect a completed activeWorkout when either side already finished it', () => {
+    const startTime = new Date(Date.now() - 3600_000).toISOString();
+    const activeWorkout = {
+      name: 'Push A',
+      startTime,
+      exercises: [
+        {
+          exerciseId: 'ex-17',
+          exerciseName: 'Machine Chest Press',
+          sets: [{ id: 's1', setNumber: 1, targetWeightKg: 40, targetReps: 10, actualWeightKg: 40, actualReps: 10, isCompleted: true }],
+        },
+      ],
+    };
+    const finished = {
+      id: 'cw-done-1',
+      name: 'Push A',
+      startTime,
+      endTime: new Date().toISOString(),
+      durationSeconds: 3600,
+      exercises: activeWorkout.exercises,
+      totalVolumeKg: 400,
+    };
+
+    // Case A: local finished it, cloud still has stale activeWorkout
+    const localFinished = normalizeFitnessState({ activeWorkout: null, completedWorkouts: [finished] });
+    const cloudStale = normalizeFitnessState({ activeWorkout, completedWorkouts: [] });
+    assert.strictEqual(mergeCloudFitnessState(localFinished, cloudStale).activeWorkout, null);
+
+    // Case B: cloud finished it, local still has stale activeWorkout
+    assert.strictEqual(mergeCloudFitnessState(cloudStale, localFinished).activeWorkout, null);
+  });
+
+  it('mergeCloudFitnessState respects sync tombstones for cancelled fasts, discarded workouts, and deleted templates', () => {
+    const startedAt = new Date(Date.now() - 3600_000).toISOString();
+    const nowIso = new Date().toISOString();
+
+    const local = normalizeFitnessState({
+      activeFast: null,
+      activeWorkout: null,
+      templates: [],
+      syncMeta: {
+        activeFastClearedAt: nowIso,
+        activeWorkoutClearedAt: nowIso,
+        deletedTemplateIds: ['tmpl-deleted-1'],
+      },
+    } as any);
+    const cloud = normalizeFitnessState({
+      activeFast: {
+        id: 'fast-cancelled',
+        protocol: '16:8' as const,
+        targetDurationMinutes: 960,
+        eatingWindowMinutes: 480,
+        startedAt,
+      },
+      activeWorkout: {
+        name: 'Discarded Push',
+        startTime: startedAt,
+        exercises: [
+          {
+            exerciseId: 'ex-17',
+            exerciseName: 'Machine Chest Press',
+            sets: [{ id: 's1', setNumber: 1, targetWeightKg: 40, targetReps: 10, actualWeightKg: 40, actualReps: 10, isCompleted: false }],
+          },
+        ],
+      },
+      templates: [
+        {
+          id: 'tmpl-deleted-1',
+          name: 'Old Routine',
+          targetSplit: 'Old',
+          exercises: [],
+        },
+      ],
+    });
+
+    const merged = mergeCloudFitnessState(local, cloud);
+    assert.strictEqual(merged.activeFast, null, 'cancelled fast must not resurrect');
+    assert.strictEqual(merged.activeWorkout, null, 'discarded workout must not resurrect');
+    assert.ok(!merged.templates.some((t) => t.id === 'tmpl-deleted-1'), 'deleted template must not resurrect');
+  });
 });

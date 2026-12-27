@@ -210,6 +210,7 @@ export function makeMinimalFitnessState(overrides: Partial<FitnessState> = {}): 
     fastingLogs: [],
     medications: [],
     correlationInsights: [],
+    syncMeta: {},
   };
 
   return {
