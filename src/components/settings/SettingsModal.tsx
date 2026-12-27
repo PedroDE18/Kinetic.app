@@ -28,6 +28,7 @@ import { useFitness } from '../../context/FitnessContext';
 import { buildMlExportBundle } from '../../utils/mlExport';
 import {
   getDailyMetricsHistory,
+  getLabPanels,
   saveBodyMeasurementsBatch,
   saveLabPanelsBatch,
 } from '../../services/appleHealth/healthStorage';
@@ -300,6 +301,29 @@ export function SettingsModal({ onClose, onOpenProfile, onOpenHealthSync, onOpen
     }
     setTimeout(() => setImportStatus(null), 5000);
     e.target.value = '';
+  };
+
+  const handleExportLabsJson = async () => {
+    try {
+      const panels = await getLabPanels();
+      if (panels.length === 0) {
+        setImportStatus('No lab panels stored in browser IndexedDB.');
+        setTimeout(() => setImportStatus(null), 3500);
+        return;
+      }
+      const blob = new Blob([JSON.stringify(panels, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `eunoia_labs_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setImportStatus(`Exported ${panels.length} lab panels for eunoia-lab.`);
+      setTimeout(() => setImportStatus(null), 3500);
+    } catch (err: any) {
+      setImportStatus(`Labs export failed: ${err?.message || 'Unknown error'}`);
+      setTimeout(() => setImportStatus(null), 3500);
+    }
   };
 
   const handleExportMlZip = async () => {
@@ -703,7 +727,7 @@ export function SettingsModal({ onClose, onOpenProfile, onOpenHealthSync, onOpen
 
           <label className="min-h-[44px] w-full py-2 px-3 bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer">
             <FileDown className="w-3.5 h-3.5 text-[var(--color-accent)] rotate-180" />
-            <span>Merge Legacy Sheets / Insights (.xlsx / .json)</span>
+            <span>Merge Legacy Sheets (.xlsx / .json)</span>
             <input
               type="file"
               accept=".xlsx,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -712,6 +736,15 @@ export function SettingsModal({ onClose, onOpenProfile, onOpenHealthSync, onOpen
               onChange={handleImportLegacyOrInsights}
             />
           </label>
+
+          <button
+            type="button"
+            onClick={handleExportLabsJson}
+            className="min-h-[44px] w-full py-2 px-3 bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+          >
+            <FileDown className="w-3.5 h-3.5 text-[var(--color-accent)]" />
+            <span>Export Labs JSON (eunoia-lab)</span>
+          </button>
 
           {importStatus && (
             <div className="text-[11px] text-[var(--color-text-muted)]">{importStatus}</div>

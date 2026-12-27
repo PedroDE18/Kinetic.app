@@ -1,12 +1,11 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Activity, Flame, Heart, Moon, Sparkles, Upload, Watch } from 'lucide-react';
+import { Activity, Flame, Heart, Moon, Upload, Watch } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { TrendChart } from '../common/TrendChart';
 import { ChartCard } from '../common/charts/ChartCard';
 import { BarChart } from '../common/charts/BarChart';
 import { ScatterChart } from '../common/charts/ScatterChart';
 import { HeatmapGrid } from '../common/charts/HeatmapGrid';
-import { LabBiomarkersSection } from './LabBiomarkersSection';
 import {
   buildHabitHeatmap,
   computeMoodSeries,
@@ -16,14 +15,6 @@ import {
 import { MOOD_QUADRANTS } from '../../utils/moodTaxonomy';
 import { getDailyMetricsHistory } from '../../services/appleHealth/healthStorage';
 import { DailyAggregatedMetrics } from '../../services/appleHealth/types';
-import { VerifiedCorrelationInsight } from '../../types';
-
-const LAYER_LABELS: Record<VerifiedCorrelationInsight['layer'], string> = {
-  univariate: 'Spearman (FDR)',
-  missingness: 'Missingness Signal',
-  multivariate_ridge: 'Multivariate Ridge',
-  decision_tree: 'Decision Tree (CV)',
-};
 
 interface BiometricsProgressSectionProps {
   onOpenHealthSync?: () => void;
@@ -42,7 +33,6 @@ export function BiometricsProgressSection({
     sleepRecords,
     habits,
     reflections,
-    correlationInsights,
   } = state;
 
   const [dailyMetrics, setDailyMetrics] = useState<DailyAggregatedMetrics[]>([]);
@@ -414,121 +404,6 @@ export function BiometricsProgressSection({
             </ChartCard>
           )}
         </div>
-      </div>
-
-      {/* TIER 3: Collapsed Deep-Dives (Discrete Labs & Verified ML Insights) */}
-      <div className="space-y-3">
-        <h3 className="px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
-          Deep-Dives (Optional)
-        </h3>
-
-        <LabBiomarkersSection />
-
-        <details className="group bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl shadow-xs overflow-hidden">
-          <summary className="px-4 sm:px-5 py-3.5 cursor-pointer select-none flex items-center justify-between gap-2 list-none">
-            <div className="flex items-center gap-2 min-w-0">
-              <Sparkles className="w-4 h-4 text-[var(--color-accent)] shrink-0" />
-              <div className="min-w-0">
-                <div className="text-xs font-bold uppercase tracking-wider text-[var(--color-text)]">
-                  Verified Patterns &amp; Missingness Signals
-                </div>
-                <div className="text-[11px] text-[var(--color-text-subtle)] truncate">
-                  {correlationInsights && correlationInsights.length > 0
-                    ? `${correlationInsights.length} FDR / CV-validated findings from local ML analysis`
-                    : 'Run local 3-layer ML analysis (BH-FDR, Ridge, CART) and import JSON in Settings'}
-                </div>
-              </div>
-            </div>
-            <span className="text-[11px] font-semibold text-[var(--color-accent)] shrink-0 group-open:hidden">
-              Expand
-            </span>
-            <span className="text-[11px] font-semibold text-[var(--color-text-subtle)] shrink-0 hidden group-open:inline">
-              Collapse
-            </span>
-          </summary>
-
-          <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-[var(--color-border)]/70 space-y-2.5">
-            {!correlationInsights || correlationInsights.length === 0 ? (
-              <div className="p-3.5 rounded-2xl bg-[var(--color-surface-sunken)] border border-dashed border-[var(--color-border)] text-xs text-[var(--color-text-subtle)] space-y-1">
-                <p className="font-semibold text-[var(--color-text)]">No verified patterns imported yet.</p>
-                <p>
-                  Run <code className="px-1 py-0.5 rounded bg-[var(--color-surface)]">npx tsx scripts/analyze-correlations.ts</code> on your local export and import the resulting JSON via Settings → Data. Only signals surviving Benjamini-Hochberg FDR (q &lt; 0.10) or time-series CV are shown.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {correlationInsights.map((insight) => (
-                  <div
-                    key={insight.id}
-                    className={`p-3.5 rounded-2xl border space-y-1.5 ${
-                      insight.possibleArtifact
-                        ? 'bg-[var(--color-warning)]/10 border-[var(--color-warning)]/40'
-                        : 'bg-[var(--color-surface-sunken)] border-[var(--color-border)]'
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-accent)]">
-                          {LAYER_LABELS[insight.layer]}
-                        </span>
-                        {insight.transform && (
-                          <span className="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)]">
-                            {insight.transform}
-                          </span>
-                        )}
-                        {insight.timeAdjusted && (
-                          <span className="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-subtle)]">
-                            time-adj
-                          </span>
-                        )}
-                        {insight.possibleArtifact && (
-                          <span className="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--color-warning)]/20 text-[var(--color-warning)]">
-                            Audit flag
-                          </span>
-                        )}
-                        <span className="text-xs font-bold text-[var(--color-text)]">
-                          {insight.feature} → {insight.target}
-                        </span>
-                      </div>
-                      <span
-                        className={`text-xs font-black tabular-nums ${
-                          insight.direction === 'positive'
-                            ? 'text-[var(--color-success)]'
-                            : 'text-[var(--color-danger)]'
-                        }`}
-                      >
-                        {insight.effectLabel}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-                      {insight.summary}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--color-text-subtle)] tabular-nums">
-                      <span>n = {insight.sampleSize}</span>
-                      {typeof insight.qValue === 'number' && <span>FDR q = {insight.qValue.toFixed(3)}</span>}
-                      {insight.activeWindowStart && insight.activeWindowEnd && (
-                        <span>
-                          {insight.activeWindowStart}..{insight.activeWindowEnd}
-                        </span>
-                      )}
-                      {insight.collinearityCluster && insight.collinearityCluster.length > 1 && (
-                        <span>{insight.collinearityCluster.length} collinear flags grouped</span>
-                      )}
-                      {typeof insight.cvBalancedAccuracy === 'number' && (
-                        <span>
-                          CV Acc = {(insight.cvBalancedAccuracy * 100).toFixed(1)}%
-                          {typeof insight.baselineAccuracy === 'number'
-                            ? ` (base ${(insight.baselineAccuracy * 100).toFixed(1)}%)`
-                            : ''}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </details>
       </div>
     </div>
   );

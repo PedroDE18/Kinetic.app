@@ -18,3 +18,7 @@ data/telemetry/
 data/local/
 *.jsonl
 kinetic-product-redesign-implementation.json
+
+# Standalone local Python Deep-Dives, Labs, Correlations & Evidence Engine
+eunoia-lab/
+

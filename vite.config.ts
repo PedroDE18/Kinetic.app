@@ -65,34 +65,10 @@ function feedbackApiPlugin(): Plugin {
   };
 }
 
-function legacyImportApiPlugin(): Plugin {
-  const serveLegacy = (req: any, res: any, next: any) => {
-    if (req.method !== 'GET') return next();
-    const filePath = path.resolve(process.cwd(), 'data/local/legacy_import.json');
-    if (!fs.existsSync(filePath)) {
-      res.statusCode = 404;
-      res.end('{"error":"No local legacy_import.json found"}');
-      return;
-    }
-    res.setHeader('Content-Type', 'application/json');
-    res.end(fs.readFileSync(filePath, 'utf-8'));
-  };
-
-  return {
-    name: 'legacy-import-api-plugin',
-    configureServer(server) {
-      server.middlewares.use('/api/legacy-import', serveLegacy);
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use('/api/legacy-import', serveLegacy);
-    },
-  };
-}
-
 export default defineConfig(() => {
   return {
     base: './',
-    plugins: [react(), tailwindcss(), feedbackApiPlugin(), legacyImportApiPlugin()],
+    plugins: [react(), tailwindcss(), feedbackApiPlugin()],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
