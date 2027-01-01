@@ -149,15 +149,30 @@ export interface WorkoutExercise {
   exerciseId: string;
   exerciseName: string;
   isBodyweightAssisted?: boolean;
+  repRange?: string;
+  tempo?: string;
+  isExpress?: boolean;
+  isOptional?: boolean;
+  swapOptionLabel?: string;
+  swapOptionExerciseId?: string;
+  cueBadge?: string;
   sets: ExerciseSet[];
   notes?: string;
 }
 
 export interface WorkoutTemplateExercise {
   exerciseId: string;
+  displayName?: string;
   defaultSets: number;
   defaultReps: number;
   targetRpe?: number;
+  repRange?: string;
+  tempo?: string;
+  isExpress?: boolean;
+  isOptional?: boolean;
+  swapOptionLabel?: string;
+  swapOptionExerciseId?: string;
+  cueBadge?: string;
 }
 
 export interface WorkoutTemplate {
@@ -166,12 +181,51 @@ export interface WorkoutTemplate {
   targetSplit: string;
   description?: string;
   exercises: WorkoutTemplateExercise[];
+  planVersion?: string;
+  sessionCode?: string;
+  estimatedDuration?: string;
+  alliedCardio?: string;
+  cardioRule?: string;
+  microWarmup?: string[];
+  postSessionOptional?: string;
+  isQueueSession?: boolean;
+  queueOrder?: number;
+}
+
+export interface CalisthenicsExerciseConfig {
+  id: string;
+  order: number;
+  name: string;
+  cue: string;
+  isPlaceholder?: boolean;
+}
+
+export interface CalisthenicsDailyLog {
+  date: string; // YYYY-MM-DD in America/Sao_Paulo
+  weekNumber: number; // 1..52
+  targetRepsPerExercise: number;
+  repsByExerciseId: Record<string, number>;
+  completedAt?: string;
+}
+
+export type CalisthenicsSplitMode = 'all' | 'A' | 'B';
+
+export interface CalisthenicsChallengeState {
+  manualWeekOverride: number | null;
+  splitABMode?: CalisthenicsSplitMode;
+  exercises: CalisthenicsExerciseConfig[];
+  dailyLogs: Record<string, CalisthenicsDailyLog>;
 }
 
 export interface ActiveWorkoutSession {
   templateId?: string;
   name: string;
   startTime: string; // ISO date string
+  isExpressMode?: boolean;
+  microWarmup?: string[];
+  alliedCardio?: string;
+  cardioRule?: string;
+  postSessionOptional?: string;
   exercises: WorkoutExercise[];
   restTimerSecondsRemaining?: number;
   isTimerRunning?: boolean;

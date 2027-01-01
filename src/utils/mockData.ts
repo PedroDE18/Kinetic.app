@@ -10,6 +10,7 @@ import {
   CardioSession,
 } from '../types';
 import { calculateAdaptiveTDEE, generateWeeklyAdjustmentProposal } from './engine';
+import { PLAN_2027_TEMPLATES } from './trainingPlan2027';
 
 export const initialProfile: UserProfile = {
   name: 'Athlete',
@@ -9126,7 +9127,7 @@ export const mockExercises: ExerciseDefinition[] = [
     instructions: 'Position incline bench in Smith cage. Guided bar allows intense upper-chest overload with safety stops.',
   },
   {
-    id: 'ex-mach-38',
+    id: 'ex-glute-kickback',
     name: 'Glute Kickback Machine',
     muscleGroup: 'Legs',
     primaryMuscles: ['Gluteus Maximus'],
@@ -9155,67 +9156,29 @@ export const mockExercises: ExerciseDefinition[] = [
     defaultRestSeconds: 75,
     instructions: 'Keep elbows pinned at your sides, supinate smoothly through the top half, and control the eccentric lowering.',
   },
+  {
+    id: 'ex-smith-incline-pushup',
+    name: 'Flexão Inclinada no Smith (Incline Push-Up)',
+    muscleGroup: 'Chest',
+    primaryMuscles: ['Pectoralis Major'],
+    secondaryMuscles: ['Anterior Deltoids', 'Triceps'],
+    equipment: 'Bodyweight',
+    defaultRestSeconds: 75,
+    instructions: 'Hands on fixed Smith bar at chest/hip height, elbows ~45°, body in rigid line, lower chest toward bar under control.',
+  },
+  {
+    id: 'ex-smith-inverted-row',
+    name: 'Remada Invertida no Smith (Inverted Row)',
+    muscleGroup: 'Back',
+    primaryMuscles: ['Latissimus Dorsi', 'Rhomboids', 'Trapezius'],
+    secondaryMuscles: ['Biceps', 'Posterior Deltoids'],
+    equipment: 'Bodyweight',
+    defaultRestSeconds: 75,
+    instructions: 'Set Smith bar at waist height, body straight beneath bar, initiate pull with scapulae and draw chest to bar.',
+  },
 ];
 
-export const mockTemplates: WorkoutTemplate[] = [
-  {
-    id: 'tmpl-push',
-    name: 'Push (~35–45 min)',
-    targetSplit: 'Push / Pull / Pernas Ant. / Post.',
-    description: 'Máquinas e halteres (zero cabos). Descanso 90–120 s compostos / 60–90 s isoladores · 1–3 RIR.',
-    exercises: [
-      { exerciseId: 'ex-17', defaultSets: 3, defaultReps: 10 },        // Machine Chest Press (3x8-12)
-      { exerciseId: 'ex-mach-3', defaultSets: 3, defaultReps: 12 },    // Peck Deck / Machine Fly (3x10-12)
-      { exerciseId: 'ex-43', defaultSets: 3, defaultReps: 10 },        // Seated Dumbbell Shoulder Press (3x8-12)
-      { exerciseId: 'ex-44', defaultSets: 3, defaultReps: 15 },        // Dumbbell Lateral Raise (3x12-15)
-      { exerciseId: 'ex-mach-12', defaultSets: 3, defaultReps: 10 },   // Assisted Dip Machine (3x8-12)
-      { exerciseId: 'ex-mach-20', defaultSets: 3, defaultReps: 10 },   // Machine Tricep Dip Seated (3x8-12)
-      { exerciseId: 'ex-mach-34', defaultSets: 3, defaultReps: 12 },   // Machine Abdominal Crunch (3x10-15)
-    ],
-  },
-  {
-    id: 'tmpl-pull',
-    name: 'Pull (~40–45 min)',
-    targetSplit: 'Push / Pull / Pernas Ant. / Post.',
-    description: 'Espessura e largura de costas, deltoide posterior, bíceps e abdômen dinâmico (zero cabos).',
-    exercises: [
-      { exerciseId: 'ex-26', defaultSets: 3, defaultReps: 10 },              // Chest-Supported T-Bar Row (3x8-12)
-      { exerciseId: 'ex-24', defaultSets: 3, defaultReps: 10 },              // Wide-Grip Lat Pulldown (3x8-12)
-      { exerciseId: 'ex-mach-11', defaultSets: 3, defaultReps: 10 },         // Assisted Pull-Up Machine (3x8-10)
-      { exerciseId: 'ex-mach-17', defaultSets: 3, defaultReps: 15 },         // Reverse Pec Deck (3x12-15)
-      { exerciseId: 'ex-db-bicep-curl', defaultSets: 3, defaultReps: 12 },   // Dumbbell Bicep Curl (3x10-12)
-      { exerciseId: 'ex-roman-knee-raise', defaultSets: 3, defaultReps: 12 },// Roman Chair Knee Raise (3x10-15)
-    ],
-  },
-  {
-    id: 'tmpl-legs-ant',
-    name: 'Pernas Anterior (~45–50 min)',
-    targetSplit: 'Push / Pull / Pernas Ant. / Post.',
-    description: 'Foco quadríceps, sóleo e abdômen dinâmico. Adutora opcional no final.',
-    exercises: [
-      { exerciseId: 'ex-11', defaultSets: 3, defaultReps: 10 },        // Leg Press 45° (3x8-12)
-      { exerciseId: 'ex-32', defaultSets: 3, defaultReps: 10 },        // Bulgarian Split Squat (3x8-12/perna)
-      { exerciseId: 'ex-35', defaultSets: 3, defaultReps: 12 },        // Leg Extension (3x10-12)
-      { exerciseId: 'ex-38', defaultSets: 3, defaultReps: 15 },        // Seated Calf Raise (3x12-15)
-      { exerciseId: 'ex-mach-34', defaultSets: 3, defaultReps: 12 },   // Machine Abdominal Crunch (3x10-15)
-      { exerciseId: 'ex-mach-33', defaultSets: 3, defaultReps: 15 },   // Optional: Hip Adduction (3x12-15)
-    ],
-  },
-  {
-    id: 'tmpl-legs-post',
-    name: 'Pernas Posterior (~45–50 min)',
-    targetSplit: 'Push / Pull / Pernas Ant. / Post.',
-    description: 'Foco isquiotibiais, glúteo máximo, gastrocnêmio e core dinâmico. Abdutora opcional no final.',
-    exercises: [
-      { exerciseId: 'ex-41', defaultSets: 3, defaultReps: 10 },              // Dumbbell RDL / Stiff (3x8-12)
-      { exerciseId: 'ex-33', defaultSets: 3, defaultReps: 12 },              // Seated Leg Curl (3x10-12)
-      { exerciseId: 'ex-mach-38', defaultSets: 3, defaultReps: 12 },         // Glute Kickback Machine (3x10-12/perna)
-      { exerciseId: 'ex-37', defaultSets: 3, defaultReps: 12 },              // Standing Calf Raise (3x10-15)
-      { exerciseId: 'ex-roman-knee-raise', defaultSets: 3, defaultReps: 12 },// Roman Chair Knee Raise (3x10-15)
-      { exerciseId: 'ex-mach-32', defaultSets: 3, defaultReps: 15 },         // Optional: Hip Abduction (3x12-15)
-    ],
-  },
-];
+export const mockTemplates: WorkoutTemplate[] = PLAN_2027_TEMPLATES;
 
 export const defaultWeeklySchedule = [
   { dayIndex: 0, dayName: 'Sunday', type: 'active_recovery' as const, focusName: 'Descanso Total' },

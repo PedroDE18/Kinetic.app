@@ -192,7 +192,23 @@ export function sanitizeLoadedActiveWorkout(
       const exerciseName =
         typeof ex.exerciseName === 'string' && ex.exerciseName.trim() ? ex.exerciseName : 'Exercise';
       if (rawSets.length !== sets.length || exerciseName !== ex.exerciseName) changed = true;
-      return { exerciseId: ex.exerciseId, exerciseName, sets };
+      return {
+        exerciseId: ex.exerciseId,
+        exerciseName,
+        ...(ex.isBodyweightAssisted === true ? { isBodyweightAssisted: true } : {}),
+        ...(typeof ex.repRange === 'string' && ex.repRange ? { repRange: ex.repRange } : {}),
+        ...(typeof ex.tempo === 'string' && ex.tempo ? { tempo: ex.tempo } : {}),
+        ...(ex.isExpress === true ? { isExpress: true } : {}),
+        ...(ex.isOptional === true ? { isOptional: true } : {}),
+        ...(typeof ex.swapOptionLabel === 'string' && ex.swapOptionLabel
+          ? { swapOptionLabel: ex.swapOptionLabel }
+          : {}),
+        ...(typeof ex.swapOptionExerciseId === 'string' && ex.swapOptionExerciseId
+          ? { swapOptionExerciseId: ex.swapOptionExerciseId }
+          : {}),
+        ...(typeof ex.cueBadge === 'string' && ex.cueBadge ? { cueBadge: ex.cueBadge } : {}),
+        sets,
+      };
     })
     .filter((ex): ex is NonNullable<typeof ex> => ex !== null);
 
@@ -235,6 +251,19 @@ export function sanitizeLoadedActiveWorkout(
     name:
       typeof source.name === 'string' && source.name.trim() ? source.name : 'Restored Workout',
     startTime: new Date(startMs).toISOString(), // canonicalize the persisted timestamp
+    ...(source.isExpressMode === true ? { isExpressMode: true } : {}),
+    ...(Array.isArray(source.microWarmup)
+      ? { microWarmup: source.microWarmup.filter((s): s is string => typeof s === 'string' && s.trim().length > 0) }
+      : {}),
+    ...(typeof source.alliedCardio === 'string' && source.alliedCardio
+      ? { alliedCardio: source.alliedCardio }
+      : {}),
+    ...(typeof source.cardioRule === 'string' && source.cardioRule
+      ? { cardioRule: source.cardioRule }
+      : {}),
+    ...(typeof source.postSessionOptional === 'string' && source.postSessionOptional
+      ? { postSessionOptional: source.postSessionOptional }
+      : {}),
     exercises,
     isTimerRunning,
     restTimerSecondsRemaining,

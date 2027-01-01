@@ -16,9 +16,11 @@ import {
   Clock,
   Pill,
   X,
+  Zap,
 } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { TabType } from '../Navigation';
+import { getContinuousQueueState } from '../../utils/trainingPlan2027';
 import {
   calculateWeightTrend,
   formatWeight,
@@ -156,11 +158,11 @@ export function TodayView({
     });
   }, [completedWorkouts, cardioSessions, todayStr, locale]);
 
-  const scheduledTemplate = useMemo(() => {
-    if (templates.length === 0) return null;
-    const dayIndex = new Date().getDay();
-    return templates[dayIndex % templates.length];
-  }, [templates]);
+  const queueState = useMemo(
+    () => getContinuousQueueState(templates, completedWorkouts),
+    [templates, completedWorkouts]
+  );
+  const scheduledTemplate = queueState.nextTemplate;
 
   const todayHabits = useMemo(() => habits.filter((h) => !h.archived), [habits]);
   const habitsCompletedToday = todayHabits.filter((h) => h.completedDates.includes(todayStr)).length;
@@ -367,28 +369,45 @@ export function TodayView({
             </button>
           </div>
         ) : scheduledTemplate ? (
-          <div className="p-3.5 rounded-2xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)] flex items-center justify-between gap-2">
+          <div className="p-3.5 rounded-2xl bg-[var(--color-surface-sunken)] border border-[var(--color-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="min-w-0">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-subtle)]">
-                Suggested Routine
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-accent)]">
+                Próxima na Fila Contínua
               </div>
               <div className="text-sm font-bold text-[var(--color-text)] truncate">
                 {scheduledTemplate.name}
               </div>
-              <div className="text-[11px] text-[var(--color-text-muted)]">
-                {scheduledTemplate.exercises.length} exercises
+              <div className="text-[11px] text-[var(--color-text-muted)] truncate">
+                {scheduledTemplate.exercises.length} exercícios
+                {scheduledTemplate.alliedCardio ? ` · ${scheduledTemplate.alliedCardio}` : ''}
               </div>
             </div>
-            <button
-              onClick={() => {
-                startWorkout(scheduledTemplate.id);
-                onNavigateTab('train');
-              }}
-              className="px-3.5 py-2 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-[var(--color-on-accent)] rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all shrink-0"
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Start</span>
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {scheduledTemplate.exercises.some((e) => e.isExpress) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    startWorkout(scheduledTemplate.id, { expressOnly: true });
+                    onNavigateTab('train');
+                  }}
+                  className="min-h-[38px] px-2.5 py-1.5 bg-[var(--color-surface-raised)] border border-[var(--color-border)] hover:border-[var(--color-accent)] text-[var(--color-text)] rounded-xl text-[11px] font-semibold flex items-center gap-1 active:scale-95 transition-all"
+                >
+                  <Zap className="w-3 h-3 text-[var(--color-accent)]" />
+                  <span>Express</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  startWorkout(scheduledTemplate.id);
+                  onNavigateTab('train');
+                }}
+                className="min-h-[38px] px-3.5 py-1.5 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-[var(--color-on-accent)] rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all"
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>Start</span>
+              </button>
+            </div>
           </div>
         ) : null}
 

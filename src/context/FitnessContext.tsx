@@ -26,6 +26,8 @@ import {
   FastingProtocolId,
   MedicationItem,
   VerifiedCorrelationInsight,
+  CalisthenicsChallengeState,
+  CalisthenicsSplitMode,
 } from '../types';
 import {
   initialProfile,
@@ -62,6 +64,12 @@ import {
   completeFastSession,
 } from '../utils/fasting';
 import { buildMlExportBundle, sanitizeStateForExport } from '../utils/mlExport';
+import {
+  applyPlan2027Templates,
+  CALISTHENICS_2027_TEMPLATE_ID,
+  mergeCalisthenicsChallenge,
+  sanitizeCalisthenicsChallenge,
+} from '../utils/trainingPlan2027';
 
 export const STORAGE_KEY = 'eunoia_os_v1';
 export const LEGACY_STORAGE_KEYS = [
@@ -184,6 +192,7 @@ export interface FitnessState {
   // Eunoia v3.2: Medications & Offline Verified Insights
   medications: MedicationItem[];
   correlationInsights: VerifiedCorrelationInsight[];
+  calisthenicsChallenge: CalisthenicsChallengeState;
   syncMeta: SyncMeta;
 }
 
@@ -202,12 +211,23 @@ export interface FitnessContextType {
   getWaterForDate: (date: string) => number;
   updateWeeklyScheduleDay: (dayIndex: number, updater: Partial<WeeklyRoutineDay>) => void;
   getScheduledDayForDate: (date?: Date | string) => WeeklyRoutineDay;
-  startWorkout: (templateId?: string) => void;
+  startWorkout: (templateId?: string, options?: { expressOnly?: boolean }) => void;
   updateActiveWorkout: (workout: ActiveWorkoutSession | null) => void;
   finishActiveWorkout: (notes?: string, durationOverrideSeconds?: number) => CompletedWorkout | null;
   cancelActiveWorkout: () => void;
   saveWorkoutTemplate: (template: WorkoutTemplate) => void;
   deleteWorkoutTemplate: (id: string) => void;
+  applyPlan2027: () => void;
+  setCalisthenicsManualWeek: (week: number | null) => void;
+  setCalisthenicsSplitMode: (mode: CalisthenicsSplitMode) => void;
+  setCalisthenicsExerciseReps: (
+    date: string,
+    exerciseId: string,
+    reps: number,
+    weekNumber: number
+  ) => void;
+  updateCalisthenicsExerciseConfig: (exerciseId: string, name: string, cue: string) => void;
+  completeCalisthenicsChallengeDay: (date: string, weekNumber: number) => CompletedWorkout;
   addCardioSession: (session: CardioSession) => void;
   removeCardioSession: (id: string) => void;
   importHealthBatch: (batch: {
@@ -379,6 +399,7 @@ export function normalizeFitnessState(partial?: Partial<FitnessState> | null): F
     fastingLogs: sanitizeFastingLogs(partial?.fastingLogs),
     medications: Array.isArray(partial?.medications) ? partial.medications : [],
     correlationInsights: Array.isArray(partial?.correlationInsights) ? partial.correlationInsights : [],
+    calisthenicsChallenge: sanitizeCalisthenicsChallenge(partial?.calisthenicsChallenge),
     syncMeta:
       partial?.syncMeta && typeof partial.syncMeta === 'object'
         ? {
@@ -839,6 +860,10 @@ export function mergeCloudFitnessState(
     waterMlToday: mergedWaterToday,
     activeWorkout: mergedActiveWorkout,
     activeFast: mergedActiveFast,
+    calisthenicsChallenge: mergeCalisthenicsChallenge(
+      localState.calisthenicsChallenge,
+      cloud.calisthenicsChallenge
+    ),
     syncMeta: {
       ...(activeFastClearedAt ? { activeFastClearedAt } : {}),
       ...(activeWorkoutClearedAt ? { activeWorkoutClearedAt } : {}),
@@ -1039,21 +1064,44 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
     return schedule.find((s) => s.dayIndex === dayIndex) || schedule[0];
   };
 
-  const startWorkout = (templateId?: string) => {
+  const startWorkout = (templateId?: string, options?: { expressOnly?: boolean }) => {
     setState((prev) => {
       const template = prev.templates.find((t) => t.id === templateId) || prev.templates[0];
+      const expressOnly = Boolean(options?.expressOnly);
+      const rawExercises = template?.exercises || [];
+      const expressExercises = rawExercises.filter((e) => e.isExpress);
+      const selectedExercises =
+        expressOnly && expressExercises.length > 0
+          ? expressExercises
+          : expressOnly
+            ? rawExercises.slice(0, 2)
+            : rawExercises;
+
+      const baseName = template?.name || 'Quick Workout';
       const active: ActiveWorkoutSession = {
         templateId: template?.id,
-        name: template?.name || 'Quick Workout',
+        name: expressOnly ? `${baseName} · Express 20 min` : baseName,
         startTime: new Date().toISOString(),
-        exercises: (template?.exercises || []).map((e) => {
+        ...(expressOnly ? { isExpressMode: true } : {}),
+        ...(template?.microWarmup?.length ? { microWarmup: template.microWarmup } : {}),
+        ...(template?.alliedCardio ? { alliedCardio: template.alliedCardio } : {}),
+        ...(template?.cardioRule ? { cardioRule: template.cardioRule } : {}),
+        ...(template?.postSessionOptional ? { postSessionOptional: template.postSessionOptional } : {}),
+        exercises: selectedExercises.map((e) => {
           const exDef = prev.exercises.find((x) => x.id === e.exerciseId);
           return {
             exerciseId: e.exerciseId,
-            exerciseName: exDef?.name || 'Exercise',
+            exerciseName: e.displayName || exDef?.name || 'Exercise',
             ...(exDef?.isBodyweightAssisted || exDef?.assistanceMode === 'bodyweight_minus_load'
               ? { isBodyweightAssisted: true }
               : {}),
+            ...(e.repRange ? { repRange: e.repRange } : {}),
+            ...(e.tempo ? { tempo: e.tempo } : {}),
+            ...(e.isExpress ? { isExpress: true } : {}),
+            ...(e.isOptional ? { isOptional: true } : {}),
+            ...(e.swapOptionLabel ? { swapOptionLabel: e.swapOptionLabel } : {}),
+            ...(e.swapOptionExerciseId ? { swapOptionExerciseId: e.swapOptionExerciseId } : {}),
+            ...(e.cueBadge ? { cueBadge: e.cueBadge } : {}),
             sets: Array.from({ length: e.defaultSets }).map((_, idx) => ({
               id: `set-${Date.now()}-${e.exerciseId}-${idx}`,
               setNumber: idx + 1,
@@ -1068,7 +1116,9 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
         isTimerRunning: false,
         restTimerSecondsRemaining: 90,
       };
-      return { ...prev, activeWorkout: active };
+      const next = { ...prev, activeWorkout: active };
+      writeStorageImmediate(next);
+      return next;
     });
   };
 
@@ -1227,6 +1277,189 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
       writeStorageImmediate(next);
       return next;
     });
+  };
+
+  const applyPlan2027 = () => {
+    setState((prev) => {
+      const nextTemplates = applyPlan2027Templates(prev.templates);
+      const next: FitnessState = {
+        ...prev,
+        templates: nextTemplates,
+        exercises: mergeLibraries(prev.exercises, mockExercises),
+      };
+      writeStorageImmediate(next);
+      return next;
+    });
+  };
+
+  const setCalisthenicsManualWeek = (week: number | null) => {
+    const normalized =
+      typeof week === 'number' && Number.isInteger(week) && week >= 1 && week <= 52 ? week : null;
+    setState((prev) => {
+      const next: FitnessState = {
+        ...prev,
+        calisthenicsChallenge: {
+          ...prev.calisthenicsChallenge,
+          manualWeekOverride: normalized,
+        },
+      };
+      writeStorageImmediate(next);
+      return next;
+    });
+  };
+
+  const setCalisthenicsSplitMode = (mode: CalisthenicsSplitMode) => {
+    const normalized: CalisthenicsSplitMode = mode === 'A' || mode === 'B' ? mode : 'all';
+    setState((prev) => {
+      const next: FitnessState = {
+        ...prev,
+        calisthenicsChallenge: {
+          ...prev.calisthenicsChallenge,
+          splitABMode: normalized,
+        },
+      };
+      writeStorageImmediate(next);
+      return next;
+    });
+  };
+
+  const setCalisthenicsExerciseReps = (
+    date: string,
+    exerciseId: string,
+    reps: number,
+    weekNumber: number
+  ) => {
+    const safeReps = Math.max(0, Math.min(500, Math.round(Number.isFinite(reps) ? reps : 0)));
+    const safeWeek = Math.max(1, Math.min(52, Math.round(weekNumber)));
+    setState((prev) => {
+      const cur = prev.calisthenicsChallenge;
+      const existingLog = cur.dailyLogs[date] || {
+        date,
+        weekNumber: safeWeek,
+        targetRepsPerExercise: safeWeek,
+        repsByExerciseId: {},
+      };
+      const nextRepsByEx = {
+        ...existingLog.repsByExerciseId,
+        [exerciseId]: safeReps,
+      };
+      const allMet = cur.exercises.every((ex) => (nextRepsByEx[ex.id] || 0) >= safeWeek);
+      const nextLog = {
+        ...existingLog,
+        weekNumber: safeWeek,
+        targetRepsPerExercise: safeWeek,
+        repsByExerciseId: nextRepsByEx,
+        ...(allMet ? { completedAt: existingLog.completedAt || new Date().toISOString() } : {}),
+      };
+      const next: FitnessState = {
+        ...prev,
+        calisthenicsChallenge: {
+          ...cur,
+          dailyLogs: {
+            ...cur.dailyLogs,
+            [date]: nextLog,
+          },
+        },
+      };
+      writeStorageImmediate(next);
+      return next;
+    });
+  };
+
+  const updateCalisthenicsExerciseConfig = (exerciseId: string, name: string, cue: string) => {
+    const cleanName = name.trim();
+    if (!cleanName) return;
+    setState((prev) => {
+      const cur = prev.calisthenicsChallenge;
+      const next: FitnessState = {
+        ...prev,
+        calisthenicsChallenge: {
+          ...cur,
+          exercises: cur.exercises.map((ex) =>
+            ex.id === exerciseId
+              ? {
+                  id: ex.id,
+                  order: ex.order,
+                  name: cleanName,
+                  cue: cue.trim() || ex.cue,
+                }
+              : ex
+          ),
+        },
+      };
+      writeStorageImmediate(next);
+      return next;
+    });
+  };
+
+  const completeCalisthenicsChallengeDay = (date: string, weekNumber: number): CompletedWorkout => {
+    const safeWeek = Math.max(1, Math.min(52, Math.round(weekNumber)));
+    const snapshot = stateRef.current;
+    const cur = snapshot.calisthenicsChallenge;
+    const existingLog = cur.dailyLogs[date];
+    const repsByEx: Record<string, number> = {};
+    for (const ex of cur.exercises) {
+      const logged = existingLog?.repsByExerciseId?.[ex.id] || 0;
+      repsByEx[ex.id] = Math.max(logged, safeWeek);
+    }
+    const nowIso = new Date().toISOString();
+    const workoutExercises = cur.exercises.map((ex) => ({
+      exerciseId: ex.id,
+      exerciseName: ex.name,
+      sets: [
+        {
+          id: `cal-set-${date}-${ex.id}`,
+          setNumber: 1,
+          targetWeightKg: 0,
+          targetReps: safeWeek,
+          actualWeightKg: 0,
+          actualReps: repsByEx[ex.id],
+          isCompleted: true,
+        },
+      ],
+    }));
+
+    const existingTodayIdx = snapshot.completedWorkouts.findIndex(
+      (w) => w.templateId === CALISTHENICS_2027_TEMPLATE_ID && w.startTime.startsWith(date)
+    );
+    const completedWorkout: CompletedWorkout = {
+      id: existingTodayIdx !== -1 ? snapshot.completedWorkouts[existingTodayIdx].id : `cw-cal-${date}`,
+      templateId: CALISTHENICS_2027_TEMPLATE_ID,
+      name: `Sessão 05 — Calistenia 2027 (Sem. ${safeWeek})`,
+      startTime: existingTodayIdx !== -1 ? snapshot.completedWorkouts[existingTodayIdx].startTime : `${date}T12:00:00.000Z`,
+      endTime: nowIso,
+      durationSeconds: 720,
+      exercises: workoutExercises,
+      totalVolumeKg: 0,
+    };
+
+    setState((prev) => {
+      const nextCompleted =
+        existingTodayIdx !== -1
+          ? prev.completedWorkouts.map((w) => (w.id === completedWorkout.id ? completedWorkout : w))
+          : [completedWorkout, ...prev.completedWorkouts];
+      const next: FitnessState = {
+        ...prev,
+        completedWorkouts: nextCompleted,
+        calisthenicsChallenge: {
+          ...prev.calisthenicsChallenge,
+          dailyLogs: {
+            ...prev.calisthenicsChallenge.dailyLogs,
+            [date]: {
+              date,
+              weekNumber: safeWeek,
+              targetRepsPerExercise: safeWeek,
+              repsByExerciseId: repsByEx,
+              completedAt: nowIso,
+            },
+          },
+        },
+      };
+      writeStorageImmediate(next);
+      return next;
+    });
+
+    return completedWorkout;
   };
 
   const cardioCrud = makeListCrud('cardioSessions', setState);
@@ -1717,6 +1950,12 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
         cancelActiveWorkout,
         saveWorkoutTemplate,
         deleteWorkoutTemplate,
+        applyPlan2027,
+        setCalisthenicsManualWeek,
+        setCalisthenicsSplitMode,
+        setCalisthenicsExerciseReps,
+        updateCalisthenicsExerciseConfig,
+        completeCalisthenicsChallengeDay,
         addCardioSession,
         removeCardioSession,
         importHealthBatch,

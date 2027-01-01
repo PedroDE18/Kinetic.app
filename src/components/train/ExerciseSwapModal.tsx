@@ -5,6 +5,8 @@ import { ExerciseDefinition } from '../../types';
 interface ExerciseSwapModalProps {
   currentExerciseId: string;
   currentExerciseName: string;
+  recommendedExerciseId?: string;
+  recommendedLabel?: string;
   exercises: ExerciseDefinition[];
   onSelect: (newDef: ExerciseDefinition) => void;
   onClose: () => void;
@@ -13,6 +15,8 @@ interface ExerciseSwapModalProps {
 export function ExerciseSwapModal({
   currentExerciseId,
   currentExerciseName,
+  recommendedExerciseId,
+  recommendedLabel,
   exercises,
   onSelect,
   onClose,
@@ -32,6 +36,9 @@ export function ExerciseSwapModal({
       );
     })
     .sort((a, b) => {
+      const aRec = recommendedExerciseId && a.id === recommendedExerciseId ? 2 : 0;
+      const bRec = recommendedExerciseId && b.id === recommendedExerciseId ? 2 : 0;
+      if (aRec !== bRec) return bRec - aRec;
       const aMatches = currentDef && a.muscleGroup === currentDef.muscleGroup ? 1 : 0;
       const bMatches = currentDef && b.muscleGroup === currentDef.muscleGroup ? 1 : 0;
       return bMatches - aMatches;
@@ -68,30 +75,39 @@ export function ExerciseSwapModal({
 
         <div className="flex-1 overflow-y-auto space-y-2 pr-1 no-scrollbar">
           {candidates.map((cand) => {
+            const isRecommended = Boolean(recommendedExerciseId && cand.id === recommendedExerciseId);
             const isSameGroup = currentDef && cand.muscleGroup === currentDef.muscleGroup;
             return (
               <button
                 key={cand.id}
                 type="button"
                 onClick={() => onSelect(cand)}
-                className="w-full text-left p-3 rounded-2xl bg-[var(--color-surface-sunken)] hover:bg-[var(--color-surface-raised)] border border-[var(--color-border)] transition-all flex items-center justify-between group active:scale-[0.99]"
+                className={`w-full text-left p-3 rounded-2xl border transition-all flex items-center justify-between group active:scale-[0.99] ${
+                  isRecommended
+                    ? 'bg-[var(--color-accent-soft)] border-[var(--color-accent)]/50'
+                    : 'bg-[var(--color-surface-sunken)] hover:bg-[var(--color-surface-raised)] border-[var(--color-border)]'
+                }`}
               >
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-semibold text-xs text-[var(--color-text)] group-hover:text-[var(--color-accent)] transition-colors">
-                      {cand.name}
+                      {isRecommended && recommendedLabel ? recommendedLabel : cand.name}
                     </span>
-                    {isSameGroup && (
+                    {isRecommended ? (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--color-accent)] text-[var(--color-on-accent)] font-bold">
+                        Troca Plano 2027
+                      </span>
+                    ) : isSameGroup ? (
                       <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] font-bold">
                         Same Muscle
                       </span>
-                    )}
+                    ) : null}
                   </div>
                   <span className="text-[10px] text-[var(--color-text-muted)] block mt-0.5">
                     {cand.muscleGroup} • {cand.equipment}
                   </span>
                 </div>
-                <ArrowLeftRight className="w-3.5 h-3.5 text-[var(--color-text-muted)] group-hover:text-[var(--color-accent)] transition-colors" />
+                <ArrowLeftRight className="w-3.5 h-3.5 text-[var(--color-text-muted)] group-hover:text-[var(--color-accent)] transition-colors shrink-0" />
               </button>
             );
           })}

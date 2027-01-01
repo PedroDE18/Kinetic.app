@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { AlertTriangle, Clock, Sun } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Clock, Sun, Zap } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { ActiveWorkoutSession, CompletedWorkout, ExerciseDefinition, ExerciseSet, SetType } from '../../types';
 import {
@@ -39,6 +39,7 @@ export function ActiveWorkoutLogger({ onWorkoutCompleted }: ActiveWorkoutLoggerP
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
   const [plateCalcTarget, setPlateCalcTarget] = useState<{ exIdx: number; setIdx: number; weight: number } | null>(null);
   const [swappingExerciseIndex, setSwappingExerciseIndex] = useState<number | null>(null);
+  const [warmupExpanded, setWarmupExpanded] = useState(true);
 
   const persistSession = (base: ActiveWorkoutSession, patch: Partial<DurableActiveWorkoutSession>) => {
     const durable: DurableActiveWorkoutSession = { ...base, ...patch };
@@ -47,13 +48,9 @@ export function ActiveWorkoutLogger({ onWorkoutCompleted }: ActiveWorkoutLoggerP
 
   const clearPersistedRest = (session: ActiveWorkoutSession) => {
     const plain: ActiveWorkoutSession = {
-      templateId: session.templateId,
-      name: session.name,
-      startTime: session.startTime,
-      exercises: session.exercises,
+      ...session,
       isTimerRunning: false,
       restTimerSecondsRemaining: 0,
-      activeExerciseIndex: session.activeExerciseIndex,
     };
     updateActiveWorkout(plain);
   };
@@ -289,10 +286,20 @@ export function ActiveWorkoutLogger({ onWorkoutCompleted }: ActiveWorkoutLoggerP
   };
 
   const handleSwapExercise = (exIdx: number, newDef: ExerciseDefinition) => {
+    const isAssisted = Boolean(
+      newDef.isBodyweightAssisted || newDef.assistanceMode === 'bodyweight_minus_load'
+    );
     const updated: ActiveWorkoutSession = {
       ...activeWorkout,
       exercises: activeWorkout.exercises.map((ex, idx) =>
-        idx === exIdx ? { ...ex, exerciseId: newDef.id, exerciseName: newDef.name } : ex
+        idx === exIdx
+          ? {
+              ...ex,
+              exerciseId: newDef.id,
+              exerciseName: newDef.name,
+              isBodyweightAssisted: isAssisted || undefined,
+            }
+          : ex
       ),
     };
     persistSession(updated, {});
@@ -325,6 +332,12 @@ export function ActiveWorkoutLogger({ onWorkoutCompleted }: ActiveWorkoutLoggerP
             <div className="flex items-center gap-1.5 text-[var(--color-accent)] text-[10px] font-bold uppercase tracking-wider">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-accent)] animate-pulse" />
               <span>Live</span>
+              {activeWorkout.isExpressMode && (
+                <span className="ml-1 px-1.5 py-0.5 rounded bg-[var(--color-accent-soft)] text-[var(--color-accent)] inline-flex items-center gap-0.5">
+                  <Zap className="w-2.5 h-2.5" />
+                  Express 20m
+                </span>
+              )}
             </div>
             <h3 className="k-display text-base text-[var(--color-text)] leading-tight mt-0.5 truncate">
               {activeWorkout.name}
@@ -451,10 +464,48 @@ export function ActiveWorkoutLogger({ onWorkoutCompleted }: ActiveWorkoutLoggerP
         )}
       </div>
 
+      {/* Read-only Plano 2027 Warmup & Allied Cardio Guidance Strip */}
+      {(activeWorkout.microWarmup?.length || activeWorkout.alliedCardio) && (
+        <section className="rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] p-3.5 space-y-2">
+          <button
+            type="button"
+            onClick={() => setWarmupExpanded((v) => !v)}
+            aria-expanded={warmupExpanded}
+            className="w-full flex items-center justify-between gap-2 text-left"
+          >
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-accent)]">
+              Micro-aquecimento (3–4 min) &amp; Cardio aliado
+            </span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-[var(--color-text-subtle)] transition-transform ${
+                warmupExpanded ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+          {warmupExpanded && (
+            <div className="space-y-1.5 text-[11px] text-[var(--color-text-muted)] leading-relaxed pt-1 border-t border-[var(--color-border)]/70">
+              {activeWorkout.microWarmup && activeWorkout.microWarmup.length > 0 && (
+                <p>
+                  <strong className="text-[var(--color-text)]">Aquecimento:</strong>{' '}
+                  {activeWorkout.microWarmup.join(' · ')}
+                </p>
+              )}
+              {activeWorkout.alliedCardio && (
+                <p>
+                  <strong className="text-[var(--color-text)]">Cardio aliado:</strong>{' '}
+                  {activeWorkout.alliedCardio}
+                  {activeWorkout.cardioRule ? ` · ${activeWorkout.cardioRule}` : ''}
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
       <div className="space-y-4">
         {activeWorkout.exercises.map((exercise, exIdx) => (
           <ActiveWorkoutExerciseCard
-            key={exercise.exerciseId}
+            key={`${exercise.exerciseId}-${exIdx}`}
             exercise={exercise}
             exIdx={exIdx}
             def={exercises.find((x) => x.id === exercise.exerciseId)}
@@ -476,6 +527,13 @@ export function ActiveWorkoutLogger({ onWorkoutCompleted }: ActiveWorkoutLoggerP
           />
         ))}
       </div>
+
+      {activeWorkout.postSessionOptional && (
+        <div className="px-3.5 py-2.5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] text-[11px] text-[var(--color-text-muted)]">
+          <strong className="text-[var(--color-text)]">Pós-sessão opcional:</strong>{' '}
+          {activeWorkout.postSessionOptional}
+        </div>
+      )}
 
       {showDiscardConfirm && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -522,6 +580,8 @@ export function ActiveWorkoutLogger({ onWorkoutCompleted }: ActiveWorkoutLoggerP
         <ExerciseSwapModal
           currentExerciseId={activeWorkout.exercises[swappingExerciseIndex].exerciseId}
           currentExerciseName={activeWorkout.exercises[swappingExerciseIndex].exerciseName}
+          recommendedExerciseId={activeWorkout.exercises[swappingExerciseIndex].swapOptionExerciseId}
+          recommendedLabel={activeWorkout.exercises[swappingExerciseIndex].swapOptionLabel}
           exercises={exercises}
           onSelect={(cand) => handleSwapExercise(swappingExerciseIndex, cand)}
           onClose={() => setSwappingExerciseIndex(null)}

@@ -47,60 +47,100 @@ export function ActiveWorkoutExerciseCard({
       ref={cardRef}
       className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl p-4 shadow-sm space-y-2.5 scroll-mt-36"
     >
-      <div className="flex justify-between items-start">
-        <div>
-          <h4
-            tabIndex={-1}
-            className="text-sm font-semibold text-[var(--color-text)] focus:outline-none"
-          >
-            {exercise.exerciseName}
-          </h4>
-          <span className="text-[11px] text-[var(--color-text-muted)]">
-            {def?.muscleGroup} • {def?.equipment}
-            {isAssisted ? ' • Bodyweight Assisted' : ''}
-          </span>
+      <div className="flex justify-between items-start gap-2">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <h4
+              tabIndex={-1}
+              className="text-sm font-semibold text-[var(--color-text)] focus:outline-none"
+            >
+              {exercise.exerciseName}
+            </h4>
+            {exercise.isExpress && (
+              <span className="px-1.5 py-0.5 rounded bg-[var(--color-accent-soft)] text-[var(--color-accent)] text-[9px] font-bold uppercase tracking-wide">
+                Express
+              </span>
+            )}
+            {exercise.isOptional && (
+              <span className="px-1.5 py-0.5 rounded bg-[var(--color-surface-sunken)] border border-[var(--color-border)] text-[var(--color-text-subtle)] text-[9px] font-bold uppercase tracking-wide">
+                Bônus
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--color-text-muted)]">
+            <span>
+              {def?.muscleGroup} • {def?.equipment}
+              {isAssisted ? ' • Bodyweight Assisted' : ''}
+            </span>
+            {exercise.repRange && (
+              <span className="font-semibold text-[var(--color-text)] tabular-nums">
+                Meta: {exercise.repRange}
+              </span>
+            )}
+            {exercise.tempo && (
+              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--color-surface-sunken)] border border-[var(--color-border)] text-[var(--color-text-muted)]">
+                {exercise.tempo}
+              </span>
+            )}
+          </div>
+          {(exercise.cueBadge || exercise.swapOptionLabel) && (
+            <div className="flex flex-wrap items-center gap-2 text-[10px] text-[var(--color-text-subtle)]">
+              {exercise.cueBadge && <span>{exercise.cueBadge}</span>}
+              {exercise.swapOptionLabel && (
+                <button
+                  type="button"
+                  onClick={onSwapClick}
+                  className="text-[var(--color-accent)] font-semibold hover:underline"
+                >
+                  Troca opc.: {exercise.swapOptionLabel}
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
-        <span
-          className={`shrink-0 px-2 py-1 rounded-full text-[10px] font-semibold tabular-nums ${
-            exercise.sets.every((st) => st.isCompleted)
-              ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]'
-              : 'bg-[var(--color-surface-sunken)] text-[var(--color-text-muted)]'
-          }`}
-        >
-          {exercise.sets.filter((st) => st.isCompleted).length}/{exercise.sets.length} sets
-        </span>
+        <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+          <span
+            className={`shrink-0 px-2 py-1 rounded-full text-[10px] font-semibold tabular-nums ${
+              exercise.sets.every((st) => st.isCompleted)
+                ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]'
+                : 'bg-[var(--color-surface-sunken)] text-[var(--color-text-muted)]'
+            }`}
+          >
+            {exercise.sets.filter((st) => st.isCompleted).length}/{exercise.sets.length} sets
+          </span>
 
-        {def?.personalRecord && (
-          <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-[var(--color-surface-sunken)] border border-[var(--color-border)] text-[10px] text-[var(--color-text-muted)] tabular-nums">
-            <Award className="w-3 h-3 text-[var(--color-accent)]" />
-            <span>
-              PR: {def.personalRecord.weightKg}kg × {def.personalRecord.reps}
-            </span>
-          </div>
-        )}
+          {def?.personalRecord && (
+            <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-[var(--color-surface-sunken)] border border-[var(--color-border)] text-[10px] text-[var(--color-text-muted)] tabular-nums">
+              <Award className="w-3 h-3 text-[var(--color-accent)]" />
+              <span>
+                PR: {def.personalRecord.weightKg}kg × {def.personalRecord.reps}
+              </span>
+            </div>
+          )}
 
-        <button
-          type="button"
-          onClick={onSwapClick}
-          aria-label={`Swap exercise ${exercise.exerciseName}`}
-          className="min-h-[32px] px-2.5 py-1 bg-[var(--color-surface-sunken)] hover:bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-accent)] rounded-full text-[10px] font-medium flex items-center gap-1 shrink-0 active:scale-95 transition-all"
-          title="Substitute with another exercise from same muscle group"
-        >
-          <ArrowLeftRight className="w-3 h-3 text-[var(--color-accent)]" />
-          <span>Swap</span>
-        </button>
-
-        {nextExerciseName && onScrollNext && (
           <button
             type="button"
-            onClick={onScrollNext}
-            aria-label={`Jump to next exercise: ${nextExerciseName}`}
-            className="min-h-[36px] px-2.5 py-1 bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-accent)] rounded-full text-[10px] font-semibold shrink-0 active:scale-95 transition-all"
+            onClick={onSwapClick}
+            aria-label={`Swap exercise ${exercise.exerciseName}`}
+            className="min-h-[32px] px-2.5 py-1 bg-[var(--color-surface-sunken)] hover:bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-accent)] rounded-full text-[10px] font-medium flex items-center gap-1 shrink-0 active:scale-95 transition-all"
+            title="Substitute with another exercise from same muscle group"
           >
-            Next ↓
+            <ArrowLeftRight className="w-3 h-3 text-[var(--color-accent)]" />
+            <span>Swap</span>
           </button>
-        )}
+
+          {nextExerciseName && onScrollNext && (
+            <button
+              type="button"
+              onClick={onScrollNext}
+              aria-label={`Jump to next exercise: ${nextExerciseName}`}
+              className="min-h-[32px] px-2.5 py-1 bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-accent)] rounded-full text-[10px] font-semibold shrink-0 active:scale-95 transition-all"
+            >
+              Next ↓
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Muscle Targeting Badges */}

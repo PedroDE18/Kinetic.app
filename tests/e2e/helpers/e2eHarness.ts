@@ -9,6 +9,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { getLocalDateString } from '../../../src/utils/engine';
 import { initialProfile, mockExercises, mockFoodLibrary, mockTemplates, defaultWeeklySchedule } from '../../../src/utils/mockData';
+import { DEFAULT_CALISTHENICS_STATE } from '../../../src/utils/trainingPlan2027';
 import type { FitnessState } from '../../../src/context/FitnessContext';
 import type { FrictionReport } from '../../../src/types';
 
@@ -210,6 +211,7 @@ export function makeMinimalFitnessState(overrides: Partial<FitnessState> = {}): 
     fastingLogs: [],
     medications: [],
     correlationInsights: [],
+    calisthenicsChallenge: DEFAULT_CALISTHENICS_STATE,
     syncMeta: {},
   };
 
