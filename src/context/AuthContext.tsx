@@ -27,6 +27,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!auth) {
+      setCurrentUser(null);
+      setLoading(false);
+      return;
+    }
+
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
       if (user) {
@@ -40,11 +46,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signIn = async (email: string, pass: string) => {
+    if (!auth) throw new Error('Cloud sync is not configured in this build.');
     const cred = await signInWithEmailAndPassword(auth, email.trim(), pass);
     await syncUserProfile(cred.user);
   };
 
   const signUp = async (email: string, pass: string, displayName?: string) => {
+    if (!auth) throw new Error('Cloud sync is not configured in this build.');
     const cred = await createUserWithEmailAndPassword(auth, email.trim(), pass);
     if (displayName && displayName.trim()) {
       await updateFirebaseProfile(cred.user, { displayName: displayName.trim() });
@@ -57,10 +65,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
+    if (!auth) return;
     await firebaseSignOut(auth);
   };
 
   const resetPassword = async (email: string) => {
+    if (!auth) throw new Error('Cloud sync is not configured in this build.');
     await sendPasswordResetEmail(auth, email.trim());
   };
 

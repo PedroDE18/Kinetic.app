@@ -11,6 +11,7 @@ import { ProfileModal } from './components/profile/ProfileModal';
 import { AuthModal } from './components/auth/AuthModal';
 import { SleepModal } from './components/recovery/SleepModal';
 import { MoodCheckInModal } from './components/mind/MoodCheckInModal';
+import { AppErrorBoundary } from './components/common/AppErrorBoundary';
 
 const FoodView = lazy(() => import('./components/food/FoodView').then((m) => ({ default: m.FoodView })));
 const TrainView = lazy(() => import('./components/train/TrainView').then((m) => ({ default: m.TrainView })));
@@ -460,10 +461,12 @@ function AppContent() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <FitnessProvider>
-        <AppContent />
-      </FitnessProvider>
-    </AuthProvider>
+    <AppErrorBoundary>
+      <AuthProvider>
+        <FitnessProvider>
+          <AppContent />
+        </FitnessProvider>
+      </AuthProvider>
+    </AppErrorBoundary>
   );
 }

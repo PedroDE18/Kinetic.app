@@ -375,7 +375,15 @@ export function normalizeFitnessState(partial?: Partial<FitnessState> | null): F
     loggedFoods: Array.isArray(partial?.loggedFoods) ? partial.loggedFoods : [],
     foodLibrary: mergeLibraries(partial?.foodLibrary, mockFoodLibrary),
     exercises: mergeLibraries(partial?.exercises, mockExercises),
-    templates: Array.isArray(partial?.templates) ? partial.templates : mockTemplates,
+    templates: Array.isArray(partial?.templates)
+      ? partial.templates
+          .filter((t): t is WorkoutTemplate => Boolean(t && typeof t === 'object' && typeof t.id === 'string'))
+          .map((t) => ({
+            ...t,
+            name: typeof t.name === 'string' && t.name.trim() ? t.name : 'Workout',
+            exercises: Array.isArray(t.exercises) ? t.exercises : [],
+          }))
+      : mockTemplates,
     completedWorkouts: Array.isArray(partial?.completedWorkouts) ? partial.completedWorkouts : [],
     cardioSessions: Array.isArray(partial?.cardioSessions) ? partial.cardioSessions : [],
     activeWorkout: sanitizeLoadedActiveWorkout(partial?.activeWorkout).session,

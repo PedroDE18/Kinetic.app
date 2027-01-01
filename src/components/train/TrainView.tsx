@@ -222,11 +222,12 @@ export function TrainView() {
 
               <div className="space-y-3">
                 {[...queueSessionTemplates, ...customTemplates].map((tmpl) => {
-                  const hasExpressExercises = tmpl.exercises.some((item) => item.isExpress);
+                  const tmplExercises = Array.isArray(tmpl.exercises) ? tmpl.exercises : [];
+                  const hasExpressExercises = tmplExercises.some((item) => item.isExpress);
                   const visibleExercises =
                     expressMode && hasExpressExercises
-                      ? tmpl.exercises.filter((item) => item.isExpress)
-                      : tmpl.exercises;
+                      ? tmplExercises.filter((item) => item.isExpress)
+                      : tmplExercises;
                   const isNextInQueue = queueState.nextTemplate?.id === tmpl.id;
 
                   const routinePrimaryMuscles = Array.from(

@@ -1,7 +1,8 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
+import { getAuth, Auth } from 'firebase/auth';
 import {
   getFirestore,
+  Firestore,
   collection,
   doc,
   setDoc,
@@ -23,16 +24,38 @@ import type { GarminNormalizedSyncPayload } from './garminSync';
 export const FIRESTORE_PAYLOAD_MAX_BYTES = 750_000;
 export { prepareFitnessStatePayload };
 
-// Initialize Firebase App
-const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+const hasValidFirebaseConfig = Boolean(
+  firebaseConfig.apiKey && firebaseConfig.apiKey.trim() && firebaseConfig.projectId && firebaseConfig.projectId.trim()
+);
 
-// Target provisioned Firebase Authentication
-export const auth = getAuth(app);
+let app: FirebaseApp | null = null;
+let initializedAuth: Auth | null = null;
+let initializedDb: Firestore | null = null;
 
-// Target provisioned Firestore Database
-export const db = firebaseConfig.firestoreDatabaseId
-  ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
-  : getFirestore(app);
+if (hasValidFirebaseConfig) {
+  try {
+    app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+    initializedAuth = getAuth(app);
+    initializedDb = firebaseConfig.firestoreDatabaseId
+      ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+      : getFirestore(app);
+  } catch (err) {
+    console.warn('Firebase initialization skipped (running in local-first offline mode):', err);
+    app = null;
+    initializedAuth = null;
+    initializedDb = null;
+  }
+} else {
+  console.warn('Firebase config not provided; running Eunoia in local-first offline mode.');
+}
+
+export const isFirebaseConfigured = Boolean(app && initializedAuth && initializedDb);
+
+// Target provisioned Firebase Authentication (null when running local-only without Firebase config)
+export const auth: Auth | null = initializedAuth;
+
+// Target provisioned Firestore Database (null when running local-only without Firebase config)
+export const db: Firestore | null = initializedDb;
 
 export interface UserDocument {
   uid: string;
@@ -50,7 +73,7 @@ export async function syncUserProfile(user: {
   email?: string | null;
   displayName?: string | null;
 }): Promise<void> {
-  if (!user.uid) return;
+  if (!user.uid || !db) return;
   const userRef = doc(db, 'users', user.uid);
   try {
     const snap = await getDoc(userRef);
@@ -81,7 +104,7 @@ export async function syncUserProfile(user: {
  * Save user's complete fitness data state to Firestore under their user ID
  */
 export async function saveUserFitnessState(userId: string, state: any): Promise<boolean> {
-  if (!userId) return false;
+  if (!userId || !db) return false;
   try {
     const payloadJson = encodeFitnessStateForFirestore(state, FIRESTORE_PAYLOAD_MAX_BYTES);
 
@@ -103,7 +126,7 @@ export async function saveUserFitnessState(userId: string, state: any): Promise<
  * Load user's saved fitness data state from Firestore
  */
 export async function loadUserFitnessState(userId: string): Promise<any | null> {
-  if (!userId) return null;
+  if (!userId || !db) return null;
   try {
     const stateRef = doc(db, 'users', userId, 'fitnessData', 'state');
     const snap = await getDoc(stateRef);
@@ -129,7 +152,7 @@ export function subscribeToUserFitnessState(
   userId: string,
   onRemoteState: (state: any, meta: { updatedAt: string; payloadLength: number }) => void
 ): () => void {
-  if (!userId) return () => {};
+  if (!userId || !db) return () => {};
   const stateRef = doc(db, 'users', userId, 'fitnessData', 'state');
   return onSnapshot(
     stateRef,
@@ -166,7 +189,7 @@ export function subscribeToGarminSync(
   userId: string,
   onSync: (docData: GarminCloudSyncDoc) => void
 ): () => void {
-  if (!userId) return () => {};
+  if (!userId || !db) return () => {};
   const garminRef = doc(db, 'users', userId, 'fitnessData', 'garmin');
   return onSnapshot(
     garminRef,
@@ -230,6 +253,10 @@ export async function submitFeedbackIssue(
     cleanIssue.title = data.title.trim();
   }
 
+  if (!db) {
+    throw new Error('Cloud feedback service is unavailable in offline/unconfigured mode.');
+  }
+
   try {
     const issueRef = doc(db, 'feedback_issues', issueId);
     await setDoc(issueRef, cleanIssue);
@@ -244,6 +271,7 @@ export async function submitFeedbackIssue(
  * Fetch recorded bugs and suggestions from Firestore
  */
 export async function fetchFeedbackIssues(): Promise<FeedbackIssue[]> {
+  if (!db) return [];
   try {
     const colRef = collection(db, 'feedback_issues');
     const q = query(colRef, orderBy('createdAt', 'desc'), limit(50));

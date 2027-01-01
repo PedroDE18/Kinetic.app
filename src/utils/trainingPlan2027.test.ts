@@ -290,3 +290,38 @@ test('Calisthenics challenge sanitization, manual week override, totals, and clo
   assert.equal(adherence.activeGear, 'piso');
   assert.equal(getSaoPauloDateString(new Date('2027-01-01T15:00:00Z')), '2027-01-01');
 });
+
+test('malformed legacy workout dates and missing template exercises never throw', () => {
+  // Invalid Date must never throw RangeError in getSaoPauloDateString
+  const fallbackDate = getSaoPauloDateString(new Date('invalid-date'));
+  assert.match(fallbackDate, /^\d{4}-\d{2}-\d{2}$/);
+
+  const badPull: CompletedWorkout = {
+    id: 'cw-bad-pull',
+    templateId: 'tmpl-pull',
+    name: 'Pull Old',
+    startTime: 'invalid-date',
+    endTime: 'invalid-date',
+    durationSeconds: 1800,
+    totalVolumeKg: 1000,
+    exercises: [],
+  };
+  const emptyPull: CompletedWorkout = {
+    id: 'cw-empty-pull',
+    templateId: 'tmpl-pull',
+    name: 'Pull Empty',
+    startTime: '',
+    endTime: '',
+    durationSeconds: 1800,
+    totalVolumeKg: 1000,
+    exercises: [],
+  };
+
+  const swim = getSwimEligibilityAfterPull([badPull, emptyPull], new Date('2027-01-10T15:00:00Z'));
+  assert.equal(swim.canSwimToday, true);
+  assert.equal(swim.lastPullDate, null);
+
+  const q = getContinuousQueueState(PLAN_2027_TEMPLATES, [badPull]);
+  assert.equal(q.nextTemplate?.id, 'tmpl-legs-ant');
+});
+

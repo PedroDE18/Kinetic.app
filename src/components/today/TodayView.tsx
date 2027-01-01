@@ -378,12 +378,12 @@ export function TodayView({
                 {scheduledTemplate.name}
               </div>
               <div className="text-[11px] text-[var(--color-text-muted)] truncate">
-                {scheduledTemplate.exercises.length} exercícios
+                {(Array.isArray(scheduledTemplate.exercises) ? scheduledTemplate.exercises : []).length} exercícios
                 {scheduledTemplate.alliedCardio ? ` · ${scheduledTemplate.alliedCardio}` : ''}
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              {scheduledTemplate.exercises.some((e) => e.isExpress) && (
+              {(Array.isArray(scheduledTemplate.exercises) ? scheduledTemplate.exercises : []).some((e) => e.isExpress) && (
                 <button
                   type="button"
                   onClick={() => {

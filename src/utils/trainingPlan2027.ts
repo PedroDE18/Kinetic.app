@@ -510,22 +510,50 @@ export function suggestCalisthenicsSubsets(week: number): string | null {
   return `${twoSet} ou ${threeSet}`;
 }
 
-const saoPauloDateFormatter = new Intl.DateTimeFormat('en-CA', {
-  timeZone: SAO_PAULO_TIMEZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
+let cachedSaoPauloFormatter: Intl.DateTimeFormat | null | undefined;
+
+function getSaoPauloFormatter(): Intl.DateTimeFormat | null {
+  if (cachedSaoPauloFormatter !== undefined) return cachedSaoPauloFormatter;
+  try {
+    cachedSaoPauloFormatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: SAO_PAULO_TIMEZONE,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+  } catch {
+    cachedSaoPauloFormatter = null;
+  }
+  return cachedSaoPauloFormatter;
+}
+
+function formatUtcMinus3Fallback(date: Date): string {
+  const shifted = new Date(date.getTime() - 3 * 3_600_000);
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(shifted.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 /**
  * Returns YYYY-MM-DD in America/Sao_Paulo timezone (avoiding UTC day-shift bugs).
+ * Never throws on Invalid Date or missing ICU timezone data.
  */
 export function getSaoPauloDateString(date: Date = new Date()): string {
-  const parts = saoPauloDateFormatter.formatToParts(date);
-  const year = parts.find((p) => p.type === 'year')?.value ?? '2027';
-  const month = parts.find((p) => p.type === 'month')?.value ?? '01';
-  const day = parts.find((p) => p.type === 'day')?.value ?? '01';
-  return `${year}-${month}-${day}`;
+  const safeDate = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+  const formatter = getSaoPauloFormatter();
+  if (!formatter) {
+    return formatUtcMinus3Fallback(safeDate);
+  }
+  try {
+    const parts = formatter.formatToParts(safeDate);
+    const year = parts.find((p) => p.type === 'year')?.value ?? '2027';
+    const month = parts.find((p) => p.type === 'month')?.value ?? '01';
+    const day = parts.find((p) => p.type === 'day')?.value ?? '01';
+    return `${year}-${month}-${day}`;
+  } catch {
+    return formatUtcMinus3Fallback(safeDate);
+  }
 }
 
 function parseYmdToUtcDayNumber(ymd: string): number | null {
@@ -663,7 +691,10 @@ export function getContinuousQueueState(
   templates: WorkoutTemplate[],
   completedWorkouts: CompletedWorkout[]
 ): ContinuousQueueState {
-  const byId = new Map(templates.map((t) => [t.id, t]));
+  const safeTemplates = Array.isArray(templates)
+    ? templates.filter((t): t is WorkoutTemplate => Boolean(t && typeof t.id === 'string'))
+    : [];
+  const byId = new Map(safeTemplates.map((t) => [t.id, t]));
   const orderedQueue = QUEUE_TEMPLATE_IDS.map((id) => byId.get(id)).filter(
     (t): t is WorkoutTemplate => Boolean(t)
   );
@@ -671,15 +702,19 @@ export function getContinuousQueueState(
   if (orderedQueue.length === 0) {
     return {
       orderedQueue: [],
-      nextTemplate: templates[0] || null,
+      nextTemplate: safeTemplates[0] || null,
       nextIndex: 0,
       lastCompletedTemplate: null,
       lastCompletedAt: null,
     };
   }
 
-  const sortedWorkouts = [...(completedWorkouts || [])].sort(
-    (a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime()
+  const safeTime = (iso?: string): number => {
+    const ms = iso ? Date.parse(iso) : NaN;
+    return Number.isFinite(ms) ? ms : -Infinity;
+  };
+  const sortedWorkouts = [...(Array.isArray(completedWorkouts) ? completedWorkouts : [])].sort(
+    (a, b) => safeTime(b?.startTime) - safeTime(a?.startTime)
   );
 
   let lastQueueId: QueueTemplateId | null = null;
@@ -738,16 +773,25 @@ export function getSwimEligibilityAfterPull(
   completedWorkouts: CompletedWorkout[],
   now: Date = new Date()
 ): SwimEligibilityInfo {
-  const sortedPulls = [...(completedWorkouts || [])]
-    .filter((w) => resolveQueueTemplateId(w) === 'tmpl-pull')
-    .sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime());
+  const safeTime = (iso?: string): number => {
+    const ms = iso ? Date.parse(iso) : NaN;
+    return Number.isFinite(ms) ? ms : NaN;
+  };
+  const sortedPulls = [...(Array.isArray(completedWorkouts) ? completedWorkouts : [])]
+    .filter((w) => resolveQueueTemplateId(w) === 'tmpl-pull' && Number.isFinite(safeTime(w.startTime)))
+    .sort((a, b) => safeTime(b.startTime) - safeTime(a.startTime));
 
   const latestPull = sortedPulls[0];
   if (!latestPull) {
     return { lastPullDate: null, daysSincePull: null, canSwimToday: true, daysRemaining: 0 };
   }
 
-  const pullSpDate = getSaoPauloDateString(new Date(latestPull.startTime));
+  const pullDateObj = new Date(latestPull.startTime);
+  if (Number.isNaN(pullDateObj.getTime())) {
+    return { lastPullDate: null, daysSincePull: null, canSwimToday: true, daysRemaining: 0 };
+  }
+
+  const pullSpDate = getSaoPauloDateString(pullDateObj);
   const todaySpDate = getSaoPauloDateString(now);
   const pullDay = parseYmdToUtcDayNumber(pullSpDate);
   const todayDay = parseYmdToUtcDayNumber(todaySpDate);
